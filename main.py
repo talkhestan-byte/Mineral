@@ -1201,20 +1201,52 @@ class MineralScaleWindow(QMainWindow):
         return template
 
     def open_print_sheet(self):
-        """بازکردن پیش‌نمایش همان برگه HTML سه‌نسخه‌ای با اطلاعات بارنامه."""
+        """نمایش مستقیم پیش‌نمایش برگه HTML سه‌نسخه‌ای داخل خود برنامه."""
         case_data = getattr(self, "last_case_data", None)
         if not case_data:
-            QMessageBox.information(self, "برگه چاپ", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
+            QMessageBox.information(
+                self, "برگه چاپ",
+                "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید."
+            )
             return
         try:
             html = self.render_preview_layout(case_data)
-            preview_path = os.path.join(tempfile.gettempdir(), "MineralScale_preview_print_layout.html")
-            with open(preview_path, "w", encoding="utf-8") as handle:
-                handle.write(html)
-            if not QDesktopServices.openUrl(QUrl.fromLocalFile(preview_path)):
-                QMessageBox.warning(self, "برگه چاپ", "مرورگر پیش‌فرض نتوانست برگه چاپ را باز کند.")
+
+            # نشان استاندارد را از فایل محلی برنامه در HTML جاسازی می‌کنیم
+            # تا پیش‌نمایش به اینترنت یا مسیر مخزن دیگری وابسته نباشد.
+            logo_path = os.path.join(
+                os.path.dirname(os.path.abspath(__file__)),
+                "نشان سیاه سازمان ملی استاندارد.png"
+            )
+            if os.path.isfile(logo_path):
+                logo_data = standard_logo_data()
+                html = re.sub(
+                    r'<img src="[^"]+" alt="نشان سازمان ملی استاندارد">',
+                    '<img src="data:image/png;base64,{}" alt="نشان سازمان ملی استاندارد">'.format(logo_data),
+                    html,
+                    count=1
+                )
+
+            preview_dialog = QDialog(self)
+            preview_dialog.setWindowTitle("پیش‌نمایش برگه چاپ سه‌نسخه‌ای")
+            preview_dialog.setLayoutDirection(Qt.RightToLeft)
+            preview_dialog.resize(1180, 900)
+            preview_layout = QVBoxLayout(preview_dialog)
+
+            preview_view = QTextBrowser(preview_dialog)
+            preview_view.setOpenExternalLinks(False)
+            preview_view.setReadOnly(True)
+            preview_view.setLineWrapMode(QTextBrowser.NoWrap)
+            preview_view.setHtml(html)
+            preview_layout.addWidget(preview_view)
+
+            close_button = QPushButton("بستن پیش‌نمایش")
+            close_button.clicked.connect(preview_dialog.accept)
+            preview_layout.addWidget(close_button)
+
+            preview_dialog.exec_()
         except Exception as exc:
-            QMessageBox.critical(self, "خطا در برگه چاپ", str(exc))
+            QMessageBox.critical(self, "خطا در پیش‌نمایش برگه چاپ", str(exc))
 
     def ask_print_mode_and_print(self, case_data):
         dialog = QMessageBox(self)
