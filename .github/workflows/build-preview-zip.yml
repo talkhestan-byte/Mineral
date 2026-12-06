@@ -1,0 +1,35 @@
+name: Build Weighbridge Preview ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "main.py"
+      - "preview_print_layout.html"
+      - ".github/workflows/build-preview-zip.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create compact ZIP
+        run: |
+          mkdir -p dist
+          zip -9 -j dist/Mineral-Weighbridge-Preview.zip main.py preview_print_layout.html
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mineral-Weighbridge-Preview
+          path: dist/Mineral-Weighbridge-Preview.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
