@@ -921,7 +921,6 @@ class MineralScaleWindow(QMainWindow):
     def vehicle_changed(self):
         vehicle = self.selected_record(self.vehicle_combo)
         vehicle_id = (vehicle or {}).get("id")
-        self.destination_label.setText(str((vehicle or {}).get("destination") or "—"))
         if vehicle and vehicle_id != getattr(self, "_last_vehicle_id", None):
             self._last_vehicle_id = vehicle_id
             saved_tare = int(float(vehicle.get("current_tare_weight") or 0))
@@ -1321,11 +1320,11 @@ class MineralScaleWindow(QMainWindow):
 
     def update_master_selection_label(self):
         customer = self.selected_record(self.customer_combo)
-        vehicle = self.selected_record(self.vehicle_combo)
         customer_name = str((customer or {}).get("name") or "—")
         self.master_selection_label.setText("مشتری: {}".format(customer_name))
         self.customer_name_label.setText(customer_name)
         self.customer_code_input.setText(str((customer or {}).get("code") or ""))
+        self.destination_label.setText(str((customer or {}).get("destination") or "—"))
 
 
     def customer_credit_status(self, customer):
