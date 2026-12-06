@@ -9,6 +9,7 @@ on:
     paths:
       - "main.py"
       - "preview_print_layout.html"
+      - "نشان سیاه سازمان ملی استاندارد.png"
       - "modules/**"
       - "client/**"
       - "requirements-screen.txt"
@@ -41,7 +42,7 @@ jobs:
 
       - name: Build standalone Windows executable
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name MineralScale --add-data "preview_print_layout.html;." --hidden-import serial.tools.list_ports main.py
+          pyinstaller --noconfirm --clean --onefile --windowed --name MineralScale --add-data "preview_print_layout.html;." --add-data "نشان سیاه سازمان ملی استاندارد.png;." --hidden-import serial.tools.list_ports main.py
 
       - name: Prepare distribution
         shell: pwsh
