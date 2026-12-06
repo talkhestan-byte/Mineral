@@ -928,6 +928,10 @@ class MineralScaleWindow(QMainWindow):
             self.gross_weight_input.setReadOnly(True)
             self.driver_name_input.setText(str(vehicle.get("driver_name") or ""))
             self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
+        elif vehicle:
+            refreshed_tare = int(float(vehicle.get("current_tare_weight") or 0))
+            if refreshed_tare != int(self.manual_tare.value()):
+                self.manual_tare.setValue(refreshed_tare)
         elif not vehicle:
             self._last_vehicle_id = None
             self.manual_tare.setValue(0)
