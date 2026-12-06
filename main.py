@@ -1043,6 +1043,7 @@ class MineralScaleWindow(QMainWindow):
                     }
 
             result = save_sale_case(case_data)
+            case_data["case_number"] = result["case_number"]
             self.last_case_data = case_data
             self.print_button.setEnabled(True)
             QMessageBox.information(
