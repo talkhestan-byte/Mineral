@@ -56,6 +56,7 @@ def init_master_data():
             phone TEXT,
             national_id TEXT,
             address TEXT,
+            destination TEXT DEFAULT '',
             credit_limit TEXT DEFAULT '0',
             is_active INTEGER DEFAULT 1,
             created_at TEXT NOT NULL
@@ -131,6 +132,10 @@ def init_master_data():
         ON vehicle_tare_history(vehicle_id);
         """)
 
+        customer_columns = {row["name"] for row in connection.execute("PRAGMA table_info(customers)").fetchall()}
+        if "destination" not in customer_columns:
+            connection.execute("ALTER TABLE customers ADD COLUMN destination TEXT DEFAULT ''")
+
         vehicle_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(vehicles)").fetchall()
         }
@@ -152,7 +157,8 @@ def add_customer(
     national_id="",
     address="",
     credit_limit=0,
-    code=None
+    code=None,
+    destination=""
 ):
     name = clean_text(name, "نام مشتری")
     code = str(code or "").strip()
@@ -162,16 +168,17 @@ def add_customer(
     try:
         cursor = connection.execute("""
             INSERT INTO customers (
-                code, name, phone, national_id, address,
+                code, name, phone, national_id, address, destination,
                 credit_limit, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             code or None,
             name,
             str(phone or "").strip(),
             str(national_id or "").strip(),
             str(address or "").strip(),
+            str(destination or "").strip(),
             str(credit_limit),
             now()
         ))
@@ -198,7 +205,7 @@ def add_customer(
 def update_customer(customer_id, **fields):
     allowed = {
         "name", "phone", "national_id",
-        "address", "credit_limit", "is_active"
+        "address", "destination", "credit_limit", "is_active"
     }
 
     changes = {
@@ -738,17 +745,17 @@ def import_master_records(records):
                     (code, code, name, phone)
                 ).fetchone()
                 values = (code or None, phone, data.get("national_id", ""), data.get("address", ""),
-                          str(data.get("credit_limit", "0")), int(data.get("is_active", 1)))
+                          data.get("destination", ""), str(data.get("credit_limit", "0")), int(data.get("is_active", 1)))
                 if row:
                     connection.execute("""UPDATE customers SET code=COALESCE(?, code), phone=?,
-                        national_id=?, address=?, credit_limit=?, is_active=? WHERE id=?""",
+                        national_id=?, address=?, destination=?, credit_limit=?, is_active=? WHERE id=?""",
                         values + (row["id"],))
                 else:
                     cur = connection.execute("""INSERT INTO customers
-                        (code, name, phone, national_id, address, credit_limit, is_active, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (code, name, phone, national_id, address, destination, credit_limit, is_active, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         (code or None, name, phone, data.get("national_id", ""), data.get("address", ""),
-                         str(data.get("credit_limit", "0")), int(data.get("is_active", 1)), now()))
+                         data.get("destination", ""), str(data.get("credit_limit", "0")), int(data.get("is_active", 1)), now()))
                     if not code:
                         connection.execute("UPDATE customers SET code=? WHERE id=?",
                                            ("CUS-{:06d}".format(cur.lastrowid), cur.lastrowid))
