@@ -10,6 +10,7 @@ import requests
 import json
 import re
 import html as html_lib
+import tempfile
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression
@@ -1241,34 +1242,132 @@ table td, table th { border-spacing:0 !important; }
             copies.append(block)
         return prefix + "".join(copies) + suffix
 
-    def open_print_sheet(self):
-        """بازکردن صفحه پیش‌نمایش صدور فاکتور در مرورگر پیش‌فرض."""
-        page_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "invoice_screen_preview.html")
+    def render_preview_layout(self, case_data):
+        """پر کردن همان قالب سه‌نسخه‌ای HTML با اطلاعات بارنامه ثبت‌شده."""
+        page_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview_print_layout.html")
         if not os.path.isfile(page_path):
-            QMessageBox.warning(self, "برگه چاپ", "فایل invoice_screen_preview.html در کنار برنامه پیدا نشد.")
-            return
-        if not QDesktopServices.openUrl(QUrl.fromLocalFile(page_path)):
-            QMessageBox.warning(self, "برگه چاپ", "مرورگر پیش‌فرض نتوانست برگه چاپ را باز کند.")
+            raise FileNotFoundError("فایل preview_print_layout.html در کنار برنامه پیدا نشد.")
 
+        with open(page_path, "r", encoding="utf-8") as handle:
+            template = handle.read()
+
+        customer = case_data.get("customer", {}) or {}
+        driver = case_data.get("driver", {}) or {}
+        vehicle = case_data.get("vehicle", {}) or {}
+        product = case_data.get("product", {}) or {}
+        weighing = case_data.get("weighing", {}) or {}
+        sale = case_data.get("sale", {}) or {}
+
+        def fa_digits(value):
+            return str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+        def number(value):
+            try:
+                return fa_digits("{:,.0f}".format(float(value or 0)))
+            except (TypeError, ValueError):
+                return fa_digits(value or "۰")
+
+        case_date = case_data.get("case_date") or case_data.get("created_at") or ""
+        try:
+            created = datetime.fromisoformat(str(case_date).replace("Z", "+00:00"))
+            date_text = created.strftime("%Y/%m/%d")
+            time_text = created.strftime("%H:%M:%S")
+        except (TypeError, ValueError):
+            date_text = datetime.now().strftime("%Y/%m/%d")
+            time_text = datetime.now().strftime("%H:%M:%S")
+
+        description = str(sale.get("description", "") or "")
+        destination = ""
+        for part in description.split("|"):
+            if "مقصد:" in part:
+                destination = part.split("مقصد:", 1)[1].strip()
+
+        values = {
+            "case_number": fa_digits(case_data.get("case_number", "")),
+            "date": fa_digits(date_text),
+            "time": fa_digits(time_text),
+            "company_phone": fa_digits(get_setting("company_phone", "")),
+            "operator": get_setting("operator_name", "کاربر باسکول"),
+            "customer": customer.get("name", ""),
+            "plate": vehicle.get("plate", ""),
+            "sale_type": "نقدی" if sale.get("sale_type") == "cash" else "اعتباری",
+            "driver": driver.get("name", ""),
+            "driver_phone": fa_digits(driver.get("phone", "")),
+            "destination": destination,
+            "product": product.get("name", ""),
+            "gross": number(weighing.get("gross_weight_kg", 0)),
+            "tare": number(weighing.get("tare_weight_kg", 0)),
+            "net": number(weighing.get("net_weight_kg", 0)),
+            "unit_price": number(sale.get("unit_price", 0)),
+            "amount": number(sale.get("amount_without_vat", 0)),
+            "vat": number(sale.get("vat_amount", 0)),
+            "weighing_fee": number(sale.get("weighing_fee", 0)),
+            "freight": number(sale.get("freight_amount", 0)),
+            "total": number(sale.get("total_amount", 0)),
+        }
+
+        replacements = {
+            "۱۴۰۵-۰۰۱۲۵": values["case_number"],
+            "۱۴۰۵/۰۹/۱۵": values["date"],
+            "۰۸:۳۵:۲۰": values["time"],
+            "۰۸۱-۳۲۵۰۰۰۰۰": values["company_phone"],
+            "نام مشتری": values["customer"],
+            "۱۸ ۳۴ پ ۵۴۳": values["plate"],
+            "نام راننده": values["driver"],
+            "۰۹۱۲۱۲۳۴۵۶۷": values["driver_phone"],
+            "نقدی": values["sale_type"],
+            "محل تخلیه بار": values["destination"],
+            "شن کوهی بادامی": values["product"],
+            "۴۸٬۵۰۰": values["gross"],
+            "۱۵٬۲۰۰": values["tare"],
+            "۳۳٬۳۰۰": values["net"],
+            "۱٬۲۰۰٬۰۰۰": values["unit_price"],
+            "۳۹٬۹۶۰٬۰۰۰": values["amount"],
+            "۳٬۹۹۶٬۰۰۰": values["vat"],
+            "۱۰۰٬۰۰۰": values["weighing_fee"],
+            "۴۴٬۰۵۶٬۰۰۰": values["total"],
+            "۰": values["freight"],
+            "اپراتور باسکول": values["operator"],
+        }
+        for old, new in replacements.items():
+            template = template.replace(old, html_lib.escape(str(new)))
+
+        return template
+
+    def open_print_sheet(self):
+        """بازکردن پیش‌نمایش همان برگه HTML سه‌نسخه‌ای با اطلاعات بارنامه."""
+        case_data = getattr(self, "last_case_data", None)
+        if not case_data:
+            QMessageBox.information(self, "برگه چاپ", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
+            return
+        try:
+            html = self.render_preview_layout(case_data)
+            preview_path = os.path.join(tempfile.gettempdir(), "MineralScale_preview_print_layout.html")
+            with open(preview_path, "w", encoding="utf-8") as handle:
+                handle.write(html)
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(preview_path)):
+                QMessageBox.warning(self, "برگه چاپ", "مرورگر پیش‌فرض نتوانست برگه چاپ را باز کند.")
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در برگه چاپ", str(exc))
 
     def print_last_invoice(self):
         case_data = getattr(self, "last_case_data", None)
         if not case_data:
-            QMessageBox.information(self, "چاپ فاکتور", "ابتدا یک فاکتور ثبت کنید.")
+            QMessageBox.information(self, "چاپ بارنامه", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
             return
-        template = get_setting("invoice_print_template", "") or self.default_print_template()
-        if "reference-layout-v4" not in template:
-            template = self.default_print_template()
-        html = self.render_print_template(case_data, template)
-        printer = QPrinter(QPrinter.HighResolution)
-        printer.setPaperSize(QPrinter.A4)
-        printer.setOrientation(QPrinter.Portrait)
-        dialog = QPrintDialog(printer, self)
-        if dialog.exec_() == QPrintDialog.Accepted:
-            document = QTextDocument()
-            document.setBaseUrl(QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep))
-            document.setHtml(html)
-            document.print_(printer)
+        try:
+            html = self.render_preview_layout(case_data)
+            printer = QPrinter(QPrinter.HighResolution)
+            printer.setPaperSize(QPrinter.A4)
+            printer.setOrientation(QPrinter.Portrait)
+            dialog = QPrintDialog(printer, self)
+            if dialog.exec_() == QPrintDialog.Accepted:
+                document = QTextDocument()
+                document.setBaseUrl(QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep))
+                document.setHtml(html)
+                document.print_(printer)
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در چاپ بارنامه", str(exc))
 
     def refresh_all(self):
         self.load_combos()
