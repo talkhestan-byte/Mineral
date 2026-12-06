@@ -1234,19 +1234,20 @@ class MineralScaleWindow(QMainWindow):
         self.print_case_to_default_printer(case_data, include_prices=(selected == with_prices))
 
     def print_case_to_default_printer(self, case_data, include_prices=True):
+        """بازکردن همان HTML پیش‌نمایش برای چاپ از مرورگر؛ تا نمایش و چاپ یکسان باشند."""
         try:
-            default_printer = QPrinterInfo.defaultPrinter()
-            if default_printer.isNull():
-                raise RuntimeError("هیچ چاپگر پیش‌فرضی در ویندوز تنظیم نشده است.")
-            printer = QPrinter(default_printer, QPrinter.HighResolution)
-            printer.setOutputFormat(QPrinter.NativeFormat)
-            printer.setPaperSize(QPrinter.A4)
-            printer.setOrientation(QPrinter.Portrait)
             html = self.render_preview_layout(case_data, include_prices=include_prices)
-            document = QTextDocument()
-            document.setBaseUrl(QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep))
-            document.setHtml(html)
-            document.print_(printer)
+            preview_path = os.path.join(tempfile.gettempdir(), "MineralScale_preview_print_layout.html")
+            with open(preview_path, "w", encoding="utf-8") as handle:
+                handle.write(html)
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(preview_path)):
+                raise RuntimeError("مرورگر پیش‌فرض نتوانست برگه چاپ را باز کند.")
+            QMessageBox.information(
+                self,
+                "چاپ بارنامه",
+                "برگه در مرورگر باز شد. برای چاپ همان پیش‌نمایش، Ctrl+P را بزنید؛ "
+                "اندازه کاغذ را A4، حالت را عمودی و مقیاس را 100٪ قرار دهید."
+            )
         except Exception as exc:
             QMessageBox.critical(self, "خطا در چاپ بارنامه", str(exc))
 
