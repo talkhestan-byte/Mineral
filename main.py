@@ -182,8 +182,8 @@ class MineralScaleWindow(QMainWindow):
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
         # اندازه پنجره داخلی با پنجره والد هماهنگ است؛ از بزرگ‌شدن و بریده‌شدن محتوا جلوگیری می‌شود.
-        self.resize(1200, 760)
-        self.setMinimumSize(1160, 740)
+        self.resize(1140, 710)
+        self.setMinimumSize(1040, 650)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -197,7 +197,7 @@ class MineralScaleWindow(QMainWindow):
         self.report_index = -1
 
         self.tabs = QTabWidget()
-        self.tabs.setStyleSheet("QTabBar::tab { font-size: 9pt; min-height: 36px; padding: 6px 7px; min-width: 138px; }")
+        self.tabs.setStyleSheet("QTabBar::tab { font-size: 8.5pt; min-height: 31px; padding: 4px 6px; min-width: 122px; }")
         self.setCentralWidget(self.tabs)
 
         # وابستگی‌های داده‌ای فرم؛ بدون افزودن یا تغییر هیچ ویجت در چیدمان صفحه.
@@ -266,32 +266,32 @@ class MineralScaleWindow(QMainWindow):
         invoice_content = QWidget()
         invoice_content.setLayoutDirection(Qt.RightToLeft)
         root = QVBoxLayout(invoice_content)
-        root.setContentsMargins(18, 12, 18, 12)
-        root.setSpacing(8) # فاصله بین بخش‌های اصلی حفظ می‌شود
+        root.setContentsMargins(14, 9, 14, 9)
+        root.setSpacing(6) # فاصله متناسب و خوانا بین بخش‌های اصلی
 
         invoice_scroll.setWidget(invoice_content)
         outer_layout.addWidget(invoice_scroll)
         
         self.invoice_tab.setStyleSheet("""
             QWidget { color: #243449; }
-            QLabel { font-size: 10pt; font-weight: 500; padding: 2px 4px; min-height: 22px; }
-            QLabel#pageTitle { font-size: 15pt; font-weight: 700; color: #111111; padding: 2px 6px; min-height: 36px; } 
-            QLabel#sectionTitle { font-size: 11pt; font-weight: 700; color: #234a6d; padding: 2px 6px; min-height: 26px; }
-            QLabel#totalAmount { font-size: 16pt; font-weight: 800; color: #087a55; }
+            QLabel { font-size: 9pt; font-weight: 500; padding: 1px 3px; min-height: 19px; }
+            QLabel#pageTitle { font-size: 13pt; font-weight: 700; color: #111111; padding: 2px 5px; min-height: 30px; } 
+            QLabel#sectionTitle { font-size: 10pt; font-weight: 700; color: #234a6d; padding: 1px 5px; min-height: 22px; }
+            QLabel#totalAmount { font-size: 14pt; font-weight: 800; color: #087a55; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
-                font-size: 11pt; min-height: 34px; max-height: 38px;
-                padding: 2px 6px; border: 1px solid #c8d3df; border-radius: 6px; background: #ffffff;
+                font-size: 9.5pt; min-height: 30px; max-height: 34px;
+                padding: 2px 5px; border: 1px solid #c8d3df; border-radius: 6px; background: #ffffff;
             }
             QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3985bd; }
             QPushButton {
-                font-size: 10pt; font-weight: 600; min-height: 36px; max-height: 40px;
-                padding: 4px 8px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
+                font-size: 9pt; font-weight: 600; min-height: 32px; max-height: 36px;
+                padding: 3px 7px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
             }
             QPushButton:hover { background: #dce9f5; }
             QPushButton#primaryButton { background: #1769aa; color: white; border: 1px solid #12598f; }
             QGroupBox {
-                font-size: 10pt; font-weight: 700; color: #234a6d; margin-top: 2px;
-                padding: 6px 8px 6px 8px; border: 1px solid #d5e0ea; border-radius: 9px; background: #fbfdff;
+                font-size: 9pt; font-weight: 700; color: #234a6d; margin-top: 2px;
+                padding: 5px 7px 5px 7px; border: 1px solid #d5e0ea; border-radius: 9px; background: #fbfdff;
             }
         """)
 
@@ -315,8 +315,8 @@ class MineralScaleWindow(QMainWindow):
         top_widget = QWidget()
         top = QGridLayout(top_widget)
         top.setContentsMargins(0, 4, 0, 4) # حاشیه عمودی کمی بیشتر
-        top.setHorizontalSpacing(16)
-        top.setVerticalSpacing(20) # فاصله عمودی بین ردیف‌ها افزایش یافت
+        top.setHorizontalSpacing(12)
+        top.setVerticalSpacing(13) # فاصله عمودی متناسب
         
         top.setColumnMinimumWidth(0, 85)
         top.setColumnMinimumWidth(2, 85)
@@ -391,9 +391,9 @@ class MineralScaleWindow(QMainWindow):
         weigh_box = QGroupBox()
         weigh_box.setLayoutDirection(Qt.RightToLeft)
         weigh_layout = QGridLayout(weigh_box)
-        weigh_layout.setContentsMargins(10, 8, 10, 8) # حاشیه کمی افزایش یافت
-        weigh_layout.setHorizontalSpacing(16)
-        weigh_layout.setVerticalSpacing(18) # فاصله عمودی افزایش یافت
+        weigh_layout.setContentsMargins(8, 6, 8, 6) # حاشیه فشرده و متناسب
+        weigh_layout.setHorizontalSpacing(12)
+        weigh_layout.setVerticalSpacing(12) # فاصله عمودی متناسب
         
         weigh_layout.setColumnMinimumWidth(0, 130)
         weigh_layout.setColumnMinimumWidth(1, 160)
@@ -2277,12 +2277,12 @@ def main():
     # آرگومان اختصاصی برنامه به Qt داده نمی‌شود تا خطای گزینه ناشناخته ایجاد نکند.
     app = QApplication([sys.argv[0]])
     app.setLayoutDirection(Qt.RightToLeft)
-    app.setFont(QFont("Tahoma", 10))
+    app.setFont(QFont("Tahoma", 9))
     # ظاهر صفحه صدور فاکتور فقط از stylesheet داخلی همان صفحه گرفته می‌شود.
     parent = QMainWindow()
     parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
-    parent.resize(1320, 900)
-    parent.setMinimumSize(1180, 820)
+    parent.resize(1200, 780)
+    parent.setMinimumSize(1060, 700)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
@@ -2291,9 +2291,9 @@ def main():
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
-    subwindow.setMinimumSize(1160, 760)
+    subwindow.setMinimumSize(1040, 650)
     child.show()
-    parent.showMaximized()
+    parent.show()
     subwindow.showMaximized()
     sys.exit(app.exec_())
 
