@@ -1093,6 +1093,10 @@ class MineralScaleWindow(QMainWindow):
 
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
+        logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "نشان سیاه سازمان ملی استاندارد.png")
+        if not os.path.isfile(logo_path):
+            raise FileNotFoundError("فایل نشان سازمان ملی استاندارد کنار برنامه پیدا نشد.")
+        template = template.replace("{{STANDARD_LOGO}}", QUrl.fromLocalFile(logo_path).toString())
 
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
