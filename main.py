@@ -687,9 +687,9 @@ class MineralScaleWindow(QMainWindow):
         layout.addWidget(title)
         table = QTableWidget()
         if kind == "customers":
-            table.setColumnCount(7)
+            table.setColumnCount(8)
             table.setHorizontalHeaderLabels([
-                "شناسه", "نام مشتری", "تلفن", "کد مشتری",
+                "شناسه", "نام مشتری", "تلفن", "کد مشتری", "مقصد",
                 "سقف اعتبار (تومان)", "مصرف اعتبار (تومان)", "قیمت اختصاصی"
             ])
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -700,9 +700,9 @@ class MineralScaleWindow(QMainWindow):
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
             table.setSelectionMode(QAbstractItemView.SingleSelection)
         elif kind == "vehicles":
-            table.setColumnCount(7)
+            table.setColumnCount(6)
             table.setHorizontalHeaderLabels([
-                "شناسه داخلی", "مقصد", "شماره پلاک", "نام راننده", "موبایل راننده",
+                "شناسه داخلی", "شماره پلاک", "نام راننده", "موبایل راننده",
                 "وزن خالی (kg)", "نوع خودرو"
             ])
             table.setColumnHidden(0, True)
@@ -719,6 +719,10 @@ class MineralScaleWindow(QMainWindow):
         buttons.addWidget(add_btn)
 
         if kind == "customers":
+            edit_customer_btn = QPushButton("ویرایش مشتری انتخاب‌شده")
+            edit_customer_btn.clicked.connect(self.edit_selected_customer)
+            table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_customer())
+            buttons.addWidget(edit_customer_btn)
             credit_btn = QPushButton("تعریف / تغییر اعتبار مشتری")
             credit_btn.clicked.connect(self.open_customer_credit_editor)
             table.cellDoubleClicked.connect(lambda row, col: self.open_customer_credit_editor())
@@ -1626,14 +1630,13 @@ class MineralScaleWindow(QMainWindow):
                 status = self.customer_credit_status(item)
                 values = [
                     item.get("id"), item.get("name"), item.get("phone"), item.get("code"),
-                    int(float(item.get("credit_limit") or 0)),
+                    item.get("destination"), int(float(item.get("credit_limit") or 0)),
                     int(status["used"])
                 ]
             elif kind == "vehicles":
                 values = [
-                    item.get("id"), item.get("destination"), item.get("plate"),
-                    item.get("driver_name"), item.get("driver_phone"),
-                    item.get("current_tare_weight"), item.get("description")
+                    item.get("id"), item.get("plate"), item.get("driver_name"),
+                    item.get("driver_phone"), item.get("current_tare_weight"), item.get("description")
                 ]
             elif kind == "products":
                 values = [item.get("id"), item.get("name"),
@@ -1648,7 +1651,7 @@ class MineralScaleWindow(QMainWindow):
                 private_toggle.clicked.connect(
                     lambda checked, cid=item.get("id"): self.toggle_customer_private_prices(cid, checked)
                 )
-                table.setCellWidget(r, 6, private_toggle)
+                table.setCellWidget(r, 7, private_toggle)
 
     def customer_has_private_prices(self, customer_id):
         connection = get_connection()
@@ -1678,31 +1681,69 @@ class MineralScaleWindow(QMainWindow):
         self.refresh_master_table("customers")
         self.product_changed()
 
+    def selected_customer_record(self):
+        row = self.customers_table.currentRow()
+        if row < 0 or not self.customers_table.item(row, 0):
+            QMessageBox.information(self, "انتخاب مشتری", "ابتدا یک مشتری از فهرست انتخاب کنید.")
+            return None
+        customer_id = int(self.customers_table.item(row, 0).text())
+        return next((item for item in list_customers() if int(item.get("id", 0)) == customer_id), None)
+
+    def edit_selected_customer(self):
+        customer = self.selected_customer_record()
+        if customer:
+            self.open_customer_editor(customer)
+
+    def open_customer_editor(self, customer=None):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("ویرایش مشتری" if customer else "ثبت مشتری جدید")
+        dialog.setModal(True)
+        dialog.resize(430, 250)
+        form = QFormLayout(dialog)
+        code_input = QLineEdit(str((customer or {}).get("code") or ""))
+        code_input.setMaxLength(10)
+        name_input = configure_line_input(QLineEdit(str((customer or {}).get("name") or "")), r"[\p{L}\p{M} .'-]{0,60}", 60)
+        phone_input = configure_line_input(QLineEdit(str((customer or {}).get("phone") or "")), r"[0-9۰-۹]{0,11}", 11)
+        destination_input = configure_line_input(QLineEdit(str((customer or {}).get("destination") or "")), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100)
+        code_input.setReadOnly(bool(customer))
+        form.addRow("کد مشتری:", code_input)
+        form.addRow("نام مشتری:", name_input)
+        form.addRow("شماره تماس:", phone_input)
+        form.addRow("مقصد:", destination_input)
+        buttons = QHBoxLayout()
+        save_btn = QPushButton("ذخیره")
+        cancel_btn = QPushButton("انصراف")
+        buttons.addWidget(save_btn)
+        buttons.addWidget(cancel_btn)
+        form.addRow(buttons)
+        save_btn.clicked.connect(dialog.accept)
+        cancel_btn.clicked.connect(dialog.reject)
+        if dialog.exec_() != QDialog.Accepted:
+            return
+        code = code_input.text().strip()
+        name = name_input.text().strip()
+        phone = phone_input.text().strip()
+        destination = destination_input.text().strip()
+        if not name or (not customer and not code):
+            QMessageBox.warning(self, "اطلاعات مشتری", "کد و نام مشتری را وارد کنید.")
+            return
+        if phone and not re.fullmatch(r"[0-9۰-۹]{11}", phone):
+            QMessageBox.warning(self, "شماره تماس", "شماره تماس باید دقیقاً ۱۱ رقم باشد.")
+            return
+        try:
+            if customer:
+                update_customer(int(customer["id"]), name=name, phone=phone, destination=destination)
+            else:
+                add_customer(name, phone=phone, code=code, destination=destination)
+            self.refresh_all()
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در ذخیره مشتری", str(exc))
+
     def add_master_item(self, kind):
         try:
             if kind == "customers":
-                code, ok = get_validated_text(
-                    self, "کد مشتری", "کد مشتری (حداکثر ۱۰ رقم):",
-                    r"[0-9۰-۹]{0,10}", 10
-                )
-                if not ok or not code.strip():
-                    return
-                name, ok = get_validated_text(
-                    self, "مشتری جدید", "نام مشتری:",
-                    r"[\p{L}\p{M} .'-]{0,60}", 60
-                )
-                if not ok or not name.strip():
-                    return
-                phone, ok = get_validated_text(
-                    self, "اطلاعات مشتری", "شماره تماس (۱۱ رقم):",
-                    r"[0-9۰-۹]{0,11}", 11
-                )
-                if not ok:
-                    return
-                if phone and not re.fullmatch(r"[0-9۰-۹]{11}", phone):
-                    QMessageBox.warning(self, "شماره تماس", "شماره تماس باید دقیقاً ۱۱ رقم باشد.")
-                    return
-                add_customer(name.strip(), phone=phone.strip(), code=code.strip())
+                self.open_customer_editor()
+                return
             elif kind == "vehicles":
                 self.open_vehicle_editor()
                 return
@@ -1766,11 +1807,6 @@ class MineralScaleWindow(QMainWindow):
             r"[0-9۰-۹]{0,11}", 11
         )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
-        destination_input = configure_line_input(
-            QLineEdit(str((vehicle or {}).get("destination") or "")),
-            r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100
-        )
-        destination_input.setPlaceholderText("مقصد حمل خودرو")
         scale_hint = QLabel(
             "وزن خالی از باسکول به‌صورت خودکار خوانده می‌شود؛ "
             "در صورت نیاز می‌توانید آن را دستی تغییر دهید."
@@ -1782,7 +1818,6 @@ class MineralScaleWindow(QMainWindow):
         form.addRow("شماره پلاک:", plate_input)
         form.addRow("نام راننده:", driver_name_input)
         form.addRow("شماره موبایل:", driver_phone_input)
-        form.addRow("مقصد:", destination_input)
         form.addRow("وزن خالی:", tare_input)
         form.addRow("", scale_hint)
 
@@ -1858,13 +1893,12 @@ class MineralScaleWindow(QMainWindow):
                 update_vehicle(
                     int(vehicle["id"]), plate, tare_input.value(),
                     type_input.currentText(), driver_name_input.text(), driver_phone_input.text(),
-                    destination_input.text().strip()
+                    (vehicle or {}).get("destination", "")
                 )
             else:
                 add_vehicle(
                     plate, tare_input.value(), type_input.currentText(),
-                    driver_name_input.text(), driver_phone_input.text(),
-                    destination_input.text().strip()
+                    driver_name_input.text(), driver_phone_input.text()
                 )
             self.refresh_all()
         except Exception as exc:
