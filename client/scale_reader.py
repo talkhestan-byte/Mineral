@@ -28,7 +28,7 @@ class ScaleReader:
         self,
         port="COM1",
         baudrate=9600,
-        timeout=1
+        timeout=0.05
     ):
         self.port = port
         self.baudrate = baudrate
@@ -66,6 +66,7 @@ class ScaleReader:
             parity=serial.PARITY_NONE,
             stopbits=serial.STOPBITS_ONE,
             timeout=self.timeout,
+            inter_byte_timeout=0.02,
             xonxoff=False,
             rtscts=False,
             dsrdtr=False
