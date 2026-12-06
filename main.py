@@ -689,8 +689,10 @@ class MineralScaleWindow(QMainWindow):
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
             table.setSelectionMode(QAbstractItemView.SingleSelection)
         elif kind == "products":
-            table.setColumnCount(4)
-            table.setHorizontalHeaderLabels(["شناسه", "نام مصالح", "قیمت عمومی هر تن (تومان)", "مشخصات فنی"])
+            table.setColumnCount(3)
+            table.setHorizontalHeaderLabels(["شناسه", "نام مصالح", "قیمت عمومی هر تن (تومان)"])
+            table.setSelectionBehavior(QAbstractItemView.SelectRows)
+            table.setSelectionMode(QAbstractItemView.SingleSelection)
         elif kind == "vehicles":
             table.setColumnCount(6)
             table.setHorizontalHeaderLabels([
@@ -720,6 +722,9 @@ class MineralScaleWindow(QMainWindow):
             edit_product_btn.clicked.connect(self.edit_selected_product)
             table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_product())
             buttons.addWidget(edit_product_btn)
+            specs_btn = QPushButton("مشخصات فنی مصالح انتخاب‌شده")
+            specs_btn.clicked.connect(self.open_selected_product_specs)
+            buttons.addWidget(specs_btn)
 
         if kind == "vehicles":
             edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
@@ -1090,6 +1095,14 @@ class MineralScaleWindow(QMainWindow):
             time_text = datetime.now().strftime("%H:%M:%S")
 
         description = str(sale.get("description", "") or "")
+        technical_lines = [
+            line.strip() for line in str(product.get("technical_details", "") or "").splitlines()
+            if line.strip()
+        ][:6]
+        technical_html = "".join(
+            '<div class="spec-line">{}</div>'.format(html_lib.escape(line))
+            for line in technical_lines
+        )
         destination = ""
         for part in description.split("|"):
             if "مقصد:" in part:
@@ -1143,6 +1156,8 @@ class MineralScaleWindow(QMainWindow):
         }
         for old, new in replacements.items():
             template = template.replace(old, html_lib.escape(str(new)))
+
+        template = template.replace("<!--TECHNICAL_DETAILS-->", technical_html)
 
         template = re.sub(
             r'(<td class="value">)۰(</td>)',
@@ -1381,6 +1396,61 @@ class MineralScaleWindow(QMainWindow):
         if product:
             self.open_product_editor(product)
 
+    def open_selected_product_specs(self):
+        table = self.products_table
+        row = table.currentRow()
+        if row < 0 or not table.item(row, 0):
+            QMessageBox.information(self, "مشخصات فنی مصالح", "ابتدا یک مصالح را انتخاب کنید.")
+            return
+
+        product_id = int(table.item(row, 0).text())
+        product = next((item for item in list_products()
+                        if int(item.get("id", 0)) == product_id), None)
+        if not product:
+            QMessageBox.warning(self, "مشخصات فنی مصالح", "مصالح انتخاب‌شده پیدا نشد.")
+            return
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("مشخصات فنی - {}".format(product.get("name", "")))
+        dialog.setModal(True)
+        dialog.resize(560, 330)
+        form = QFormLayout(dialog)
+        form.setHorizontalSpacing(8)
+        form.setVerticalSpacing(6)
+
+        existing = [line.strip() for line in str(product.get("technical_details", "") or "").splitlines()]
+        fields = []
+        for index in range(6):
+            field = QLineEdit(existing[index] if index < len(existing) else "")
+            field.setMaxLength(180)
+            field.setPlaceholderText("در صورت نداشتن این مشخصه، خالی بگذارید")
+            form.addRow("مشخصه فنی {}:".format(index + 1), field)
+            fields.append(field)
+
+        buttons = QHBoxLayout()
+        save_btn = QPushButton("ذخیره مشخصات")
+        cancel_btn = QPushButton("انصراف")
+        save_btn.clicked.connect(dialog.accept)
+        cancel_btn.clicked.connect(dialog.reject)
+        buttons.addWidget(save_btn)
+        buttons.addWidget(cancel_btn)
+        form.addRow(buttons)
+
+        if dialog.exec_() != QDialog.Accepted:
+            return
+
+        details = "\n".join(field.text().strip() for field in fields if field.text().strip())
+        try:
+            update_product(
+                int(product["id"]),
+                str(product.get("name", "")),
+                float(product.get("default_price") or 0),
+                details
+            )
+            self.refresh_master_table("products")
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در ذخیره مشخصات فنی", str(exc))
+
     def open_product_editor(self, product=None):
         dialog = QDialog(self)
         dialog.setWindowTitle("ویرایش مصالح" if product else "ثبت مصالح جدید")
@@ -1398,12 +1468,8 @@ class MineralScaleWindow(QMainWindow):
         price_input.setDecimals(0)
         price_input.setSuffix("")
         price_input.setValue(float((product or {}).get("default_price") or 0))
-        technical_input = QPlainTextEdit()
-        technical_input.setPlainText((product or {}).get("technical_details", ""))
-        technical_input.setPlaceholderText("مشخصات فنی مصالح؛ هر ویژگی را در یک خط وارد کنید.")
         form.addRow("نام مصالح:", name_input)
         form.addRow("قیمت عمومی هر تن:", price_input)
-        form.addRow("مشخصات فنی:", technical_input)
         buttons = QHBoxLayout()
         save_btn = QPushButton("ذخیره")
         cancel_btn = QPushButton("انصراف")
@@ -1421,10 +1487,10 @@ class MineralScaleWindow(QMainWindow):
         try:
             if product:
                 update_product(int(product["id"]), name_input.text().strip(),
-                               price_input.value(), technical_input.toPlainText())
+                               price_input.value(),
+                               str(product.get("technical_details", "") or ""))
             else:
                 add_product(name_input.text().strip(),
-                            technical_details=technical_input.toPlainText(),
                             default_price=price_input.value())
             self.refresh_all()
         except Exception as exc:
@@ -1517,8 +1583,7 @@ class MineralScaleWindow(QMainWindow):
                 ]
             elif kind == "products":
                 values = [item.get("id"), item.get("name"),
-                          int(float(item.get("default_price") or 0)),
-                          item.get("technical_details", "")]
+                          int(float(item.get("default_price") or 0))]
             else:
                 values = [item.get("id"), item.get("plate"), item.get("current_tare_weight"), item.get("description")]
             for c, value in enumerate(values):
