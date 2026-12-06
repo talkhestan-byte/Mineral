@@ -350,23 +350,23 @@ class MineralScaleWindow(QMainWindow):
             widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
         # ردیف اول
-        top.addWidget(QLabel("🆔 کد مشتری:"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.customer_code_input, 0, 1)
-        top.addWidget(QLabel("🚛 خودرو:"), 0, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(QLabel("🆔 کد مشتری:"), 0, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.customer_code_input, 0, 0)
+        top.addWidget(QLabel("🚛 خودرو:"), 0, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
         self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
-        top.addWidget(self.vehicle_combo, 0, 3)
+        top.addWidget(self.vehicle_combo, 0, 2)
 
         # ردیف دوم
-        top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.driver_name_input, 1, 1)
-        top.addWidget(QLabel("📞 تلفن:"), 1, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.driver_phone_input, 1, 3)
+        top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.driver_name_input, 1, 0)
+        top.addWidget(QLabel("📞 تلفن:"), 1, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.driver_phone_input, 1, 2)
 
         # ردیف سوم
-        top.addWidget(QLabel("💳 نوع فروش:"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.sale_type, 2, 1)
-        top.addWidget(QLabel("📝 نوع صدور:"), 2, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.invoice_type, 2, 3)
+        top.addWidget(QLabel("💳 نوع فروش:"), 2, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.sale_type, 2, 0)
+        top.addWidget(QLabel("📝 نوع صدور:"), 2, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.invoice_type, 2, 2)
 
         # ردیف چهارم (مقصد) - کشیده شده در 3 ستون
         self.destination_label = QLabel("—")
@@ -375,10 +375,10 @@ class MineralScaleWindow(QMainWindow):
         self.destination_label.setMinimumWidth(200)
         self.destination_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         
-        top.addWidget(QLabel("📍 مقصد:"), 3, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.destination_label, 3, 1, 1, 3)
-        top.addWidget(QLabel("👤 نام مشتری:"), 4, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.customer_name_label, 4, 1, 1, 3)
+        top.addWidget(QLabel("📍 مقصد:"), 3, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.destination_label, 3, 0)
+        top.addWidget(QLabel("👤 نام مشتری:"), 4, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.customer_name_label, 4, 0)
 
         top.setColumnStretch(1, 1)
         top.setColumnStretch(3, 1)
@@ -450,10 +450,10 @@ class MineralScaleWindow(QMainWindow):
         self.scale_overlay_weight.display(0)
         display_layout.addWidget(self.scale_overlay_weight)
 
-        weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.gross_weight_input, 0, 1)
-        weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.manual_tare, 1, 1)
+        weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.manual_tare, 0, 1)
+        weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.gross_weight_input, 1, 1)
         weigh_layout.addWidget(self.scale_display_frame, 0, 2, 2, 1, Qt.AlignCenter)
         weigh_layout.addWidget(self.reset_button, 0, 3, 2, 1)
         weigh_layout.addWidget(QLabel("⚖️ وزن خالص:"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
