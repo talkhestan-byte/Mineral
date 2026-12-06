@@ -249,11 +249,27 @@ class MineralScaleWindow(QMainWindow):
                     pass
 
     def build_invoice_tab(self):
-        # جهت صفحه و تمام چیدمان‌های داخلی مستقل از تنظیمات والد، راست‌به‌چپ باشد.
+        # محتوای فرم در ناحیه اسکرول قرار می‌گیرد تا در پنجره داخلی کوتاه نشود
+        # و فاصله‌های اصلی چیدمان بدون فشرده‌شدن حفظ شوند.
         self.invoice_tab.setLayoutDirection(Qt.RightToLeft)
-        root = QVBoxLayout(self.invoice_tab)
+        outer_layout = QVBoxLayout(self.invoice_tab)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setSpacing(0)
+
+        invoice_scroll = QScrollArea(self.invoice_tab)
+        invoice_scroll.setWidgetResizable(True)
+        invoice_scroll.setFrameShape(QFrame.NoFrame)
+        invoice_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        invoice_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+
+        invoice_content = QWidget()
+        invoice_content.setLayoutDirection(Qt.RightToLeft)
+        root = QVBoxLayout(invoice_content)
         root.setContentsMargins(18, 12, 18, 12)
-        root.setSpacing(8) # فاصله بین بخش‌های اصلی کمی بیشتر شد
+        root.setSpacing(8) # فاصله بین بخش‌های اصلی حفظ می‌شود
+
+        invoice_scroll.setWidget(invoice_content)
+        outer_layout.addWidget(invoice_scroll)
         
         self.invoice_tab.setStyleSheet("""
             QWidget { color: #243449; }
