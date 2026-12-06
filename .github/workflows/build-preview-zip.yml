@@ -40,10 +40,12 @@ jobs:
 
       - name: Create compact application ZIP
         run: |
+          find . -type d -name __pycache__ -prune -exec rm -rf {} +
           mkdir -p dist
           zip -9 -r dist/Mineral-Weighbridge-Preview.zip \
             main.py preview_print_layout.html modules client \
-            requirements-screen.txt run_invoice_screen.bat README.md
+            requirements-screen.txt run_invoice_screen.bat README.md \
+            -x "*/__pycache__/*" "*.pyc"
 
       - name: Upload ZIP artifact
         uses: actions/upload-artifact@v4
