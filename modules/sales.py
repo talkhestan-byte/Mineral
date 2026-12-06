@@ -123,7 +123,8 @@ def build_sale_case(
             "name": customer_name,
             "phone": str(customer.get("phone", "")),
             "national_id": str(customer.get("national_id", "")),
-            "address": str(customer.get("address", ""))
+            "address": str(customer.get("address", "")),
+            "destination": str(customer.get("destination", ""))
         },
 
         "driver": {
@@ -138,7 +139,7 @@ def build_sale_case(
             "plate": vehicle_plate,
             "tare_weight_kg": float(tare),
             "description": str(vehicle.get("description", "")),
-            "destination": str(vehicle.get("destination", ""))
+            "destination": str(customer.get("destination") or vehicle.get("destination", ""))
         },
 
         "product": {
