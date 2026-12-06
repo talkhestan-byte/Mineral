@@ -77,6 +77,7 @@ def init_master_data():
             current_tare_weight TEXT NOT NULL,
             driver_name TEXT DEFAULT '',
             driver_phone TEXT DEFAULT '',
+            destination TEXT DEFAULT '',
             is_active INTEGER DEFAULT 1,
             created_at TEXT NOT NULL
         );
@@ -137,6 +138,8 @@ def init_master_data():
             connection.execute("ALTER TABLE vehicles ADD COLUMN driver_name TEXT DEFAULT ''")
         if "driver_phone" not in vehicle_columns:
             connection.execute("ALTER TABLE vehicles ADD COLUMN driver_phone TEXT DEFAULT ''")
+        if "destination" not in vehicle_columns:
+            connection.execute("ALTER TABLE vehicles ADD COLUMN destination TEXT DEFAULT ''")
         connection.commit()
 
     finally:
@@ -311,7 +314,7 @@ def list_drivers(search=""):
         connection.close()
 
 
-def add_vehicle(plate, tare_weight, description="", driver_name="", driver_phone=""):
+def add_vehicle(plate, tare_weight, description="", driver_name="", driver_phone="", destination=""):
     plate = clean_text(plate, "شماره پلاک")
     tare = positive_weight(tare_weight)
     driver_name = str(driver_name or "").strip()
@@ -323,15 +326,16 @@ def add_vehicle(plate, tare_weight, description="", driver_name="", driver_phone
         cursor = connection.execute("""
             INSERT INTO vehicles (
                 plate, description, current_tare_weight,
-                driver_name, driver_phone, created_at
+                driver_name, driver_phone, destination, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         """, (
             plate,
             str(description or "").strip(),
             tare,
             driver_name,
             driver_phone,
+            str(destination or "").strip(),
             now()
         ))
 
@@ -409,7 +413,7 @@ def update_vehicle_tare(
         connection.close()
 
 
-def update_vehicle(vehicle_id, plate, tare_weight, description="", driver_name=None, driver_phone=None):
+def update_vehicle(vehicle_id, plate, tare_weight, description="", driver_name=None, driver_phone=None, destination=""):
     plate = clean_text(plate, "شماره پلاک")
     tare = positive_weight(tare_weight)
     driver_name = str(driver_name or "").strip()
@@ -427,10 +431,10 @@ def update_vehicle(vehicle_id, plate, tare_weight, description="", driver_name=N
         connection.execute("""
             UPDATE vehicles
             SET plate=?, description=?, current_tare_weight=?,
-                driver_name=?, driver_phone=?
+                driver_name=?, driver_phone=?, destination=?
             WHERE id=?
         """, (plate, str(description or "").strip(), tare,
-              driver_name, driver_phone, vehicle_id))
+              driver_name, driver_phone, str(destination or "").strip(), vehicle_id))
 
         if str(tare) != old_tare:
             connection.execute("""
@@ -775,18 +779,18 @@ def import_master_records(records):
                 tare = str(data.get("current_tare_weight", "0"))
                 if row:
                     connection.execute("""UPDATE vehicles SET description=?, current_tare_weight=?,
-                        driver_name=?, driver_phone=?, is_active=? WHERE id=?""",
+                        driver_name=?, driver_phone=?, destination=?, is_active=? WHERE id=?""",
                         (data.get("description", ""), tare,
                          str(data.get("driver_name") or ""), str(data.get("driver_phone") or ""),
-                         int(data.get("is_active", 1)), row["id"]))
+                         str(data.get("destination") or ""), int(data.get("is_active", 1)), row["id"]))
                 else:
                     cur = connection.execute("""INSERT INTO vehicles
                         (plate, description, current_tare_weight, driver_name,
-                         driver_phone, is_active, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                         driver_phone, destination, is_active, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                         (plate, data.get("description", ""), tare,
                          str(data.get("driver_name") or ""), str(data.get("driver_phone") or ""),
-                         int(data.get("is_active", 1)), now()))
+                         str(data.get("destination") or ""), int(data.get("is_active", 1)), now()))
                     connection.execute("""INSERT INTO vehicle_tare_history
                         (vehicle_id, tare_weight, recorded_at, description)
                         VALUES (?, ?, ?, ?)""",

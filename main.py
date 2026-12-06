@@ -88,7 +88,7 @@ class ScaleWorker(QThread):
 
     def run(self):
         try:
-            self.reader = ScaleReader(port=self.port, baudrate=9600, timeout=1)
+            self.reader = ScaleReader(port=self.port, baudrate=9600, timeout=0.05)
             self.reader.open()
             self.status_changed.emit("اتصال برقرار است؛ در انتظار دریافت وزن از باسکول...")
             while self.running:
@@ -107,7 +107,7 @@ class ScaleWorker(QThread):
 
 
 class PlateInput(QWidget):
-    """Four-part Iranian vehicle plate editor: 18 | 34 | پ | 543."""
+    """Four-part Iranian plate editor shown in reverse visual order: 543 | پ | 34 | 18."""
     def __init__(self, value="", parent=None):
         super().__init__(parent)
         self.setLayoutDirection(Qt.LeftToRight)
@@ -127,10 +127,10 @@ class PlateInput(QWidget):
         self.right.setMaxLength(3)
         self.right.setPlaceholderText("543")
         for field, width, pattern, max_length in (
-            (self.left, 48, r"[0-9۰-۹]{0,2}", 2),
-            (self.middle, 48, r"[0-9۰-۹]{0,2}", 2),
+            (self.right, 58, r"[0-9۰-۹]{0,3}", 3),
             (self.letter, 42, r"[\p{L}]{0,1}", 1),
-            (self.right, 58, r"[0-9۰-۹]{0,3}", 3)
+            (self.middle, 48, r"[0-9۰-۹]{0,2}", 2),
+            (self.left, 48, r"[0-9۰-۹]{0,2}", 2)
         ):
             field.setAlignment(Qt.AlignCenter)
             field.setMaximumWidth(width)
@@ -332,6 +332,9 @@ class MineralScaleWindow(QMainWindow):
 
         self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
+        self.customer_name_label = QLabel("—")
+        self.customer_name_label.setObjectName("customerNameValue")
+        self.customer_name_label.setMinimumWidth(200)
         self.customer_code_input.editingFinished.connect(self.lookup_customer_by_code)
         self.customer_code_input.installEventFilter(self)
         
@@ -366,15 +369,16 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(self.invoice_type, 2, 3)
 
         # ردیف چهارم (مقصد) - کشیده شده در 3 ستون
-        self.region = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100)
-        self.region.setObjectName("destinationInput")
-        self.region.setPlaceholderText("مقصد حمل / آدرس کامل")
-        self.region.setMinimumWidth(200)
-        self.region.setMaximumWidth(16777215)
-        self.region.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.destination_label = QLabel("—")
+        self.destination_label.setObjectName("destinationValue")
+        self.destination_label.setWordWrap(True)
+        self.destination_label.setMinimumWidth(200)
+        self.destination_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         
         top.addWidget(QLabel("📍 مقصد:"), 3, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.region, 3, 1, 1, 3)
+        top.addWidget(self.destination_label, 3, 1, 1, 3)
+        top.addWidget(QLabel("👤 نام مشتری:"), 4, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.customer_name_label, 4, 1, 1, 3)
 
         top.setColumnStretch(1, 1)
         top.setColumnStretch(3, 1)
@@ -406,7 +410,8 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.setMinimumHeight(38)
         self.manual_tare.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.manual_tare.setButtonSymbols(QSpinBox.NoButtons)
-        self.manual_tare.setToolTip("وزن خالی؛ از باسکول دریافت می‌شود و در صورت نیاز قابل اصلاح دستی است.")
+        self.manual_tare.setReadOnly(True)
+        self.manual_tare.setToolTip("وزن خالی فقط از مشخصات خودروی انتخاب‌شده در صفحه خودروها خوانده می‌شود.")
         self.manual_tare.valueChanged.connect(self.update_totals)
         
         self.gross_weight_input = QSpinBox()
@@ -445,10 +450,10 @@ class MineralScaleWindow(QMainWindow):
         self.scale_overlay_weight.display(0)
         display_layout.addWidget(self.scale_overlay_weight)
 
-        weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.manual_tare, 0, 1)
-        weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.gross_weight_input, 1, 1)
+        weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.gross_weight_input, 0, 1)
+        weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.manual_tare, 1, 1)
         weigh_layout.addWidget(self.scale_display_frame, 0, 2, 2, 1, Qt.AlignCenter)
         weigh_layout.addWidget(self.reset_button, 0, 3, 2, 1)
         weigh_layout.addWidget(QLabel("⚖️ وزن خالص:"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
@@ -570,6 +575,7 @@ class MineralScaleWindow(QMainWindow):
         
         self.customer_combo.currentIndexChanged.connect(self.product_changed)
         self.customer_combo.currentIndexChanged.connect(self.update_sale_type_for_customer)
+        self.customer_combo.currentIndexChanged.connect(self.update_master_selection_label)
         self.product_combo.currentIndexChanged.connect(self.product_changed)
         self.vehicle_combo.currentIndexChanged.connect(self.vehicle_changed)
 
@@ -694,11 +700,12 @@ class MineralScaleWindow(QMainWindow):
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
             table.setSelectionMode(QAbstractItemView.SingleSelection)
         elif kind == "vehicles":
-            table.setColumnCount(6)
+            table.setColumnCount(7)
             table.setHorizontalHeaderLabels([
-                "شناسه", "شماره پلاک", "نام راننده", "موبایل راننده",
+                "شناسه داخلی", "مقصد", "شماره پلاک", "نام راننده", "موبایل راننده",
                 "وزن خالی (kg)", "نوع خودرو"
             ])
+            table.setColumnHidden(0, True)
         else:
             table.setColumnCount(4)
             table.setHorizontalHeaderLabels(["شناسه", "عنوان / نام", "مشخصه", "نوع خودرو"])
@@ -795,21 +802,20 @@ class MineralScaleWindow(QMainWindow):
         self._scale_status_message = str(message)
 
     def set_live_weight(self, weight):
+        """وزن زنده باسکول فقط وزن پر را به‌روزرسانی می‌کند."""
         self.current_weight = int(weight)
         self.last_scale_weight_at = datetime.now()
         if getattr(self, "scale_overlay_weight", None):
             self.scale_overlay_weight.display(max(0, min(99999, int(weight))))
-        if int(weight) > 0:
-            if not self.tare_captured_from_scale:
-                self.manual_tare.setValue(int(weight))
-                self.tare_captured_from_scale = True
-                self.set_scale_status("وزن خالی از باسکول ثبت شد")
-            elif (not self.gross_captured_from_scale
-                  and int(weight) > int(self.manual_tare.value())):
-                self.gross_weight_input.setValue(int(weight))
-                self.gross_weight_input.setReadOnly(True)
-                self.gross_captured_from_scale = True
-                self.set_scale_status("وزن پر از باسکول ثبت شد")
+
+        tare = int(self.manual_tare.value())
+        live_weight = int(weight)
+        if tare > 0 and live_weight > tare:
+            # تا وقتی خودرو روی باسکول است، مقدار پر با آخرین نمونه معتبر تازه می‌شود.
+            self.gross_weight_input.setValue(live_weight)
+            self.gross_weight_input.setReadOnly(True)
+            self.gross_captured_from_scale = True
+            self.set_scale_status("وزن پر از باسکول دریافت شد")
         self.update_totals()
 
     def reset_weighing(self):
@@ -818,9 +824,11 @@ class MineralScaleWindow(QMainWindow):
         self.first_time = None
         self.second_time = None
         self.current_weight = 0
-        self.tare_captured_from_scale = False
+        vehicle = self.selected_record(self.vehicle_combo)
+        saved_tare = int(float((vehicle or {}).get("current_tare_weight") or 0))
+        self.tare_captured_from_scale = saved_tare > 0
         self.gross_captured_from_scale = False
-        self.manual_tare.setValue(0)
+        self.manual_tare.setValue(saved_tare)
         self.gross_weight_input.setValue(0)
         self.gross_weight_input.setReadOnly(True)
         if getattr(self, "scale_overlay_weight", None):
@@ -909,16 +917,26 @@ class MineralScaleWindow(QMainWindow):
     def vehicle_changed(self):
         vehicle = self.selected_record(self.vehicle_combo)
         vehicle_id = (vehicle or {}).get("id")
+        self.destination_label.setText(str((vehicle or {}).get("destination") or "—"))
         if vehicle and vehicle_id != getattr(self, "_last_vehicle_id", None):
             self._last_vehicle_id = vehicle_id
-            self.tare_captured_from_scale = False
-            self.gross_captured_from_scale = False
             saved_tare = int(float(vehicle.get("current_tare_weight") or 0))
+            self.tare_captured_from_scale = saved_tare > 0
+            self.gross_captured_from_scale = False
             self.manual_tare.setValue(saved_tare)
             self.gross_weight_input.setValue(0)
             self.gross_weight_input.setReadOnly(True)
             self.driver_name_input.setText(str(vehicle.get("driver_name") or ""))
             self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
+        elif vehicle:
+            refreshed_tare = int(float(vehicle.get("current_tare_weight") or 0))
+            if refreshed_tare != int(self.manual_tare.value()):
+                self.manual_tare.setValue(refreshed_tare)
+        elif not vehicle:
+            self._last_vehicle_id = None
+            self.manual_tare.setValue(0)
+            self.gross_weight_input.setValue(0)
+            self.gross_captured_from_scale = False
 
     def save_invoice(self):
         customer = self.selected_record(self.customer_combo)
@@ -936,9 +954,12 @@ class MineralScaleWindow(QMainWindow):
             return
         tare = int(self.manual_tare.value())
         if tare <= 0:
-            tare, ok = QInputDialog.getInt(self, "ورود وزن خالی", "وزن خالی خودرو (کیلوگرم):", 0, 1, 1000000, 100)
-            if not ok: return
-            self.manual_tare.setValue(tare)
+            QMessageBox.warning(
+                self, "وزن خالی خودرو ثبت نشده",
+                "ابتدا در صفحه خودروها وزن خالی این خودرو را ثبت کنید؛ وزن خالی در فرم توزین قابل ورود دستی نیست."
+            )
+            self.tabs.setCurrentWidget(self.vehicles_tab)
+            return
         gross = int(self.gross_weight_input.value())
         if gross <= tare:
             QMessageBox.warning(
@@ -996,7 +1017,7 @@ class MineralScaleWindow(QMainWindow):
                     customer.get("code", ""),
                     self.invoice_type.currentText(),
                     self.freight_type.currentText(),
-                    self.region.text().strip()
+                    self.destination_label.text().strip()
                 )
             )
             case_data["sale"]["freight_amount"] = self.freight.value()
@@ -1104,10 +1125,11 @@ class MineralScaleWindow(QMainWindow):
             '<div class="spec-line">{}</div>'.format(html_lib.escape(line))
             for line in technical_lines
         )
-        destination = ""
-        for part in description.split("|"):
-            if "مقصد:" in part:
-                destination = part.split("مقصد:", 1)[1].strip()
+        destination = str(vehicle.get("destination") or "").strip()
+        if not destination:
+            for part in description.split("|"):
+                if "مقصد:" in part:
+                    destination = part.split("مقصد:", 1)[1].strip()
 
         values = {
             "case_number": fa_digits(case_data.get("case_number", "")),
@@ -1296,8 +1318,9 @@ class MineralScaleWindow(QMainWindow):
     def update_master_selection_label(self):
         customer = self.selected_record(self.customer_combo)
         vehicle = self.selected_record(self.vehicle_combo)
-        self.master_selection_label.setText("مشتری: {}".format(
-            (customer or {}).get("name", "انتخاب نشده")))
+        customer_name = str((customer or {}).get("name") or "—")
+        self.master_selection_label.setText("مشتری: {}".format(customer_name))
+        self.customer_name_label.setText(customer_name)
         self.customer_code_input.setText(str((customer or {}).get("code") or ""))
 
 
@@ -1608,8 +1631,9 @@ class MineralScaleWindow(QMainWindow):
                 ]
             elif kind == "vehicles":
                 values = [
-                    item.get("id"), item.get("plate"), item.get("driver_name"),
-                    item.get("driver_phone"), item.get("current_tare_weight"), item.get("description")
+                    item.get("id"), item.get("destination"), item.get("plate"),
+                    item.get("driver_name"), item.get("driver_phone"),
+                    item.get("current_tare_weight"), item.get("description")
                 ]
             elif kind == "products":
                 values = [item.get("id"), item.get("name"),
@@ -1742,6 +1766,11 @@ class MineralScaleWindow(QMainWindow):
             r"[0-9۰-۹]{0,11}", 11
         )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
+        destination_input = configure_line_input(
+            QLineEdit(str((vehicle or {}).get("destination") or "")),
+            r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100
+        )
+        destination_input.setPlaceholderText("مقصد حمل خودرو")
         scale_hint = QLabel(
             "وزن خالی از باسکول به‌صورت خودکار خوانده می‌شود؛ "
             "در صورت نیاز می‌توانید آن را دستی تغییر دهید."
@@ -1753,6 +1782,7 @@ class MineralScaleWindow(QMainWindow):
         form.addRow("شماره پلاک:", plate_input)
         form.addRow("نام راننده:", driver_name_input)
         form.addRow("شماره موبایل:", driver_phone_input)
+        form.addRow("مقصد:", destination_input)
         form.addRow("وزن خالی:", tare_input)
         form.addRow("", scale_hint)
 
@@ -1827,12 +1857,14 @@ class MineralScaleWindow(QMainWindow):
             if vehicle:
                 update_vehicle(
                     int(vehicle["id"]), plate, tare_input.value(),
-                    type_input.currentText(), driver_name_input.text(), driver_phone_input.text()
+                    type_input.currentText(), driver_name_input.text(), driver_phone_input.text(),
+                    destination_input.text().strip()
                 )
             else:
                 add_vehicle(
                     plate, tare_input.value(), type_input.currentText(),
-                    driver_name_input.text(), driver_phone_input.text()
+                    driver_name_input.text(), driver_phone_input.text(),
+                    destination_input.text().strip()
                 )
             self.refresh_all()
         except Exception as exc:
@@ -2224,6 +2256,8 @@ class MineralScaleWindow(QMainWindow):
         self.master_selection_label.setText("بارنامه انتخاب‌شده: {}".format(row.get("case_number", "")))
         weighing = payload.get("weighing") or {}
         self.manual_tare.setValue(int(float(weighing.get("tare_weight_kg", 0))))
+        self.destination_label.setText(str((payload.get("vehicle") or {}).get("destination") or "—"))
+        self.customer_name_label.setText(str((payload.get("customer") or {}).get("name") or "—"))
         self.gross_weight_input.setValue(int(float(weighing.get("gross_weight_kg", 0))))
         self.gross_weight_input.setReadOnly(True)
         self.tare_captured_from_scale = True
@@ -2257,11 +2291,10 @@ def main():
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
-    subwindow.resize(1240, 800)
     subwindow.setMinimumSize(1160, 760)
     child.show()
-    subwindow.show()
-    parent.show()
+    parent.showMaximized()
+    subwindow.showMaximized()
     sys.exit(app.exec_())
 
 

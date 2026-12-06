@@ -137,7 +137,8 @@ def build_sale_case(
             "id": vehicle.get("id"),
             "plate": vehicle_plate,
             "tare_weight_kg": float(tare),
-            "description": str(vehicle.get("description", ""))
+            "description": str(vehicle.get("description", "")),
+            "destination": str(vehicle.get("destination", ""))
         },
 
         "product": {
