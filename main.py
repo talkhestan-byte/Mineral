@@ -1326,12 +1326,17 @@ table td, table th { border-spacing:0 !important; }
             "۳٬۹۹۶٬۰۰۰": values["vat"],
             "۱۰۰٬۰۰۰": values["weighing_fee"],
             "۴۴٬۰۵۶٬۰۰۰": values["total"],
-            "۰": values["freight"],
             "اپراتور باسکول": values["operator"],
         }
         for old, new in replacements.items():
             template = template.replace(old, html_lib.escape(str(new)))
 
+        template = re.sub(
+            r'(<td class="value">)۰(</td>)',
+            lambda match: match.group(1) + html_lib.escape(values["freight"]) + match.group(2),
+            template,
+            count=2,
+        )
         return template
 
     def open_print_sheet(self):
