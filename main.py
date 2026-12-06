@@ -380,8 +380,8 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(QLabel("👤 نام مشتری:"), 4, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
         top.addWidget(self.customer_name_label, 4, 0)
 
-        top.setColumnStretch(1, 1)
-        top.setColumnStretch(3, 1)
+        top.setColumnStretch(0, 1)
+        top.setColumnStretch(2, 1)
         
         root.addWidget(top_widget)
 
