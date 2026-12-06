@@ -15,7 +15,7 @@ from datetime import datetime
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression
 from PyQt5.QtGui import QFont, QTextDocument, QRegularExpressionValidator, QDesktopServices
-from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo
+from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -1201,7 +1201,7 @@ class MineralScaleWindow(QMainWindow):
         return template
 
     def open_print_sheet(self):
-        """نمایش مستقیم پیش‌نمایش برگه HTML سه‌نسخه‌ای داخل خود برنامه."""
+        """نمایش پیش‌نمایش واقعی چاپ با همان موتور و سند مورد استفاده چاپگر."""
         case_data = getattr(self, "last_case_data", None)
         if not case_data:
             QMessageBox.information(
@@ -1211,39 +1211,20 @@ class MineralScaleWindow(QMainWindow):
             return
         try:
             html = self.render_preview_layout(case_data)
-
-            # نشان استاندارد را از فایل محلی برنامه در HTML جاسازی می‌کنیم
-            # تا پیش‌نمایش به اینترنت یا مسیر مخزن دیگری وابسته نباشد.
-            logo_path = os.path.join(
-                os.path.dirname(os.path.abspath(__file__)),
-                "نشان سیاه سازمان ملی استاندارد.png"
+            document = QTextDocument()
+            document.setBaseUrl(
+                QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep)
             )
-            if os.path.isfile(logo_path):
-                logo_data = standard_logo_data()
-                html = re.sub(
-                    r'<img src="[^"]+" alt="نشان سازمان ملی استاندارد">',
-                    '<img src="data:image/png;base64,{}" alt="نشان سازمان ملی استاندارد">'.format(logo_data),
-                    html,
-                    count=1
-                )
+            document.setHtml(html)
 
-            preview_dialog = QDialog(self)
-            preview_dialog.setWindowTitle("پیش‌نمایش برگه چاپ سه‌نسخه‌ای")
-            preview_dialog.setLayoutDirection(Qt.RightToLeft)
+            printer = QPrinter(QPrinter.HighResolution)
+            printer.setPaperSize(QPrinter.A4)
+            printer.setOrientation(QPrinter.Portrait)
+
+            preview_dialog = QPrintPreviewDialog(printer, self)
+            preview_dialog.setWindowTitle("پیش‌نمایش واقعی چاپ بارنامه سه‌نسخه‌ای")
             preview_dialog.resize(1180, 900)
-            preview_layout = QVBoxLayout(preview_dialog)
-
-            preview_view = QTextBrowser(preview_dialog)
-            preview_view.setOpenExternalLinks(False)
-            preview_view.setReadOnly(True)
-            preview_view.setLineWrapMode(QTextBrowser.NoWrap)
-            preview_view.setHtml(html)
-            preview_layout.addWidget(preview_view)
-
-            close_button = QPushButton("بستن پیش‌نمایش")
-            close_button.clicked.connect(preview_dialog.accept)
-            preview_layout.addWidget(close_button)
-
+            preview_dialog.paintRequested.connect(document.print_)
             preview_dialog.exec_()
         except Exception as exc:
             QMessageBox.critical(self, "خطا در پیش‌نمایش برگه چاپ", str(exc))
