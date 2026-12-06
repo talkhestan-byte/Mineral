@@ -15,7 +15,7 @@ from datetime import datetime
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression
 from PyQt5.QtGui import QFont, QTextDocument, QRegularExpressionValidator, QDesktopServices
-from PyQt5.QtPrintSupport import QPrinter, QPrintDialog
+from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -1055,12 +1055,13 @@ class MineralScaleWindow(QMainWindow):
                 self, "ثبت فاکتور",
                 "فاکتور با موفقیت در این رایانه ذخیره شد.\nشماره حواله: {}".format(result["case_number"])
             )
+            self.ask_print_mode_and_print(case_data)
             self.reset_weighing()
             self.refresh_reports()
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
-    def render_preview_layout(self, case_data):
+    def render_preview_layout(self, case_data, include_prices=True):
         """پر کردن همان قالب سه‌نسخه‌ای HTML با اطلاعات بارنامه ثبت‌شده."""
         page_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview_print_layout.html")
         if not os.path.isfile(page_path):
@@ -1159,6 +1160,16 @@ class MineralScaleWindow(QMainWindow):
 
         template = template.replace("<!--TECHNICAL_DETAILS-->", technical_html)
 
+        if not include_prices:
+            template = template.replace("<body>", '<body class="without-prices">')
+            no_price_css = """
+.without-prices .goods .unit,
+.without-prices .goods .amount,
+.without-prices .financial-area {display:none!important}
+.without-prices .notes-area {width:100%!important}
+"""
+            template = template.replace("</style>", no_price_css + "\n</style>")
+
         template = re.sub(
             r'(<td class="value">)۰(</td>)',
             lambda match: match.group(1) + html_lib.escape(values["freight"]) + match.group(2),
@@ -1183,24 +1194,43 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در برگه چاپ", str(exc))
 
+    def ask_print_mode_and_print(self, case_data):
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("چاپ بارنامه سه‌نسخه‌ای")
+        dialog.setText("نوع چاپ بارنامه را انتخاب کنید:")
+        dialog.setIcon(QMessageBox.Question)
+        with_prices = dialog.addButton("چاپ با قیمت", QMessageBox.AcceptRole)
+        without_prices = dialog.addButton("چاپ بدون قیمت", QMessageBox.ActionRole)
+        dialog.addButton("انصراف", QMessageBox.RejectRole)
+        dialog.exec_()
+        selected = dialog.clickedButton()
+        if selected not in (with_prices, without_prices):
+            return
+        self.print_case_to_default_printer(case_data, include_prices=(selected == with_prices))
+
+    def print_case_to_default_printer(self, case_data, include_prices=True):
+        try:
+            default_printer = QPrinterInfo.defaultPrinter()
+            if default_printer.isNull():
+                raise RuntimeError("هیچ چاپگر پیش‌فرضی در ویندوز تنظیم نشده است.")
+            printer = QPrinter(default_printer, QPrinter.HighResolution)
+            printer.setOutputFormat(QPrinter.NativeFormat)
+            printer.setPaperSize(QPrinter.A4)
+            printer.setOrientation(QPrinter.Portrait)
+            html = self.render_preview_layout(case_data, include_prices=include_prices)
+            document = QTextDocument()
+            document.setBaseUrl(QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep))
+            document.setHtml(html)
+            document.print_(printer)
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در چاپ بارنامه", str(exc))
+
     def print_last_invoice(self):
         case_data = getattr(self, "last_case_data", None)
         if not case_data:
             QMessageBox.information(self, "چاپ بارنامه", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
             return
-        try:
-            html = self.render_preview_layout(case_data)
-            printer = QPrinter(QPrinter.HighResolution)
-            printer.setPaperSize(QPrinter.A4)
-            printer.setOrientation(QPrinter.Portrait)
-            dialog = QPrintDialog(printer, self)
-            if dialog.exec_() == QPrintDialog.Accepted:
-                document = QTextDocument()
-                document.setBaseUrl(QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep))
-                document.setHtml(html)
-                document.print_(printer)
-        except Exception as exc:
-            QMessageBox.critical(self, "خطا در چاپ بارنامه", str(exc))
+        self.ask_print_mode_and_print(case_data)
 
     def refresh_all(self):
         self.load_combos()
