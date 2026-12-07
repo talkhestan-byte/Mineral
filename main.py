@@ -181,9 +181,9 @@ class MineralScaleWindow(QMainWindow):
 
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
-        # اندازه پنجره داخلی با پنجره والد هماهنگ است؛ از بزرگ‌شدن و بریده‌شدن محتوا جلوگیری می‌شود.
-        self.resize(1200, 760)
-        self.setMinimumSize(1160, 740)
+        # پنجره کاری به‌صورت غیرتمام‌صفحه و فشرده باز می‌شود.
+        self.resize(900, 620)
+        self.setMinimumSize(860, 580)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -250,41 +250,32 @@ class MineralScaleWindow(QMainWindow):
                     pass
 
     def build_invoice_tab(self):
-        # محتوای فرم در ناحیه اسکرول قرار می‌گیرد تا در پنجره داخلی کوتاه نشود
-        # و فاصله‌های اصلی چیدمان بدون فشرده‌شدن حفظ شوند.
+        # فرم مستقیماً در پنجره قرار می‌گیرد؛ بدون نوار اسکرول.
         self.invoice_tab.setLayoutDirection(Qt.RightToLeft)
         outer_layout = QVBoxLayout(self.invoice_tab)
-        outer_layout.setContentsMargins(0, 0, 0, 0)
-        outer_layout.setSpacing(0)
-
-        invoice_scroll = QScrollArea(self.invoice_tab)
-        invoice_scroll.setWidgetResizable(True)
-        invoice_scroll.setFrameShape(QFrame.NoFrame)
-        invoice_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        invoice_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        outer_layout.setContentsMargins(4, 2, 4, 2)
+        outer_layout.setSpacing(2)
 
         invoice_content = QWidget()
         invoice_content.setLayoutDirection(Qt.RightToLeft)
         root = QVBoxLayout(invoice_content)
-        root.setContentsMargins(18, 12, 18, 12)
-        root.setSpacing(8) # فاصله بین بخش‌های اصلی حفظ می‌شود
-
-        invoice_scroll.setWidget(invoice_content)
-        outer_layout.addWidget(invoice_scroll)
+        root.setContentsMargins(8, 4, 8, 4)
+        root.setSpacing(3)
+        outer_layout.addWidget(invoice_content)
         
         self.invoice_tab.setStyleSheet("""
             QWidget { color: #243449; }
-            QLabel { font-size: 10pt; font-weight: 500; padding: 2px 4px; min-height: 22px; }
-            QLabel#pageTitle { font-size: 15pt; font-weight: 700; color: #111111; padding: 2px 6px; min-height: 36px; } 
-            QLabel#sectionTitle { font-size: 11pt; font-weight: 700; color: #234a6d; padding: 2px 6px; min-height: 26px; }
+            QLabel { font-size: 8pt; font-weight: 500; padding: 0px 2px; min-height: 16px; }
+            QLabel#pageTitle { font-size: 11pt; font-weight: 700; color: #111111; padding: 0px 3px; min-height: 22px; } 
+            QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #234a6d; padding: 0px 3px; min-height: 18px; }
             QLabel#totalAmount { font-size: 16pt; font-weight: 800; color: #087a55; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
-                font-size: 11pt; min-height: 34px; max-height: 38px;
+                font-size: 9pt; min-height: 25px; max-height: 28px;
                 padding: 2px 6px; border: 1px solid #c8d3df; border-radius: 6px; background: #ffffff;
             }
             QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3985bd; }
             QPushButton {
-                font-size: 10pt; font-weight: 600; min-height: 36px; max-height: 40px;
+                font-size: 8pt; font-weight: 600; min-height: 27px; max-height: 30px;
                 padding: 4px 8px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
             }
             QPushButton:hover { background: #dce9f5; }
@@ -316,7 +307,7 @@ class MineralScaleWindow(QMainWindow):
         top = QGridLayout(top_widget)
         top.setContentsMargins(0, 4, 0, 4) # حاشیه عمودی کمی بیشتر
         top.setHorizontalSpacing(0)
-        top.setVerticalSpacing(8) # فاصله عمودی بین ردیف‌ها افزایش یافت
+        top.setVerticalSpacing(3)
         
         top.setColumnMinimumWidth(0, 85)
         top.setColumnMinimumWidth(2, 85)
@@ -391,9 +382,9 @@ class MineralScaleWindow(QMainWindow):
         weigh_box = QGroupBox()
         weigh_box.setLayoutDirection(Qt.RightToLeft)
         weigh_layout = QGridLayout(weigh_box)
-        weigh_layout.setContentsMargins(10, 8, 10, 8) # حاشیه کمی افزایش یافت
-        weigh_layout.setHorizontalSpacing(16)
-        weigh_layout.setVerticalSpacing(18) # فاصله عمودی افزایش یافت
+        weigh_layout.setContentsMargins(5, 3, 5, 3)
+        weigh_layout.setHorizontalSpacing(6)
+        weigh_layout.setVerticalSpacing(3)
         
         weigh_layout.setColumnMinimumWidth(0, 130)
         weigh_layout.setColumnMinimumWidth(1, 160)
@@ -407,7 +398,7 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.setSuffix("")
         self.manual_tare.setMinimumWidth(125)
         self.manual_tare.setMaximumWidth(16777215)
-        self.manual_tare.setMinimumHeight(38)
+        self.manual_tare.setMinimumHeight(27)
         self.manual_tare.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.manual_tare.setButtonSymbols(QSpinBox.NoButtons)
         self.manual_tare.setReadOnly(True)
@@ -420,7 +411,7 @@ class MineralScaleWindow(QMainWindow):
         self.gross_weight_input.setSuffix("")
         self.gross_weight_input.setMinimumWidth(125)
         self.gross_weight_input.setMaximumWidth(16777215)
-        self.gross_weight_input.setMinimumHeight(38)
+        self.gross_weight_input.setMinimumHeight(27)
         self.gross_weight_input.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.gross_weight_input.setReadOnly(True)
         self.gross_weight_input.setButtonSymbols(QSpinBox.NoButtons)
@@ -429,13 +420,13 @@ class MineralScaleWindow(QMainWindow):
         
         self.reset_button = QPushButton("🔄 توزین جدید")
         self.reset_button.setMinimumWidth(112)
-        self.reset_button.setMinimumHeight(38)
+        self.reset_button.setMinimumHeight(28)
         self.reset_button.clicked.connect(self.reset_weighing)
 
         self.scale_display_frame = QFrame()
         self.scale_display_frame.setObjectName("scaleDisplayFrame")
-        self.scale_display_frame.setMinimumSize(210, 94)
-        self.scale_display_frame.setMaximumSize(260, 108)
+        self.scale_display_frame.setMinimumSize(140, 58)
+        self.scale_display_frame.setMaximumSize(170, 68)
         self.scale_display_frame.setStyleSheet("""
             QFrame#scaleDisplayFrame { background: #101a17; border: 2px solid #42584b; border-radius: 9px; }
             QLCDNumber { background: transparent; color: #d9ff55; border: none; }
@@ -468,9 +459,9 @@ class MineralScaleWindow(QMainWindow):
         goods_box = QGroupBox()
         goods_box.setLayoutDirection(Qt.RightToLeft)
         goods = QGridLayout(goods_box)
-        goods.setContentsMargins(12, 10, 12, 10) # حاشیه کمی افزایش یافت
-        goods.setHorizontalSpacing(16)
-        goods.setVerticalSpacing(18) # فاصله عمودی افزایش یافت
+        goods.setContentsMargins(5, 3, 5, 3)
+        goods.setHorizontalSpacing(6)
+        goods.setVerticalSpacing(3)
         
         goods.setColumnMinimumWidth(0, 110)
         goods.setColumnMinimumWidth(2, 140)
@@ -567,8 +558,8 @@ class MineralScaleWindow(QMainWindow):
         footer_buttons = (self.save_button, self.print_button, self.print_template_button,
                           self.refresh_button, self.previous_invoice_button, self.next_invoice_button)
         for index, button in enumerate(footer_buttons):
-            button.setMinimumHeight(38)
-            button.setMaximumHeight(42)
+            button.setMinimumHeight(28)
+            button.setMaximumHeight(30)
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             actions.addWidget(button, index // 3, index % 3)
         root.addLayout(actions)
@@ -1343,11 +1334,19 @@ class MineralScaleWindow(QMainWindow):
 
     def update_sale_type_for_customer(self):
         customer = self.selected_record(self.customer_combo) or {}
-        has_credit = float(customer.get("credit_limit") or 0) > 0
+        credit_enabled = bool(int(customer.get("credit_enabled") or 0))
         self.sale_type.blockSignals(True)
         self.sale_type.clear()
-        self.sale_type.addItem("اعتباری" if has_credit else "نقدی", "credit" if has_credit else "cash")
+        self.sale_type.addItem("نقدی", "cash")
+        if credit_enabled:
+            self.sale_type.addItem("اعتباری", "credit")
         self.sale_type.setCurrentIndex(0)
+        self.sale_type.setVisible(credit_enabled)
+        label = self.invoice_tab.findChildren(QLabel)
+        for item in label:
+            if item.text().strip() == "💳 نوع فروش:":
+                item.setVisible(credit_enabled)
+                break
         self.sale_type.blockSignals(False)
 
     def update_master_selection_label(self):
@@ -1481,7 +1480,12 @@ class MineralScaleWindow(QMainWindow):
         limit_input.setSingleStep(1000000)
         limit_input.setSuffix("")
         limit_input.setValue(status["limit"])
+        credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
+        credit_enabled_input.setChecked(bool(int(customer.get("credit_enabled") or 0)))
+        form.addRow(credit_enabled_input)
         form.addRow("سقف اعتبار:", limit_input)
+        limit_input.setEnabled(credit_enabled_input.isChecked())
+        credit_enabled_input.toggled.connect(limit_input.setEnabled)
         form.addRow("مصرف‌شده از بارنامه‌های اعتباری:",
                     QLabel("{:,.0f} تومان".format(status["used"])))
         form.addRow("مانده اعتبار فعلی:",
@@ -1504,7 +1508,11 @@ class MineralScaleWindow(QMainWindow):
         if dialog.exec_() != QDialog.Accepted:
             return
         try:
-            update_customer(customer_id, credit_limit=str(int(limit_input.value())))
+            update_customer(
+                customer_id,
+                credit_limit=str(int(limit_input.value())),
+                credit_enabled=1 if credit_enabled_input.isChecked() else 0
+            )
             self.refresh_master_table("customers")
             QMessageBox.information(
                 self, "اعتبار مشتری",
@@ -1767,6 +1775,7 @@ class MineralScaleWindow(QMainWindow):
                 name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
                 phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
                 destination_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100)
+                credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
                 code_input.setPlaceholderText("کد مشتری")
                 name_input.setPlaceholderText("نام مشتری")
                 phone_input.setPlaceholderText("شماره تماس ۱۱ رقمی")
@@ -1775,6 +1784,7 @@ class MineralScaleWindow(QMainWindow):
                 form.addRow("نام مشتری:", name_input)
                 form.addRow("شماره تماس:", phone_input)
                 form.addRow("مقصد:", destination_input)
+                form.addRow(credit_enabled_input)
                 buttons = QHBoxLayout()
                 save_btn = QPushButton("ثبت مشتری")
                 cancel_btn = QPushButton("انصراف")
@@ -1792,7 +1802,11 @@ class MineralScaleWindow(QMainWindow):
                 if phone and not re.fullmatch(r"[0-9۰-۹]{11}", phone):
                     QMessageBox.warning(self, "شماره تماس", "شماره تماس باید دقیقاً ۱۱ رقم باشد.")
                     return
-                add_customer(name, phone=phone, code=code, destination=destination_input.text().strip())
+                add_customer(
+                    name, phone=phone, code=code,
+                    destination=destination_input.text().strip(),
+                    credit_enabled=credit_enabled_input.isChecked()
+                )
             elif kind == "vehicles":
                 self.open_vehicle_editor()
                 return
@@ -2357,28 +2371,28 @@ class MineralScaleWindow(QMainWindow):
 
 
 def main():
-    office_mode = "--office" in sys.argv
-    # آرگومان اختصاصی برنامه به Qt داده نمی‌شود تا خطای گزینه ناشناخته ایجاد نکند.
+    # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     # ظاهر صفحه صدور فاکتور فقط از stylesheet داخلی همان صفحه گرفته می‌شود.
     parent = QMainWindow()
-    parent.setWindowTitle("{} | {}".format(APP_TITLE, "حسابداری" if office_mode else "باسکول"))
-    parent.resize(1320, 900)
-    parent.setMinimumSize(1180, 820)
+    parent.setWindowTitle("{} | باسکول".format(APP_TITLE))
+    parent.resize(1000, 700)
+    parent.setMinimumSize(920, 660)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
-    child = MineralScaleWindow("office" if office_mode else "scale")
+    child = MineralScaleWindow("scale")
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
-    subwindow.setMinimumSize(1160, 760)
+    subwindow.resize(900, 620)
+    subwindow.setMinimumSize(860, 580)
     child.show()
-    parent.showMaximized()
-    subwindow.showMaximized()
+    parent.show()
+    subwindow.show()
     sys.exit(app.exec_())
 
 
