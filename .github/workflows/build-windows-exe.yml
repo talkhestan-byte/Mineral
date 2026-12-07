@@ -64,7 +64,7 @@ jobs:
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --console --onedir --name "باسکول-زرین-عیب‌یابی" --icon icon.ico `
-            --distpath "dist/باسکول-زرین-عیب‌یابی" `
+            --distpath dist `
             --add-data "icon.png;." `
             --workpath build-debug `
             --add-data "preview_print_layout.html;." `
@@ -95,7 +95,7 @@ jobs:
           @'
           باسکول زرین - نسخه ویندوز
           برای اجرای برنامه باسکول روی «اجرای-برنامه.bat» دوبار کلیک کنید.
-          پوشه MineralScale را کامل نگه دارید؛ فایل exe به پوشه _internal و فایل‌های همراه وابسته است.
+          پوشه «باسکول-زرین» را کامل نگه دارید؛ فایل exe به پوشه _internal و فایل‌های همراه وابسته است.
           پایگاه داده در پوشه data کنار فایل اجرایی ساخته می‌شود.
           برای دریافت وزن، نمایشگر باسکول و پورت COM باید روی همین رایانه قابل دسترس باشند.
           '@ | Set-Content -Encoding UTF8 "dist/باسکول-زرین/راهنمای-اجرا.txt"
