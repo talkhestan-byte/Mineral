@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>پیش‌نمایش چاپ بارنامه - MineralScale</title>
 <style>
-@page{size:A4 portrait;margin:4mm}
+@page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#111}
 body{font-size:7.1pt;background:#eee}
-.sheet{width:202mm;margin:10px auto;background:#fff;padding:0;box-shadow:0 1px 8px #999;zoom:90%}
-.ticket{direction:rtl;unicode-bidi:normal;width:100%;height:94mm;padding:.5mm .8mm;margin:0 0 1mm;border:1px solid #222;overflow:hidden;page-break-inside:avoid;break-inside:avoid;page-break-after:always;background:#fff}
-.ticket:last-child{margin-bottom:0;page-break-after:auto}
+.sheet{width:204mm;margin:10px auto;background:#fff;padding:0;box-shadow:0 1px 8px #999;zoom:90%}
+.ticket{direction:rtl;unicode-bidi:normal;width:100%;height:94mm;padding:.5mm .8mm;margin:0 0 1mm;border:1px solid #222;overflow:hidden;page-break-inside:avoid;break-inside:avoid;background:#fff}
+.ticket:last-child{margin-bottom:0}
 table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 .header{width:100%;height:20mm;direction:ltr;table-layout:fixed}
 .header td{vertical-align:middle;border-bottom:1px solid #222}
@@ -45,9 +45,9 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 .copy-label{float:left;font-size:6pt;color:#555}
 @media screen{.sheet{min-height:297mm}.ticket{position:relative}}
 @media print{
-  html,body{width:202mm;margin:0;padding:0;background:#fff}
+  html,body{width:204mm;margin:0;padding:0;background:#fff}
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .sheet{width:202mm;margin:0;padding:0;box-shadow:none}
+  .sheet{width:204mm;margin:0;padding:0;box-shadow:none}
   .ticket{margin-bottom:1mm}
 }
 
