@@ -607,8 +607,8 @@ class MineralScaleWindow(QMainWindow):
         self.print_button = QPushButton("🖨️ چاپ آخرین فاکتور")
         self.print_button.setEnabled(False)
         self.print_button.clicked.connect(self.print_last_invoice)
-        self.refresh_button = QPushButton("🔄 به‌روزرسانی اطلاعات")
-        self.refresh_button.clicked.connect(self.refresh_all)
+        self.refresh_button = QPushButton("📊 آمار روز")
+        self.refresh_button.clicked.connect(self.open_daily_stats)
         self.print_template_button = QPushButton("📄 برگه چاپ")
         self.print_template_button.clicked.connect(self.open_print_sheet)
         self.previous_invoice_button = QPushButton("⬅️ بارنامه قبلی")
@@ -2634,6 +2634,85 @@ class MineralScaleWindow(QMainWindow):
             self.report_index = 0
         self.previous_invoice_button.setEnabled(bool(self.report_rows) and self.report_index < len(self.report_rows) - 1)
         self.next_invoice_button.setEnabled(bool(self.report_rows) and self.report_index > 0)
+
+    def open_daily_stats(self):
+        """نمایش فاکتورها و بارنامه‌های امروز؛ انتخاب هر ردیف فقط برای مشاهده و چاپ است."""
+        self.refresh_reports()
+        today = datetime.now().strftime("%Y-%m-%d")
+        daily_rows = []
+        for row in self.report_rows:
+            payload = self.report_payload(row)
+            created = str(row.get("created_at") or payload.get("created_at") or payload.get("case_date") or "")[:10]
+            if created == today:
+                daily_rows.append(row)
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("آمار روز | فاکتورها و بارنامه‌های امروز")
+        dialog.setLayoutDirection(Qt.RightToLeft)
+        dialog.resize(920, 520)
+        layout = QVBoxLayout(dialog)
+        summary = QLabel("تاریخ: {}  |  تعداد فاکتور و بارنامه: {}".format(today, len(daily_rows)))
+        layout.addWidget(summary)
+
+        table = QTableWidget(len(daily_rows), 7)
+        table.setHorizontalHeaderLabels([
+            "شماره بارنامه", "مشتری", "پلاک خودرو", "مصالح",
+            "وزن خالص (کیلوگرم)", "مبلغ کل (ریال)", "تاریخ ثبت"
+        ])
+        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SingleSelection)
+        table.setAlternatingRowColors(True)
+        for r, row in enumerate(daily_rows):
+            payload = self.report_payload(row)
+            customer = payload.get("customer") or {}
+            vehicle = payload.get("vehicle") or {}
+            product = payload.get("product") or {}
+            weighing = payload.get("weighing") or {}
+            sale = payload.get("sale") or {}
+            values = [
+                row.get("case_number") or payload.get("case_number") or "",
+                customer.get("name") or "",
+                vehicle.get("plate") or "",
+                product.get("name") or "",
+                "{:,.0f}".format(float(weighing.get("net_weight_kg") or 0)),
+                "{:,.0f}".format(float(sale.get("total_amount") or row.get("total_amount") or 0)),
+                str(row.get("created_at") or payload.get("created_at") or "")[:19].replace("T", " ")
+            ]
+            for c, value in enumerate(values):
+                table.setItem(r, c, QTableWidgetItem(str(value)))
+            table.item(r, 0).setData(Qt.UserRole, r)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        table.horizontalHeader().setStretchLastSection(True)
+        layout.addWidget(table)
+
+        hint = QLabel("برای مشاهده جزئیات، روی بارنامه دوبار کلیک کنید؛ اطلاعات فقط‌خواندنی باز می‌شود و امکان چاپ مجدد دارد.")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        close_button = QPushButton("بستن")
+        close_button.clicked.connect(dialog.accept)
+        layout.addWidget(close_button)
+
+        def open_selected_daily_invoice(row_index, column=0):
+            if row_index < 0 or row_index >= len(daily_rows):
+                return
+            selected = daily_rows[row_index]
+            try:
+                global_index = next(
+                    i for i, item in enumerate(self.report_rows)
+                    if item is selected
+                )
+            except StopIteration:
+                return
+            self.report_index = global_index
+            self.navigate_invoice(0)
+            if getattr(self, "_history_mode", False):
+                dialog.accept()
+
+        table.cellDoubleClicked.connect(open_selected_daily_invoice)
+        if daily_rows:
+            table.selectRow(0)
+        dialog.exec_()
 
     def _set_history_mode(self, enabled):
         """بارنامه‌های قبلی فقط برای مشاهده هستند و هیچ فیلدی قابل تغییر نیست."""
