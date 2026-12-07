@@ -1,0 +1,58 @@
+name: Build Lightweight Print Preview Viewer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "preview_viewer.py"
+      - "preview_print_layout.html"
+      - ".github/workflows/build-preview-viewer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-viewer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install packager
+        run: python -m pip install --disable-pip-version-check pyinstaller==6.11.1
+
+      - name: Build standalone viewer
+        run: |
+          python -m py_compile preview_viewer.py
+          pyinstaller --noconfirm --clean --onefile --windowed --name Mineral-Print-Preview --add-data "preview_print_layout.html;." preview_viewer.py
+
+      - name: Prepare distribution notes
+        shell: pwsh
+        run: |
+          @'
+          Mineral - Print Preview Viewer
+
+          Double-click Mineral-Print-Preview.exe.
+          It opens the bundled three-copy print layout in your default browser.
+          This is a display-only sample preview. It does not access the weighbridge,
+          any database, or live ticket records, and it cannot issue tickets.
+          Internet access is needed to load the logo referenced by the HTML template.
+          '@ | Set-Content -Encoding UTF8 dist\README-Run.txt
+
+      - name: Upload viewer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mineral-Print-Preview-Windows-x64
+          path: |
+            dist/Mineral-Print-Preview.exe
+            dist/README-Run.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
