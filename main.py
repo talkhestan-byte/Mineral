@@ -516,7 +516,7 @@ class MineralScaleWindow(QMainWindow):
         self.freight.setDecimals(0)
         self.freight.setSuffix("")
         self.freight.setButtonSymbols(QDoubleSpinBox.NoButtons)
-        self.vat_rate.setValue(float(get_setting("vat_rate", "0") or 0))
+        self.vat_rate.setValue(float(get_setting("vat_percent", "0") or 0))
         self.freight.valueChanged.connect(self.update_totals)
         
         self.freight_type = QComboBox()
@@ -1121,7 +1121,7 @@ class MineralScaleWindow(QMainWindow):
                 "total_amount_rial": case_data["sale"]["total_amount"],
                 "currency": "ریال"
             }
-            set_setting("vat_rate", self.vat_rate.value())
+            set_setting("vat_percent", self.vat_rate.value())
 
             # کنترل سقف اعتبار فقط برای فروش اعتباری؛ تمام بارنامه‌های همین رایانه محاسبه می‌شوند.
             if case_data["sale"].get("sale_type") == "credit":
