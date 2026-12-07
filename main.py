@@ -2721,8 +2721,8 @@ class MineralScaleWindow(QMainWindow):
             self.customer_code_input, self.vehicle_combo, self.driver_name_input,
             self.driver_phone_input, self.sale_type, self.invoice_type,
             self.manual_tare, self.gross_weight_input, self.product_combo,
-            self.vat_rate, self.freight_type, self.freight, self.discount,
-            self.reset_button
+            self.unit_price, self.goods_amount_with_vat, self.vat_rate,
+            self.freight_type, self.freight, self.discount, self.reset_button
         ):
             widget.setEnabled(not enabled)
         self.save_button.setEnabled(not enabled)
