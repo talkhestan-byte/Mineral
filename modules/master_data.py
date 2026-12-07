@@ -754,18 +754,24 @@ def import_master_records(records):
                     "SELECT id FROM customers WHERE (code=? AND ?<>'') OR (name=? AND phone=?)",
                     (code, code, name, phone)
                 ).fetchone()
+                credit_enabled = int(data.get(
+                    "credit_enabled",
+                    1 if float(data.get("credit_limit") or 0) > 0 else 0
+                ))
                 values = (code or None, phone, data.get("national_id", ""), data.get("address", ""),
-                          str(data.get("credit_limit", "0")), str(data.get("destination", "")), int(data.get("is_active", 1)))
+                          str(data.get("credit_limit", "0")), credit_enabled,
+                          str(data.get("destination", "")), int(data.get("is_active", 1)))
                 if row:
                     connection.execute("""UPDATE customers SET code=COALESCE(?, code), phone=?,
-                        national_id=?, address=?, credit_limit=?, destination=?, is_active=? WHERE id=?""",
+                        national_id=?, address=?, credit_limit=?, credit_enabled=?, destination=?, is_active=? WHERE id=?""",
                         values + (row["id"],))
                 else:
                     cur = connection.execute("""INSERT INTO customers
-                        (code, name, phone, national_id, address, credit_limit, destination, is_active, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (code, name, phone, national_id, address, credit_limit, credit_enabled, destination, is_active, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         (code or None, name, phone, data.get("national_id", ""), data.get("address", ""),
-                         str(data.get("credit_limit", "0")), str(data.get("destination", "")), int(data.get("is_active", 1)), now()))
+                         str(data.get("credit_limit", "0")), credit_enabled,
+                         str(data.get("destination", "")), int(data.get("is_active", 1)), now()))
                     if not code:
                         connection.execute("UPDATE customers SET code=? WHERE id=?",
                                            ("CUS-{:06d}".format(cur.lastrowid), cur.lastrowid))
