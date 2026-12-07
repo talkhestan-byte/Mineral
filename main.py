@@ -269,6 +269,7 @@ class MineralScaleWindow(QMainWindow):
         outer_layout.setContentsMargins(4, 2, 4, 2)
         outer_layout.setSpacing(2)
 
+
         invoice_content = QWidget()
         invoice_content.setLayoutDirection(Qt.RightToLeft)
         root = QVBoxLayout(invoice_content)
@@ -299,6 +300,7 @@ class MineralScaleWindow(QMainWindow):
             }
         """)
 
+
         # تابع کمکی برای ساخت عنوان راست‌چین
         def create_section_title(text, obj_name="sectionTitle"):
             container = QWidget()
@@ -312,8 +314,10 @@ class MineralScaleWindow(QMainWindow):
             hbox.addStretch(1) # ایجاد فضای خالی در سمت چپ تا لیبل به راست بچسبد
             return container
 
+
         # عنوان اصلی
         root.addWidget(create_section_title("📄  صدور فاکتور فروش مصالح", "pageTitle"))
+
 
         # --- بخش بالایی (اطلاعات مشتری و خودرو) ---
         top_widget = QWidget()
@@ -328,6 +332,7 @@ class MineralScaleWindow(QMainWindow):
         top.setColumnMinimumWidth(2, 175)
         top.setColumnMinimumWidth(3, 82)
 
+
         self.customer_combo = QComboBox()
         self.vehicle_combo = QComboBox()
         self.sale_type = QComboBox()
@@ -336,6 +341,7 @@ class MineralScaleWindow(QMainWindow):
         self.invoice_type = QComboBox()
         self.invoice_type.addItems(["عادی", "پیش‌فاکتور"])
         self.customer_combo.hide()
+
 
         self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
@@ -357,6 +363,7 @@ class MineralScaleWindow(QMainWindow):
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
+
         # ردیف اول
         top.addWidget(QLabel("🆔 کد مشتری:"), 0, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
         top.addWidget(self.customer_code_input, 0, 2)
@@ -364,11 +371,13 @@ class MineralScaleWindow(QMainWindow):
         self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
         top.addWidget(self.vehicle_combo, 0, 0)
 
+
         # ردیف دوم
         top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
         top.addWidget(self.driver_name_input, 1, 2)
         top.addWidget(QLabel("📞 تلفن:"), 1, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
         top.addWidget(self.driver_phone_input, 1, 0)
+
 
         # ردیف سوم
         top.addWidget(QLabel("💳 نوع فروش:"), 2, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
@@ -376,7 +385,9 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(QLabel("📝 نوع صدور:"), 2, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
         top.addWidget(self.invoice_type, 2, 0)
 
-        # ردیف چهارم (مقصد) - کشیده شده در 3 ستون
+
+        # ردیف چهارم (مقصد و نام مشتری) - اصلاح‌شده
+        # مقدار مقصد در ستون 2 و لیبل در ستون 3 قرار می‌گیرد تا فاصله از بین برود
         self.destination_label = QLabel("—")
         self.destination_label.setObjectName("destinationValue")
         self.destination_label.setWordWrap(True)
@@ -385,14 +396,17 @@ class MineralScaleWindow(QMainWindow):
         self.destination_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         
         top.addWidget(QLabel("📍 مقصد:"), 3, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.destination_label, 3, 0, 1, 3)
+        top.addWidget(self.destination_label, 3, 2)
+        
         top.addWidget(QLabel("👤 نام مشتری:"), 4, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.customer_name_label, 4, 0, 1, 3)
+        top.addWidget(self.customer_name_label, 4, 2)
+
 
         top.setColumnStretch(0, 1)
         top.setColumnStretch(2, 1)
         
         root.addWidget(top_widget)
+
 
         # --- بخش توزین ---
         root.addWidget(create_section_title("⚖️  اطلاعات توزین"))
