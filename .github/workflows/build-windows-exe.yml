@@ -51,7 +51,6 @@ jobs:
             --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
             --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
             --hidden-import serial.tools.list_ports `
-            --collect-submodules PyQt5 `
             main.py
 
       - name: Create launch scripts and package
@@ -78,13 +77,12 @@ jobs:
           برای دریافت وزن، نمایشگر باسکول و پورت COM باید روی همین رایانه قابل دسترس باشند.
           '@ | Set-Content -Encoding UTF8 "dist/MineralScale/راهنمای-اجرا.txt"
 
-          Compress-Archive -Path "dist/MineralScale" -DestinationPath "dist/MineralScale-Windows.zip" -Force
 
       - name: Upload Windows executable package
         uses: actions/upload-artifact@v4
         with:
           name: MineralScale-Windows
-          path: dist/MineralScale-Windows.zip
+          path: dist/MineralScale/**
           if-no-files-found: error
           compression-level: 9
           retention-days: 14
