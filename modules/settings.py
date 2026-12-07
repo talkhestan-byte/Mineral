@@ -12,6 +12,7 @@ DB_PATH = APP_DIR / "data" / "weighbridge_local.db"
 
 DEFAULT_SETTINGS = {
     "vat_rate": "0",
+    "vat_percent": "0",
     "currency": "ریال",
     "price_unit": "تن",
     "company_name": "",
