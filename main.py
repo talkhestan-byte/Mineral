@@ -16,6 +16,7 @@ from datetime import datetime
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
+from PyQt5.QtWebEngineWidgets import QWebEnginePage
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -1412,35 +1413,45 @@ class MineralScaleWindow(QMainWindow):
         )
         return template
 
-    def _open_invoice_html_in_browser(self, html, auto_print=False):
-        """نمایش و چاپ قالب اصلی با موتور کامل مرورگر؛ QTextDocument از CSS قالب پشتیبانی کافی ندارد."""
-        base_dir = os.path.dirname(os.path.abspath(__file__))
-        if auto_print:
-            script = '<script>window.addEventListener("load", function () { window.setTimeout(function () { window.print(); }, 700); });</script>'
-            html = html.replace("</body>", script + "\\n</body>")
-        handle = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".html", prefix="MineralScale-invoice-", dir=base_dir, delete=False)
-        try:
-            with handle:
-                handle.write(html)
-            if not QDesktopServices.openUrl(QUrl.fromLocalFile(handle.name)):
-                raise RuntimeError("مرورگر پیش‌فرض ویندوز برای نمایش بارنامه باز نشد.")
-        except Exception:
-            try:
-                os.unlink(handle.name)
-            except OSError:
-                pass
-            raise
+    def _print_html_directly(self, html):
+        """چاپ مستقیم قالب HTML با موتور Qt WebEngine؛ بدون باز کردن مرورگر ویندوز."""
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setPrinterName(QPrinterInfo.defaultPrinter().printerName())
+        printer.setOutputFormat(QPrinter.NativeFormat)
+        printer.setPageSize(QPrinter.A4)
+        printer.setOrientation(QPrinter.Portrait)
+        printer.setFullPage(False)
+        printer.setPageMargins(3, 3, 3, 3, QPrinter.Millimeter)
+
+        page = QWebEnginePage(self)
+        self._active_print_page = page
+
+        def finish_print(success):
+            self._active_print_page = None
+            page.deleteLater()
+            if not success:
+                QMessageBox.warning(self, "چاپ بارنامه", "چاپ بارنامه انجام نشد. اتصال و وضعیت پرینتر را بررسی کنید.")
+
+        def start_print(ok):
+            if not ok:
+                finish_print(False)
+                return
+            page.print(printer, finish_print)
+
+        page.loadFinished.connect(start_print)
+        base_url = QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep)
+        page.setHtml(html, base_url)
 
     def open_print_sheet(self):
-        """نمایش قالب HTML اصلی در مرورگر؛ بدون تبدیل مخرب به QTextDocument."""
+        """ارسال مستقیم برگه چاپ به پرینتر پیش‌فرض؛ بدون باز کردن صفحه HTML."""
         case_data = getattr(self, "last_case_data", None)
         if not case_data:
             QMessageBox.information(self, "برگه چاپ", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
             return
         try:
-            self._open_invoice_html_in_browser(self.render_preview_layout(case_data), auto_print=False)
+            self._print_html_directly(self.render_preview_layout(case_data))
         except Exception as exc:
-            QMessageBox.critical(self, "خطا در پیش‌نمایش برگه چاپ", str(exc))
+            QMessageBox.critical(self, "خطا در چاپ برگه", str(exc))
     def ask_print_mode_and_print(self, case_data):
         dialog = QMessageBox(self)
         dialog.setWindowTitle("چاپ بارنامه سه‌نسخه‌ای")
@@ -1456,10 +1467,10 @@ class MineralScaleWindow(QMainWindow):
         self.print_case_to_default_printer(case_data, include_prices=(selected == with_prices))
 
     def print_case_to_default_printer(self, case_data, include_prices=True):
-        """ارسال قالب HTML اصلی به مرورگر و باز کردن پنجره چاپ واقعی ویندوز."""
+        """ارسال مستقیم سه نسخه بارنامه به پرینتر پیش‌فرض، بدون نمایش مرورگر."""
         try:
             html = self.render_preview_layout(case_data, include_prices=include_prices)
-            self._open_invoice_html_in_browser(html, auto_print=True)
+            self._print_html_directly(html)
         except Exception as exc:
             QMessageBox.critical(self, "خطا در چاپ بارنامه", str(exc))
     def print_last_invoice(self):
