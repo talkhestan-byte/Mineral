@@ -621,9 +621,14 @@ class MineralScaleWindow(QMainWindow):
                         break
                     if (isinstance(candidate, input_types) and candidate.isVisible()
                             and candidate.isEnabled() and candidate.focusPolicy() != Qt.NoFocus):
-                        if not (isinstance(candidate, QLineEdit) and candidate.isReadOnly()):
-                            candidate.setFocus(Qt.TabFocusReason)
-                            return True
+                        if isinstance(candidate, QLineEdit) and candidate.isReadOnly():
+                            candidate = candidate.nextInFocusChain()
+                            continue
+                        if isinstance(candidate, (QSpinBox, QDoubleSpinBox)) and candidate.isReadOnly():
+                            candidate = candidate.nextInFocusChain()
+                            continue
+                        candidate.setFocus(Qt.TabFocusReason)
+                        return True
                     candidate = candidate.nextInFocusChain()
                 return True
         return super().eventFilter(watched, event)
