@@ -178,12 +178,12 @@ def set_vat_rate(rate):
     if not rate.is_finite() or rate < 0 or rate > 100:
         raise ValueError("نرخ مالیات باید بین صفر تا صد باشد.")
 
-    set_setting("vat_rate", str(rate))
+    set_setting("vat_percent", str(rate))
     return True
 
 
 def get_vat_rate():
-    return Decimal(get_setting("vat_rate", "0"))
+    return Decimal(get_setting("vat_percent", get_setting("vat_rate", "0")))
 
 
 def set_currency(currency):
