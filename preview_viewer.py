@@ -14,6 +14,7 @@ from PyQt5.QtWidgets import (
 )
 
 from client.database import init_db, get_connection
+from modules.settings import init_settings
 from main import MineralScaleWindow
 
 
@@ -147,6 +148,9 @@ class PreviewWindow(QMainWindow):
 
 
 def main():
+    # تابع قالب چاپ از تنظیمات شرکت/اپراتور می‌خواند؛ جدول تنظیمات باید قبل از پیش‌نمایش ساخته شود.
+    init_settings()
+    init_db()
     app = QApplication(sys.argv)
     app.setLayoutDirection(Qt.RightToLeft)
     window = PreviewWindow()
