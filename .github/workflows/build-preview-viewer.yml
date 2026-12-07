@@ -31,7 +31,7 @@ jobs:
       - name: Build standalone viewer
         run: |
           python -m py_compile preview_viewer.py
-          pyinstaller --noconfirm --clean --onefile --windowed --name Mineral-Print-Preview --add-data "preview_print_layout.html;." preview_viewer.py
+          pyinstaller --noconfirm --clean --onefile --windowed --name Mineral-Print-Preview --add-data "preview_print_layout.html;." --add-data "نشان سیاه سازمان ملی استاندارد.png;." preview_viewer.py
 
       - name: Prepare distribution notes
         shell: pwsh
@@ -43,7 +43,7 @@ jobs:
           It opens the bundled three-copy print layout in your default browser.
           This is a display-only sample preview. It does not access the weighbridge,
           any database, or live ticket records, and it cannot issue tickets.
-          Internet access is needed to load the logo referenced by the HTML template.
+          The standard logo is bundled locally; internet access is not needed for the logo.
           '@ | Set-Content -Encoding UTF8 dist\README-Run.txt
 
       - name: Upload viewer
