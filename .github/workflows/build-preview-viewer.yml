@@ -13,6 +13,7 @@ on:
       - "preview_print_layout.html"
       - "preview_viewer.py"
       - "نشان سیاه سازمان ملی استاندارد.png"
+      - "نشان-استاندارد-بدون-زمینه.svg"
       - ".github/workflows/build-preview-viewer.yml"
 
 permissions:
@@ -29,7 +30,7 @@ jobs:
       - name: Prepare lightweight source package
         run: |
           mkdir -p dist/MineralScale-Print-Preview
-          cp main.py preview_viewer.py preview_print_layout.html "نشان سیاه سازمان ملی استاندارد.png" requirements-screen.txt dist/MineralScale-Print-Preview/
+          cp main.py preview_viewer.py preview_print_layout.html "نشان سیاه سازمان ملی استاندارد.png" "نشان-استاندارد-بدون-زمینه.svg" requirements-screen.txt dist/MineralScale-Print-Preview/
           cp -r modules client dist/MineralScale-Print-Preview/
           find dist/MineralScale-Print-Preview -type d -name __pycache__ -prune -exec rm -rf {} +
           cat > dist/MineralScale-Print-Preview/راهنمای-اجرا.txt <<'EOF'
@@ -39,7 +40,7 @@ jobs:
           python -m pip install -r requirements-screen.txt
           python preview_viewer.py
           برای مشاهده فوری، «نمونه آزمایشی (اطلاعات فرضی)» را انتخاب کنید و «نمایش پیش‌نمایش واقعی چاپ» را بزنید؛ نیازی به ثبت بارنامه یا وجود پایگاه داده نیست.
-          نمونه از تابع render_preview_layout و قالب سه‌نسخه‌ای اصلی و موتور پیش‌نمایش چاپ Qt برنامه استفاده می‌کند. سوابق محلی نیز در صورت وجود قابل انتخاب هستند.
+          نمونه از تابع render_preview_layout و قالب سه‌نسخه‌ای اصلی استفاده می‌کند و HTML را مستقیماً با موتور مرورگر پیش‌فرض ویندوز نمایش می‌دهد؛ تبدیل QTextDocument حذف شده است. سوابق محلی نیز در صورت وجود قابل انتخاب هستند.
           اطلاعات نمونه فرضی است؛ این ابزار چیزی در پایگاه داده ثبت نمی‌کند و فرمان چاپ واقعی ارسال نمی‌کند.
           EOF
       - name: Upload lightweight preview package
