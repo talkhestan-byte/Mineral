@@ -178,7 +178,7 @@ def build_sale_case(
             "price_includes_vat": sale_calculation[
                 "price_includes_vat"
             ],
-            "currency": get_setting("currency", "تومان"),
+            "currency": get_setting("currency", "ریال"),
             "price_unit": get_setting("price_unit", "تن"),
             "description": str(description or "")
         },
