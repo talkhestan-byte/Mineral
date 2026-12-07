@@ -1373,7 +1373,7 @@ class MineralScaleWindow(QMainWindow):
                     destination = part.split("مقصد:", 1)[1].strip()
 
         values = {
-            "case_number": fa_digits(str(int(re.search(r"(\\d+)$", str(case_data.get("case_number", ""))).group(1))) if re.search(r"(\\d+)$", str(case_data.get("case_number", ""))) else "1"),
+            "case_number": fa_digits(str(int(re.search(r"(\d+)$", str(case_data.get("case_number", ""))).group(1))) if re.search(r"(\d+)$", str(case_data.get("case_number", ""))) else "1"),
             "date": fa_digits(date_text),
             "time": fa_digits(time_text),
             "company_phone": fa_digits(get_setting("company_phone", "")),
