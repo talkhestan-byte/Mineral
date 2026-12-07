@@ -1324,6 +1324,7 @@ class MineralScaleWindow(QMainWindow):
         )
         self.product_changed()
         self.vehicle_changed()
+        self.customer_changed()
         self.update_sale_type_for_customer()
         self.update_master_selection_label()
 
