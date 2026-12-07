@@ -533,7 +533,7 @@ class MineralScaleWindow(QMainWindow):
 
         goods.addWidget(QLabel("🧱 مصالح:"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.product_combo, 0, 1)
-        goods.addWidget(QLabel("💰 قیمت مصوب هر تن:"), 0, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(QLabel("💰 قیمت مصوب هر تن (ریال):"), 0, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.unit_price, 0, 3)
         
         goods.addWidget(QLabel("🚚 نوع حمل:"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
@@ -541,7 +541,7 @@ class MineralScaleWindow(QMainWindow):
         goods.addWidget(QLabel("📈 مبلغ کالا با ارزش افزوده (ریال):"), 1, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.goods_amount_with_vat, 1, 3)
         
-        goods.addWidget(QLabel("💵 کرایه:"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(QLabel("💵 کرایه (ریال):"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.freight, 2, 1)
         goods.addWidget(QLabel("📉 تخفیف (ریال):"), 2, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.discount, 2, 3)
@@ -1575,12 +1575,12 @@ class MineralScaleWindow(QMainWindow):
         credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
         credit_enabled_input.setChecked(bool(int(customer.get("credit_enabled") or 0)))
         form.addRow(credit_enabled_input)
-        form.addRow("سقف اعتبار:", limit_input)
+        form.addRow("سقف اعتبار (ریال):", limit_input)
         limit_input.setEnabled(credit_enabled_input.isChecked())
         credit_enabled_input.toggled.connect(limit_input.setEnabled)
-        form.addRow("مصرف‌شده از بارنامه‌های اعتباری:",
+        form.addRow("مصرف‌شده از بارنامه‌های اعتباری (ریال):",
                     QLabel("{:,.0f} ریال".format(status["used"])))
-        form.addRow("مانده اعتبار فعلی:",
+        form.addRow("مانده اعتبار فعلی (ریال):",
                     QLabel("{:,.0f} ریال".format(status["remaining"])))
         note = QLabel(
             "مصرف اعتبار از مجموع بارنامه‌های اعتباری ثبت‌شده محاسبه می‌شود. "
@@ -1698,7 +1698,7 @@ class MineralScaleWindow(QMainWindow):
         price_input.setSuffix("")
         price_input.setValue(float((product or {}).get("default_price") or 0))
         form.addRow("نام مصالح:", name_input)
-        form.addRow("قیمت عمومی هر تن:", price_input)
+        form.addRow("قیمت عمومی هر تن (ریال):", price_input)
         buttons = QHBoxLayout()
         save_btn = QPushButton("ذخیره")
         cancel_btn = QPushButton("انصراف")
