@@ -1269,7 +1269,7 @@ class MineralScaleWindow(QMainWindow):
             "unit_price": number(sale.get("unit_price", 0)),
             "amount": number(sale.get("amount_without_vat", 0)),
             "vat": number(sale.get("vat_amount", 0)),
-            "vat_rate": number(sale.get("vat_rate", 0)),
+            "vat_rate": fa_digits("{:g}".format(float(sale.get("vat_rate", 0) or 0))),
             "weighing_fee": number(sale.get("weighing_fee", 0)),
             "freight": number(sale.get("freight_amount", 0)),
             "total": number(sale.get("total_amount", 0)),
