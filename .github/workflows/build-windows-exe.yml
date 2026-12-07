@@ -1,0 +1,90 @@
+name: Build MineralScale Windows Executable
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "main.py"
+      - "modules/**"
+      - "client/**"
+      - "preview_print_layout.html"
+      - "نشان سیاه سازمان ملی استاندارد.png"
+      - "نشان-استاندارد-بدون-زمینه.svg"
+      - "requirements-screen.txt"
+      - ".github/workflows/build-windows-exe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-screen.txt
+
+      - name: Install application and build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-screen.txt
+          python -m pip install pyinstaller
+
+      - name: Validate Python sources
+        run: |
+          python -m compileall -q main.py modules client
+          python -c "import main; print('MineralScale imports successfully')"
+
+      - name: Build Windows application
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onedir --name MineralScale `
+            --add-data "preview_print_layout.html;." `
+            --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
+            --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
+            --hidden-import serial.tools.list_ports `
+            --collect-submodules PyQt5 `
+            main.py
+
+      - name: Create launch scripts and package
+        shell: pwsh
+        run: |
+          @'
+          @echo off
+          cd /d "%~dp0"
+          start "" "MineralScale.exe"
+          '@ | Set-Content -Encoding ASCII "dist/MineralScale/اجرای-برنامه.bat"
+
+          @'
+          @echo off
+          cd /d "%~dp0"
+          start "" "MineralScale.exe" --office
+          '@ | Set-Content -Encoding ASCII "dist/MineralScale/اجرای-حسابداری.bat"
+
+          @'
+          MineralScale - نسخه ویندوز
+          برای اجرای برنامه باسکول روی «اجرای-برنامه.bat» دوبار کلیک کنید.
+          برای اجرای حالت حسابداری روی «اجرای-حسابداری.bat» دوبار کلیک کنید.
+          پوشه MineralScale را کامل نگه دارید؛ فایل exe به پوشه _internal و فایل‌های همراه وابسته است.
+          پایگاه داده در پوشه data کنار فایل اجرایی ساخته می‌شود.
+          برای دریافت وزن، نمایشگر باسکول و پورت COM باید روی همین رایانه قابل دسترس باشند.
+          '@ | Set-Content -Encoding UTF8 "dist/MineralScale/راهنمای-اجرا.txt"
+
+          Compress-Archive -Path "dist/MineralScale" -DestinationPath "dist/MineralScale-Windows.zip" -Force
+
+      - name: Upload Windows executable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MineralScale-Windows
+          path: dist/MineralScale-Windows.zip
+          if-no-files-found: error
+          compression-level: 9
+          retention-days: 14
