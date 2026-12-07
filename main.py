@@ -317,17 +317,16 @@ class MineralScaleWindow(QMainWindow):
 
         # --- بخش بالایی (اطلاعات مشتری و خودرو) ---
         top_widget = QWidget()
-        top_widget.setLayoutDirection(Qt.RightToLeft)
+        top_widget.setLayoutDirection(Qt.LeftToRight)
         top = QGridLayout(top_widget)
-        # با جهت RTL خود ویجت، ترتیب ستون‌ها خودکار راست‌به‌چپ می‌شود؛
-        # تنظیم دوباره مبدأ گوشه باعث جابه‌جایی لیبل و ورودی‌ها می‌شد.
+        # چیدمان این گرید صریحاً LTR است؛ ستون‌ها از راست به چپ شماره‌گذاری شده‌اند.
         top.setContentsMargins(0, 4, 0, 4)
         top.setHorizontalSpacing(4)
         top.setVerticalSpacing(3)
-        top.setColumnMinimumWidth(0, 82)
-        top.setColumnMinimumWidth(1, 175)
-        top.setColumnMinimumWidth(2, 82)
-        top.setColumnMinimumWidth(3, 175)
+        top.setColumnMinimumWidth(0, 175)
+        top.setColumnMinimumWidth(1, 82)
+        top.setColumnMinimumWidth(2, 175)
+        top.setColumnMinimumWidth(3, 82)
 
         self.customer_combo = QComboBox()
         self.vehicle_combo = QComboBox()
@@ -359,23 +358,23 @@ class MineralScaleWindow(QMainWindow):
             widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
         # ردیف اول
-        top.addWidget(QLabel("🆔 کد مشتری:"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.customer_code_input, 0, 1)
-        top.addWidget(QLabel("🚛 خودرو:"), 0, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(QLabel("🆔 کد مشتری:"), 0, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.customer_code_input, 0, 2)
+        top.addWidget(QLabel("🚛 خودرو:"), 0, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
         self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
-        top.addWidget(self.vehicle_combo, 0, 3)
+        top.addWidget(self.vehicle_combo, 0, 0)
 
         # ردیف دوم
-        top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.driver_name_input, 1, 1)
-        top.addWidget(QLabel("📞 تلفن:"), 1, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.driver_phone_input, 1, 3)
+        top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.driver_name_input, 1, 2)
+        top.addWidget(QLabel("📞 تلفن:"), 1, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.driver_phone_input, 1, 0)
 
         # ردیف سوم
-        top.addWidget(QLabel("💳 نوع فروش:"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.sale_type, 2, 1)
-        top.addWidget(QLabel("📝 نوع صدور:"), 2, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.invoice_type, 2, 3)
+        top.addWidget(QLabel("💳 نوع فروش:"), 2, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.sale_type, 2, 2)
+        top.addWidget(QLabel("📝 نوع صدور:"), 2, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.invoice_type, 2, 0)
 
         # ردیف چهارم (مقصد) - کشیده شده در 3 ستون
         self.destination_label = QLabel("—")
@@ -385,13 +384,13 @@ class MineralScaleWindow(QMainWindow):
         self.destination_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.destination_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         
-        top.addWidget(QLabel("📍 مقصد:"), 3, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.destination_label, 3, 1, 1, 3)
-        top.addWidget(QLabel("👤 نام مشتری:"), 4, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.customer_name_label, 4, 1, 1, 3)
+        top.addWidget(QLabel("📍 مقصد:"), 3, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.destination_label, 3, 0, 1, 3)
+        top.addWidget(QLabel("👤 نام مشتری:"), 4, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(self.customer_name_label, 4, 0, 1, 3)
 
-        top.setColumnStretch(1, 1)
-        top.setColumnStretch(3, 1)
+        top.setColumnStretch(0, 1)
+        top.setColumnStretch(2, 1)
         
         root.addWidget(top_widget)
 
@@ -399,14 +398,14 @@ class MineralScaleWindow(QMainWindow):
         root.addWidget(create_section_title("⚖️  اطلاعات توزین"))
         
         weigh_box = QGroupBox()
-        weigh_box.setLayoutDirection(Qt.RightToLeft)
+        weigh_box.setLayoutDirection(Qt.LeftToRight)
         weigh_layout = QGridLayout(weigh_box)
         weigh_layout.setContentsMargins(5, 3, 5, 3)
         weigh_layout.setHorizontalSpacing(6)
         weigh_layout.setVerticalSpacing(3)
         
-        weigh_layout.setColumnMinimumWidth(0, 130)
-        weigh_layout.setColumnMinimumWidth(1, 160)
+        weigh_layout.setColumnMinimumWidth(0, 160)
+        weigh_layout.setColumnMinimumWidth(2, 130)
 
         self.net_value = QLabel("—")
         self.net_value.setStyleSheet("font-size: 13pt; font-weight: 700; color: #176b45;")
@@ -460,30 +459,32 @@ class MineralScaleWindow(QMainWindow):
         self.scale_overlay_weight.display(0)
         display_layout.addWidget(self.scale_overlay_weight)
 
-        weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.manual_tare, 0, 1)
-        weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.gross_weight_input, 1, 1)
-        weigh_layout.addWidget(self.scale_display_frame, 0, 2, 2, 1, Qt.AlignCenter)
-        weigh_layout.addWidget(self.reset_button, 0, 3, 2, 1)
-        weigh_layout.addWidget(QLabel("⚖️ وزن خالص:"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.net_value, 2, 1)
-        
-        weigh_layout.setColumnStretch(1, 1)
+        weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 0, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.manual_tare, 0, 2)
+        weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 1, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.gross_weight_input, 1, 2)
+        weigh_layout.addWidget(self.scale_display_frame, 0, 1, 2, 1, Qt.AlignCenter)
+        weigh_layout.addWidget(self.reset_button, 0, 0, 2, 1)
+        weigh_layout.addWidget(QLabel("⚖️ وزن خالص:"), 2, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.net_value, 2, 2)
+
+        weigh_layout.setColumnStretch(2, 1)
         root.addWidget(weigh_box)
 
         # --- بخش مصالح ---
         root.addWidget(create_section_title("🧱  مصالح و محاسبه مبلغ"))
         
         goods_box = QGroupBox()
-        goods_box.setLayoutDirection(Qt.RightToLeft)
+        goods_box.setLayoutDirection(Qt.LeftToRight)
         goods = QGridLayout(goods_box)
         goods.setContentsMargins(5, 3, 5, 3)
         goods.setHorizontalSpacing(6)
         goods.setVerticalSpacing(3)
         
-        goods.setColumnMinimumWidth(0, 110)
-        goods.setColumnMinimumWidth(2, 140)
+        goods.setColumnMinimumWidth(0, 155)
+        goods.setColumnMinimumWidth(1, 140)
+        goods.setColumnMinimumWidth(2, 155)
+        goods.setColumnMinimumWidth(3, 140)
         
         self.unit_price = configure_money_input(QDoubleSpinBox())
         self.unit_price.setMaximum(999999999999999)
@@ -542,28 +543,28 @@ class MineralScaleWindow(QMainWindow):
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
-        goods.addWidget(QLabel("🧱 مصالح:"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.product_combo, 0, 1)
-        goods.addWidget(QLabel("💰 قیمت مصوب هر تن (ریال):"), 0, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.unit_price, 0, 3)
-        
-        goods.addWidget(QLabel("🚚 نوع حمل:"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.freight_type, 1, 1)
-        goods.addWidget(QLabel("📈 مبلغ کالا با ارزش افزوده (ریال):"), 1, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.goods_amount_with_vat, 1, 3)
-        
-        goods.addWidget(QLabel("💵 کرایه (ریال):"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.freight, 2, 1)
-        goods.addWidget(QLabel("📉 تخفیف (ریال):"), 2, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.discount, 2, 3)
+        goods.addWidget(QLabel("🧱 مصالح:"), 0, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.product_combo, 0, 2)
+        goods.addWidget(QLabel("💰 قیمت مصوب هر تن (ریال):"), 0, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.unit_price, 0, 0)
 
-        goods.addWidget(QLabel("📊 درصد ارزش افزوده:"), 3, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.vat_rate, 3, 1)
-        goods.addWidget(QLabel("🧾 مبلغ کل (ریال):"), 3, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.total_value, 3, 3)
-        
-        goods.setColumnStretch(1, 1)
-        goods.setColumnStretch(3, 1)
+        goods.addWidget(QLabel("🚚 نوع حمل:"), 1, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.freight_type, 1, 2)
+        goods.addWidget(QLabel("📈 مبلغ کالا با ارزش افزوده (ریال):"), 1, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.goods_amount_with_vat, 1, 0)
+
+        goods.addWidget(QLabel("💵 کرایه (ریال):"), 2, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.freight, 2, 2)
+        goods.addWidget(QLabel("📉 تخفیف (ریال):"), 2, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.discount, 2, 0)
+
+        goods.addWidget(QLabel("📊 درصد ارزش افزوده:"), 3, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.vat_rate, 3, 2)
+        goods.addWidget(QLabel("🧾 مبلغ کل (ریال):"), 3, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.total_value, 3, 0)
+
+        goods.setColumnStretch(0, 1)
+        goods.setColumnStretch(2, 1)
         root.addWidget(goods_box)
         
         root.addStretch(1)
