@@ -57,6 +57,7 @@ def init_master_data():
             national_id TEXT,
             address TEXT,
             credit_limit TEXT DEFAULT '0',
+            credit_enabled INTEGER DEFAULT 0,
             destination TEXT DEFAULT '',
             is_active INTEGER DEFAULT 1,
             created_at TEXT NOT NULL
@@ -137,6 +138,11 @@ def init_master_data():
         }
         if "destination" not in customer_columns:
             connection.execute("ALTER TABLE customers ADD COLUMN destination TEXT DEFAULT ''")
+        if "credit_enabled" not in customer_columns:
+            connection.execute("ALTER TABLE customers ADD COLUMN credit_enabled INTEGER DEFAULT 0")
+            connection.execute(
+                "UPDATE customers SET credit_enabled=1 WHERE CAST(credit_limit AS REAL)>0"
+            )
 
         vehicle_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(vehicles)").fetchall()
@@ -160,7 +166,8 @@ def add_customer(
     address="",
     credit_limit=0,
     code=None,
-    destination=""
+    destination="",
+    credit_enabled=False
 ):
     name = clean_text(name, "نام مشتری")
     code = str(code or "").strip()
@@ -171,9 +178,9 @@ def add_customer(
         cursor = connection.execute("""
             INSERT INTO customers (
                 code, name, phone, national_id, address,
-                credit_limit, destination, created_at
+                credit_limit, credit_enabled, destination, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             code or None,
             name,
@@ -181,6 +188,7 @@ def add_customer(
             str(national_id or "").strip(),
             str(address or "").strip(),
             str(credit_limit),
+            1 if credit_enabled else 0,
             str(destination or "").strip(),
             now()
         ))
@@ -207,7 +215,7 @@ def add_customer(
 def update_customer(customer_id, **fields):
     allowed = {
         "name", "phone", "national_id",
-        "address", "credit_limit", "destination", "is_active"
+        "address", "credit_limit", "credit_enabled", "destination", "is_active"
     }
 
     changes = {
