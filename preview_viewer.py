@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from PyQt5.QtCore import Qt, QUrl
-from PyQt5.QtGui import QDesktopServices
+from PyQt5.QtGui import QDesktopServices, QIcon
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QListWidget, QLabel, QMessageBox, QSplitter
@@ -52,7 +52,10 @@ def sample_case():
 class PreviewWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("MineralScale | پیش‌نمایش قالب واقعی چاپ")
+        self.setWindowTitle("باسکول زرین | پیش‌نمایش قالب واقعی چاپ")
+        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.png")
+        if os.path.exists(icon_path):
+            self.setWindowIcon(QIcon(icon_path))
         self.resize(1050, 700)
         self.setLayoutDirection(Qt.RightToLeft)
         root = QWidget()
@@ -153,6 +156,10 @@ def main():
     init_settings()
     init_db()
     app = QApplication(sys.argv)
+    app.setApplicationName("باسکول زرین")
+    icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.png")
+    if os.path.exists(icon_path):
+        app.setWindowIcon(QIcon(icon_path))
     app.setLayoutDirection(Qt.RightToLeft)
     window = PreviewWindow()
     window.show()
