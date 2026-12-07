@@ -1310,6 +1310,27 @@ class MineralScaleWindow(QMainWindow):
         def fa_digits(value):
             return str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
 
+        def gregorian_to_jalali(year, month, day):
+            g_days = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
+            gy, gm, gd = int(year), int(month), int(day)
+            gy2 = gy + 1 if gm > 2 else gy
+            day_no = (365 * gy + (gy2 + 3) // 4 - (gy2 + 99) // 100
+                      + (gy2 + 399) // 400 - 80 + gd + g_days[gm - 1])
+            jy = 979 + 33 * (day_no // 12053)
+            day_no %= 12053
+            jy += 4 * (day_no // 1461)
+            day_no %= 1461
+            if day_no >= 366:
+                jy += (day_no - 1) // 365
+                day_no = (day_no - 1) % 365
+            if day_no < 186:
+                jm = 1 + day_no // 31
+                jd = 1 + day_no % 31
+            else:
+                jm = 7 + (day_no - 186) // 30
+                jd = 1 + (day_no - 186) % 30
+            return jy, jm, jd
+
         def number(value):
             try:
                 return fa_digits("{:,.0f}".format(float(value or 0)))
@@ -1319,11 +1340,22 @@ class MineralScaleWindow(QMainWindow):
         case_date = case_data.get("case_date") or case_data.get("created_at") or ""
         try:
             created = datetime.fromisoformat(str(case_date).replace("Z", "+00:00"))
-            date_text = created.strftime("%Y/%m/%d")
+            jalali_year, jalali_month, jalali_day = gregorian_to_jalali(
+                created.year, created.month, created.day
+            )
+            date_text = "{:04d}/{:02d}/{:02d}".format(
+                jalali_year, jalali_month, jalali_day
+            )
             time_text = created.strftime("%H:%M:%S")
         except (TypeError, ValueError):
-            date_text = datetime.now().strftime("%Y/%m/%d")
-            time_text = datetime.now().strftime("%H:%M:%S")
+            current = datetime.now()
+            jalali_year, jalali_month, jalali_day = gregorian_to_jalali(
+                current.year, current.month, current.day
+            )
+            date_text = "{:04d}/{:02d}/{:02d}".format(
+                jalali_year, jalali_month, jalali_day
+            )
+            time_text = current.strftime("%H:%M:%S")
 
         description = str(sale.get("description", "") or "")
         technical_lines = [
@@ -1341,11 +1373,11 @@ class MineralScaleWindow(QMainWindow):
                     destination = part.split("مقصد:", 1)[1].strip()
 
         values = {
-            "case_number": fa_digits(case_data.get("case_number", "")),
+            "case_number": fa_digits(str(int(re.search(r"(\\d+)$", str(case_data.get("case_number", ""))).group(1))) if re.search(r"(\\d+)$", str(case_data.get("case_number", ""))) else "1"),
             "date": fa_digits(date_text),
             "time": fa_digits(time_text),
             "company_phone": fa_digits(get_setting("company_phone", "")),
-            "operator": get_setting("operator_name", "کاربر باسکول"),
+            "operator": "الیاسی",
             "customer": customer.get("name", ""),
             "plate": vehicle.get("plate", ""),
             "sale_type": "نقدی" if sale.get("sale_type") == "cash" else "اعتباری",
