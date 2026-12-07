@@ -1950,8 +1950,9 @@ class MineralScaleWindow(QMainWindow):
         tare_input.setValue(saved_tare)
         type_input = QComboBox()
         type_input.addItems([
-            "تریلی", "کامیون تک محور", "کامیون جفت محور",
-            "خاور", "نیسان", "تراکتور با کشنده", "تراکتور"
+            "تریلی", "کامیون جفت محور", "کامیون تک محور",
+            "انواع خاور", "نیسان", "وانت پیکان", "وانت مزدا",
+            "تراکتور", "تراکتوربا کشنده"
         ])
         old_type = str((vehicle or {}).get("description", ""))
         if old_type:
@@ -1982,6 +1983,7 @@ class MineralScaleWindow(QMainWindow):
         form.addRow("شماره پلاک:", plate_input)
         form.addRow("نام راننده:", driver_name_input)
         form.addRow("شماره موبایل:", driver_phone_input)
+        form.addRow("نوع خودرو:", type_input)
         form.addRow("وزن خالی:", tare_input)
         form.addRow("", scale_hint)
 
