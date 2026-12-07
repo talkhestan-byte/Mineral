@@ -42,7 +42,7 @@ jobs:
 
       - name: Build the actual weighbridge application
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name MineralScale --collect-all PyQt5 --hidden-import serial.tools.list_ports --add-data "modules;modules" --add-data "client;client" --add-data "نشان سیاه سازمان ملی استاندارد.png;." main.py
+          pyinstaller --noconfirm --clean --onefile --windowed --name MineralScale --collect-all PyQt5 --hidden-import serial.tools.list_ports --add-data "modules;modules" --add-data "client;client" --add-data "نشان سیاه سازمان ملی استاندارد.png;." --add-data "preview_print_layout.html;." main.py
 
       - name: Prepare run instructions
         shell: pwsh
