@@ -1092,6 +1092,9 @@ class MineralScaleWindow(QMainWindow):
 
     def render_preview_layout(self, case_data, include_prices=True):
         """پر کردن همان قالب سه‌نسخه‌ای HTML با اطلاعات بارنامه ثبت‌شده."""
+        # این تابع از صفحه اصلی و ابزار پیش‌نمایش مستقل نیز فراخوانی می‌شود؛
+        # جدول تنظیمات را همین‌جا تضمین می‌کنیم تا به ترتیب راه‌اندازی وابسته نباشد.
+        init_settings()
         page_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview_print_layout.html")
         if not os.path.isfile(page_path):
             raise FileNotFoundError("فایل preview_print_layout.html در کنار برنامه پیدا نشد.")
