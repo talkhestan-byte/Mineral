@@ -607,6 +607,8 @@ class MineralScaleWindow(QMainWindow):
                 return True
             input_types = (QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit)
             if event.key() in (Qt.Key_Return, Qt.Key_Enter) and isinstance(watched, input_types):
+                if isinstance(watched, QComboBox) and watched.view().isVisible():
+                    return super().eventFilter(watched, event)
                 if isinstance(watched, QLineEdit) and watched.isReadOnly():
                     return super().eventFilter(watched, event)
                 if isinstance(watched, (QSpinBox, QDoubleSpinBox)) and watched.isReadOnly():
@@ -925,13 +927,23 @@ class MineralScaleWindow(QMainWindow):
 
         current = get_customer_price(customer["id"], product["id"])
         default_value = float(current.get("unit_price") if current else self.unit_price.value())
-        price, accepted = QInputDialog.getDouble(
-            self, "قیمت اختصاصی مشتری",
+        price_dialog = QInputDialog(self)
+        price_dialog.setWindowTitle("قیمت اختصاصی مشتری")
+        price_dialog.setLabelText(
             "قیمت هر تن برای {} - {} (ریال):".format(
                 customer.get("name", ""), product.get("name", "")
-            ),
-            default_value, 0, 999999999999, 0
+            )
         )
+        price_dialog.setInputMode(QInputDialog.DoubleInput)
+        price_dialog.setDoubleRange(0, 999999999999999)
+        price_dialog.setDoubleDecimals(0)
+        price_dialog.setDoubleStep(1000)
+        price_dialog.setDoubleValue(default_value)
+        price_control = price_dialog.findChild(QDoubleSpinBox)
+        if price_control is not None:
+            configure_money_input(price_control)
+        accepted = price_dialog.exec_() == QDialog.Accepted
+        price = price_dialog.doubleValue()
         if not accepted:
             return
 
