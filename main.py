@@ -763,13 +763,10 @@ class MineralScaleWindow(QMainWindow):
         buttons.addWidget(add_btn)
 
         if kind == "customers":
-            credit_btn = QPushButton("تعریف / تغییر اعتبار مشتری")
-            credit_btn.clicked.connect(self.open_customer_credit_editor)
-            table.cellDoubleClicked.connect(lambda row, col: self.open_customer_credit_editor())
-            buttons.addWidget(credit_btn)
-            destination_btn = QPushButton("ثبت / ویرایش مقصد مشتری")
-            destination_btn.clicked.connect(self.edit_selected_customer_destination)
-            buttons.addWidget(destination_btn)
+            edit_customer_btn = QPushButton("ویرایش مشتری")
+            edit_customer_btn.clicked.connect(self.edit_selected_customer)
+            table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_customer())
+            buttons.addWidget(edit_customer_btn)
 
         if kind == "products":
             edit_product_btn = QPushButton("ویرایش مصالح انتخاب‌شده")
@@ -1506,6 +1503,110 @@ class MineralScaleWindow(QMainWindow):
             "used": used_amount,
             "remaining": max(0.0, limit_amount - used_amount)
         }
+
+    def edit_selected_customer(self):
+        table = self.customers_table
+        row = table.currentRow()
+        if row < 0 or not table.item(row, 0):
+            QMessageBox.information(self, "ویرایش مشتری", "ابتدا مشتری موردنظر را انتخاب کنید.")
+            return
+        customer_id = int(table.item(row, 0).text())
+        customer = next(
+            (item for item in list_customers() if int(item.get("id", 0)) == customer_id),
+            None
+        )
+        if not customer:
+            QMessageBox.warning(self, "ویرایش مشتری", "اطلاعات مشتری پیدا نشد.")
+            return
+
+        status = self.customer_credit_status(customer)
+        dialog = QDialog(self)
+        dialog.setWindowTitle("ویرایش اطلاعات مشتری")
+        dialog.setModal(True)
+        dialog.resize(540, 510)
+        form = QFormLayout(dialog)
+        form.setHorizontalSpacing(8)
+        form.setVerticalSpacing(5)
+
+        code_input = configure_line_input(
+            QLineEdit(str(customer.get("code") or "")), r"[0-9۰-۹A-Za-z-]{0,20}", 20
+        )
+        name_input = configure_line_input(
+            QLineEdit(str(customer.get("name") or "")), r"[\p{L}\p{M} .'-]{0,80}", 80
+        )
+        phone_input = configure_line_input(
+            QLineEdit(str(customer.get("phone") or "")), r"[0-9۰-۹]{0,11}", 11
+        )
+        national_id_input = configure_line_input(
+            QLineEdit(str(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
+        )
+        address_input = configure_line_input(
+            QLineEdit(str(customer.get("address") or "")),
+            r"[\p{L}\p{M}\p{N} ،,./()_-]{0,180}", 180
+        )
+        destination_input = configure_line_input(
+            QLineEdit(str(customer.get("destination") or "")),
+            r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100
+        )
+        credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
+        credit_enabled_input.setChecked(bool(int(customer.get("credit_enabled") or 0)))
+        limit_input = configure_money_input(QDoubleSpinBox())
+        limit_input.setRange(0, 999999999999999)
+        limit_input.setDecimals(0)
+        limit_input.setSingleStep(1000000)
+        limit_input.setValue(status["limit"])
+        limit_input.setEnabled(credit_enabled_input.isChecked())
+        credit_enabled_input.toggled.connect(limit_input.setEnabled)
+
+        form.addRow("کد مشتری:", code_input)
+        form.addRow("نام مشتری:", name_input)
+        form.addRow("شماره تماس:", phone_input)
+        form.addRow("شناسه ملی:", national_id_input)
+        form.addRow("نشانی:", address_input)
+        form.addRow("مقصد حمل:", destination_input)
+        form.addRow(credit_enabled_input)
+        form.addRow("سقف اعتبار (ریال):", limit_input)
+        form.addRow("مصرف‌شده از اعتبار (ریال):",
+                    QLabel("{:,.0f}".format(status["used"])))
+        form.addRow("مانده اعتبار (ریال):",
+                    QLabel("{:,.0f}".format(status["remaining"])))
+
+        buttons = QHBoxLayout()
+        save_btn = QPushButton("ذخیره تغییرات")
+        cancel_btn = QPushButton("انصراف")
+        save_btn.clicked.connect(dialog.accept)
+        cancel_btn.clicked.connect(dialog.reject)
+        buttons.addWidget(save_btn)
+        buttons.addWidget(cancel_btn)
+        form.addRow(buttons)
+
+        if dialog.exec_() != QDialog.Accepted:
+            return
+        code = code_input.text().strip()
+        name = name_input.text().strip()
+        phone = phone_input.text().strip()
+        if not code or not name:
+            QMessageBox.warning(self, "اطلاعات ناقص", "کد و نام مشتری الزامی است.")
+            return
+        if phone and not re.fullmatch(r"[0-9۰-۹]{11}", phone):
+            QMessageBox.warning(self, "شماره تماس", "شماره تماس باید دقیقاً ۱۱ رقم باشد.")
+            return
+        try:
+            update_customer(
+                customer_id,
+                code=code,
+                name=name,
+                phone=phone,
+                national_id=national_id_input.text().strip(),
+                address=address_input.text().strip(),
+                destination=destination_input.text().strip(),
+                credit_limit=str(int(limit_input.value())),
+                credit_enabled=1 if credit_enabled_input.isChecked() else 0
+            )
+            self.refresh_all()
+            QMessageBox.information(self, "ویرایش مشتری", "اطلاعات مشتری ذخیره شد.")
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در ویرایش مشتری", str(exc))
 
     def edit_selected_customer_destination(self):
         table = self.customers_table
