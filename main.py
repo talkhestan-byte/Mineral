@@ -688,9 +688,9 @@ class MineralScaleWindow(QMainWindow):
         layout.addWidget(title)
         table = QTableWidget()
         if kind == "customers":
-            table.setColumnCount(7)
+            table.setColumnCount(8)
             table.setHorizontalHeaderLabels([
-                "شناسه", "نام مشتری", "تلفن", "کد مشتری",
+                "شناسه", "نام مشتری", "تلفن", "کد مشتری", "مقصد",
                 "سقف اعتبار (تومان)", "مصرف اعتبار (تومان)", "قیمت اختصاصی"
             ])
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -701,9 +701,9 @@ class MineralScaleWindow(QMainWindow):
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
             table.setSelectionMode(QAbstractItemView.SingleSelection)
         elif kind == "vehicles":
-            table.setColumnCount(7)
+            table.setColumnCount(6)
             table.setHorizontalHeaderLabels([
-                "شناسه داخلی", "مقصد", "شماره پلاک", "نام راننده", "موبایل راننده",
+                "شناسه داخلی", "شماره پلاک", "نام راننده", "موبایل راننده",
                 "وزن خالی (kg)", "نوع خودرو"
             ])
             table.setColumnHidden(0, True)
@@ -724,6 +724,9 @@ class MineralScaleWindow(QMainWindow):
             credit_btn.clicked.connect(self.open_customer_credit_editor)
             table.cellDoubleClicked.connect(lambda row, col: self.open_customer_credit_editor())
             buttons.addWidget(credit_btn)
+            destination_btn = QPushButton("ثبت / ویرایش مقصد مشتری")
+            destination_btn.clicked.connect(self.edit_selected_customer_destination)
+            buttons.addWidget(destination_btn)
 
         if kind == "products":
             edit_product_btn = QPushButton("ویرایش مصالح انتخاب‌شده")
@@ -1644,14 +1647,13 @@ class MineralScaleWindow(QMainWindow):
                 status = self.customer_credit_status(item)
                 values = [
                     item.get("id"), item.get("name"), item.get("phone"), item.get("code"),
-                    int(float(item.get("credit_limit") or 0)),
+                    item.get("destination"), int(float(item.get("credit_limit") or 0)),
                     int(status["used"])
                 ]
             elif kind == "vehicles":
                 values = [
-                    item.get("id"), item.get("destination"), item.get("plate"),
-                    item.get("driver_name"), item.get("driver_phone"),
-                    item.get("current_tare_weight"), item.get("description")
+                    item.get("id"), item.get("plate"), item.get("driver_name"),
+                    item.get("driver_phone"), item.get("current_tare_weight"), item.get("description")
                 ]
             elif kind == "products":
                 values = [item.get("id"), item.get("name"),
@@ -1666,7 +1668,7 @@ class MineralScaleWindow(QMainWindow):
                 private_toggle.clicked.connect(
                     lambda checked, cid=item.get("id"): self.toggle_customer_private_prices(cid, checked)
                 )
-                table.setCellWidget(r, 6, private_toggle)
+                table.setCellWidget(r, 7, private_toggle)
 
     def customer_has_private_prices(self, customer_id):
         connection = get_connection()
