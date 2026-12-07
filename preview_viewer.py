@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """پیش‌نمایش سبک قالب واقعی چاپ بارنامه MineralScale با اطلاعات آزمایشی."""
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
 from PyQt5.QtCore import Qt, QUrl
-from PyQt5.QtGui import QTextDocument
-from PyQt5.QtPrintSupport import QPrinter, QPrintPreviewDialog
+from PyQt5.QtGui import QDesktopServices
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QListWidget, QLabel, QMessageBox, QSplitter
@@ -58,8 +59,8 @@ class PreviewWindow(QMainWindow):
         layout = QVBoxLayout(root)
         self.setCentralWidget(root)
         layout.addWidget(QLabel(
-            "برای بررسی چاپ، «نمونه آزمایشی» را انتخاب کنید. این نمونه با همان قالب سه‌نسخه‌ای و تابع چاپ برنامه اصلی ساخته می‌شود؛ "
-            "اطلاعات آن فرضی است و هیچ بارنامه‌ای در پایگاه داده ثبت نمی‌شود."
+            "برای بررسی، «نمونه آزمایشی» را انتخاب کنید. قالب HTML اصلی مستقیماً در مرورگر پیش‌فرض ویندوز باز می‌شود تا چیدمان، لوگو، راست‌چین و صفحه‌بندی با موتور واقعی مرورگر نمایش داده شود. "
+            "اطلاعات نمونه فرضی است و هیچ بارنامه‌ای در پایگاه داده ثبت نمی‌شود."
         ))
         splitter = QSplitter(Qt.Horizontal)
         self.items = QListWidget()
@@ -126,24 +127,24 @@ class PreviewWindow(QMainWindow):
         if index < 0 or index >= len(self.cases):
             QMessageBox.information(self, "پیش‌نمایش", "ابتدا نمونه آزمایشی یا یک سابقه را انتخاب کنید.")
             return
+        temp_path = None
         try:
             label, payload = self.cases[index]
-            # استفاده مستقیم از تابع تولید HTML برنامه اصلی و همان قالب اصلی سه نسخه‌ای
-            html = MineralScaleWindow.render_preview_layout(
-                SimpleNamespace(), payload, include_prices=True
-            )
-            document = QTextDocument()
-            document.setBaseUrl(QUrl.fromLocalFile(str(Path(__file__).resolve().parent) + "/"))
-            document.setHtml(html)
-            printer = QPrinter(QPrinter.HighResolution)
-            printer.setPaperSize(QPrinter.A4)
-            printer.setOrientation(QPrinter.Portrait)
-            dialog = QPrintPreviewDialog(printer, self)
-            dialog.setWindowTitle("پیش‌نمایش قالب واقعی چاپ | {}".format(label))
-            dialog.resize(1180, 900)
-            dialog.paintRequested.connect(document.print_)
-            dialog.exec_()
+            # HTML قالب اصلی مستقیماً به مرورگر سپرده می‌شود؛ QTextDocument ساختار و CSS را ناقص تبدیل می‌کرد.
+            html = MineralScaleWindow.render_preview_layout(SimpleNamespace(), payload, include_prices=True)
+            base_dir = Path(__file__).resolve().parent
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".html", prefix="MineralScale-preview-", dir=str(base_dir), delete=False) as handle:
+                handle.write(html)
+                temp_path = handle.name
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(temp_path)):
+                raise RuntimeError("مرورگر پیش‌فرض ویندوز باز نشد.")
+            self.info.setText("قالب اصلی برای «{}» در مرورگر باز شد. برای چاپ، از پنجره چاپ مرورگر استفاده کنید؛ کاغذ A4 عمودی و مقیاس ۱۰۰٪ باشد.".format(label))
         except Exception as exc:
+            if temp_path and os.path.exists(temp_path):
+                try:
+                    os.unlink(temp_path)
+                except OSError:
+                    pass
             QMessageBox.critical(self, "خطا در پیش‌نمایش", str(exc))
 
 
