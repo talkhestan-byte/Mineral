@@ -1934,7 +1934,7 @@ class MineralScaleWindow(QMainWindow):
         dialog = QDialog(self)
         dialog.setWindowTitle("ویرایش خودرو" if vehicle else "ثبت خودروی جدید")
         dialog.setModal(True)
-        dialog.resize(520, 390)
+        dialog.resize(520, 430)
         form = QFormLayout(dialog)
         form.setHorizontalSpacing(3)
         form.setVerticalSpacing(4)
