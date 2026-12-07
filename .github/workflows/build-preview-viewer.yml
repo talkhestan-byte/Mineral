@@ -33,16 +33,16 @@ jobs:
           cp -r modules client dist/MineralScale-Print-Preview/
           cat > dist/MineralScale-Print-Preview/راهنمای-اجرا.txt <<'EOF'
           پیش‌نمایش سبک چاپ MineralScale
-          این پوشه را در مسیر اصلی پروژه، کنار پوشه data قرار دهید تا به دیتابیس همین رایانه دسترسی داشته باشد.
-          در همین پوشه CMD باز کنید و اجرا کنید:
+          فایل ZIP را مستقیماً داخل پوشه اصلی پروژه MineralScale استخراج کنید؛ یعنی فایل‌ها کنار پوشه‌های data، client و modules قرار بگیرند.
+          در همان پوشه اصلی CMD باز کنید و اجرا کنید:
           python -m pip install -r requirements-screen.txt
           python preview_viewer.py
           بارنامه را انتخاب کنید و «نمایش پیش‌نمایش واقعی» را بزنید.
           ابزار فقط سوابق محلی را می‌خواند؛ بارنامه ثبت نمی‌کند و فرمان چاپ ارسال نمی‌کند.
           تابع render_preview_layout و موتور چاپ Qt برنامه اصلی استفاده می‌شود.
           EOF
-          cd dist
-          zip -qr -9 MineralScale-Print-Preview.zip MineralScale-Print-Preview
+          cd dist/MineralScale-Print-Preview
+          zip -qr -9 ../MineralScale-Print-Preview.zip .
       - name: Upload lightweight preview package
         uses: actions/upload-artifact@v4
         with:
