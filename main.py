@@ -243,6 +243,10 @@ class MineralScaleWindow(QMainWindow):
         self.master_refresh_timer = QTimer(self)
         self.master_refresh_timer.timeout.connect(self.refresh_master_views)
         self.master_refresh_timer.start(15000)
+        # اگر ارتباط باسکول قطع شود، وزن قدیمی به‌عنوان وزن زنده نمایش داده نشود.
+        self.scale_freshness_timer = QTimer(self)
+        self.scale_freshness_timer.timeout.connect(self.clear_stale_scale_weight)
+        self.scale_freshness_timer.start(500)
 
     def ensure_default_products(self):
         defaults = [
@@ -853,38 +857,78 @@ class MineralScaleWindow(QMainWindow):
         self._scale_status_message = str(message)
 
     def set_live_weight(self, weight):
-        """وزن زنده باسکول فقط وزن پر را به‌روزرسانی می‌کند."""
-        self.current_weight = int(weight)
+        """آخرین وزن دریافتی از پورت باسکول را بی‌درنگ در نمایشگر و فیلد وزن پر نشان می‌دهد."""
+        live_weight = max(0, int(weight))
+        self.current_weight = live_weight
         self.last_scale_weight_at = datetime.now()
         if getattr(self, "scale_overlay_weight", None):
-            self.scale_overlay_weight.display(max(0, min(99999, int(weight))))
+            self.scale_overlay_weight.display(min(99999, live_weight))
 
+        # فیلد وزن پر همیشه آینه وزن زنده باسکول است؛ حتی اگر خودرو هنوز انتخاب نشده
+        # یا وزن فعلی از وزن خالی کمتر باشد، مقدار نمونه قبلی باقی نمی‌ماند.
+        self.gross_weight_input.setValue(live_weight)
+        self.gross_weight_input.setReadOnly(True)
         tare = int(self.manual_tare.value())
-        live_weight = int(weight)
-        if tare > 0 and live_weight > tare:
-            # تا وقتی خودرو روی باسکول است، مقدار پر با آخرین نمونه معتبر تازه می‌شود.
-            self.gross_weight_input.setValue(live_weight)
-            self.gross_weight_input.setReadOnly(True)
-            self.gross_captured_from_scale = True
+        self.gross_captured_from_scale = tare > 0 and live_weight > tare
+        if self.gross_captured_from_scale:
             self.set_scale_status("وزن پر از باسکول دریافت شد")
         self.update_totals()
 
+    def clear_stale_scale_weight(self):
+        """در نبود داده تازه، وزن آخر به‌عنوان وزن لحظه‌ای معتبر باقی نماند."""
+        last_reading = self.last_scale_weight_at
+        if last_reading is None or (datetime.now() - last_reading).total_seconds() > 3:
+            if self.current_weight != 0 or self.gross_weight_input.value() != 0:
+                self.current_weight = 0
+                self.last_scale_weight_at = None
+                self.gross_weight_input.setValue(0)
+                if getattr(self, "scale_overlay_weight", None):
+                    self.scale_overlay_weight.display(0)
+                self.gross_captured_from_scale = False
+                self.update_totals()
+
     def reset_weighing(self):
+        """پاک‌کردن اطلاعات فرم برای شروع بارنامه جدید، بدون قطع خواندن زنده باسکول."""
         self.first_weight = None
         self.second_weight = None
         self.first_time = None
         self.second_time = None
-        self.current_weight = 0
-        vehicle = self.selected_record(self.vehicle_combo)
-        saved_tare = int(float((vehicle or {}).get("current_tare_weight") or 0))
-        self.tare_captured_from_scale = saved_tare > 0
+        self.last_case_data = None
+        self.print_button.setEnabled(False)
+
+        # پاک‌کردن انتخاب‌های بارنامه قبلی
+        for combo in (self.customer_combo, self.vehicle_combo, self.product_combo):
+            combo.setCurrentIndex(-1)
+        self.customer_code_input.clear()
+        self.driver_name_input.clear()
+        self.driver_phone_input.clear()
+        self.destination_label.setText("—")
+        self.customer_name_label.setText("—")
+        self._last_vehicle_id = None
+
+        # پاک‌کردن وزن خالی و هزینه‌های بارنامه؛ درصد ارزش افزوده به‌عنوان پیش‌فرض حفظ می‌شود.
+        self.manual_tare.setValue(0)
+        self.tare_captured_from_scale = False
         self.gross_captured_from_scale = False
-        self.manual_tare.setValue(saved_tare)
-        self.gross_weight_input.setValue(0)
+        self.freight_type.setCurrentIndex(0)
+        self.freight.setValue(0)
+        self.discount.setValue(0)
+        self.invoice_type.setCurrentIndex(0)
+
+        # وزن پر و نمایشگر دیجیتال از آخرین نمونه تازه باسکول پیروی می‌کنند.
+        if self.last_scale_weight_at and (datetime.now() - self.last_scale_weight_at).total_seconds() <= 3:
+            live_weight = self.current_weight
+        else:
+            live_weight = 0
+            self.current_weight = 0
+            self.last_scale_weight_at = None
+        self.gross_weight_input.setValue(live_weight)
         self.gross_weight_input.setReadOnly(True)
         if getattr(self, "scale_overlay_weight", None):
-            self.scale_overlay_weight.display(0)
+            self.scale_overlay_weight.display(min(99999, live_weight))
         self.net_value.setText("—")
+        self.update_master_selection_label()
+        self.customer_changed()
         self.update_totals()
 
     def weighing_values(self):
@@ -990,7 +1034,12 @@ class MineralScaleWindow(QMainWindow):
             self.tare_captured_from_scale = saved_tare > 0
             self.gross_captured_from_scale = False
             self.manual_tare.setValue(saved_tare)
-            self.gross_weight_input.setValue(0)
+            live_weight = (
+                self.current_weight
+                if self.last_scale_weight_at and (datetime.now() - self.last_scale_weight_at).total_seconds() <= 3
+                else 0
+            )
+            self.gross_weight_input.setValue(live_weight)
             self.gross_weight_input.setReadOnly(True)
             self.driver_name_input.setText(str(vehicle.get("driver_name") or ""))
             self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
@@ -1026,6 +1075,15 @@ class MineralScaleWindow(QMainWindow):
                 "ابتدا در صفحه خودروها وزن خالی این خودرو را ثبت کنید؛ وزن خالی در فرم توزین قابل ورود دستی نیست."
             )
             self.tabs.setCurrentWidget(self.vehicles_tab)
+            return
+        if self.is_scale_station and (
+            self.last_scale_weight_at is None
+            or (datetime.now() - self.last_scale_weight_at).total_seconds() > 3
+        ):
+            QMessageBox.warning(
+                self, "دریافت وزن باسکول",
+                "در سه ثانیه اخیر داده تازه‌ای از باسکول دریافت نشده است. اتصال باسکول و قرارگیری خودرو روی آن را بررسی کنید."
+            )
             return
         gross = int(self.gross_weight_input.value())
         if gross <= tare:
