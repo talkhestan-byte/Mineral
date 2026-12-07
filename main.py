@@ -1102,6 +1102,26 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
+        # فایل نشان در مخزن، شطرنجیِ فتوشاپ را به‌صورت پیکسل واقعی دارد و شفاف نیست.
+        # آن را داخل SVG فیلترشده به‌صورت data URI جاسازی می‌کنیم تا مرورگر هنگام چاپ به فایل خارجی وابسته نباشد.
+        import base64
+        logo_png_path = os.path.join(os.path.dirname(page_path), "نشان سیاه سازمان ملی استاندارد.png")
+        logo_svg_path = os.path.join(os.path.dirname(page_path), "نشان-استاندارد-بدون-زمینه.svg")
+        with open(logo_png_path, "rb") as logo_file:
+            logo_png_data = base64.b64encode(logo_file.read()).decode("ascii")
+        with open(logo_svg_path, "r", encoding="utf-8") as logo_file:
+            logo_svg = logo_file.read()
+        logo_svg = re.sub(
+            r'xlink:href="[^"]+"',
+            'xlink:href="data:image/png;base64,{}"'.format(logo_png_data),
+            logo_svg,
+            count=1,
+        )
+        generated_logo_name = "standard_logo_print.svg"
+        with open(os.path.join(os.path.dirname(page_path), generated_logo_name), "w", encoding="utf-8") as logo_file:
+            logo_file.write(logo_svg)
+        template = template.replace("نشان-استاندارد-بدون-زمینه.svg", generated_logo_name)
+
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
         vehicle = case_data.get("vehicle", {}) or {}
