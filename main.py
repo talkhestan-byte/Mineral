@@ -1417,6 +1417,7 @@ class MineralScaleWindow(QMainWindow):
         """چاپ مستقیم قالب HTML با موتور Qt WebEngine؛ بدون باز کردن مرورگر ویندوز."""
         printer = QPrinter(QPrinter.HighResolution)
         printer.setPrinterName(QPrinterInfo.defaultPrinter().printerName())
+        self._active_print_printer = printer
         printer.setOutputFormat(QPrinter.NativeFormat)
         printer.setPageSize(QPrinter.A4)
         printer.setOrientation(QPrinter.Portrait)
@@ -1428,6 +1429,7 @@ class MineralScaleWindow(QMainWindow):
 
         def finish_print(success):
             self._active_print_page = None
+            self._active_print_printer = None
             page.deleteLater()
             if not success:
                 QMessageBox.warning(self, "چاپ بارنامه", "چاپ بارنامه انجام نشد. اتصال و وضعیت پرینتر را بررسی کنید.")
@@ -2678,6 +2680,8 @@ class MineralScaleWindow(QMainWindow):
 
 
 def main():
+    # تنظیم لازم برای استفاده امن از Qt WebEngine در برنامه دسکتاپ.
+    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
     app.setApplicationName("باسکول زرین")
