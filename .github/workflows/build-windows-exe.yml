@@ -53,6 +53,18 @@ jobs:
             --hidden-import serial.tools.list_ports `
             main.py
 
+      - name: Build diagnostic Windows application
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --console --onedir --name MineralScale-Debug `
+            --distpath dist/MineralScale-Debug `
+            --workpath build-debug `
+            --add-data "preview_print_layout.html;." `
+            --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
+            --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
+            --hidden-import serial.tools.list_ports `
+            main.py
+
       - name: Create launch scripts and package
         shell: pwsh
         run: |
@@ -61,6 +73,16 @@ jobs:
           cd /d "%~dp0"
           start "" "MineralScale.exe"
           '@ | Set-Content -Encoding ASCII "dist/MineralScale/اجرای-برنامه.bat"
+
+          @'
+          @echo off
+          cd /d "%~dp0"
+          echo Starting diagnostic build. Keep this window open and send any error text.
+          "MineralScale-Debug.exe"
+          echo.
+          echo Application process ended. Press any key to close this window.
+          pause
+          '@ | Set-Content -Encoding ASCII "dist/MineralScale-Debug/اجرای-عیب‌یابی.bat"
 
           @'
           MineralScale - نسخه ویندوز
@@ -75,7 +97,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MineralScale-Windows
-          path: dist/MineralScale/**
+          path: dist/**
           if-no-files-found: error
           compression-level: 9
           retention-days: 14
