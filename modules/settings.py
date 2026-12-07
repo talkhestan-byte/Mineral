@@ -12,7 +12,7 @@ DB_PATH = APP_DIR / "data" / "weighbridge_local.db"
 
 DEFAULT_SETTINGS = {
     "vat_rate": "0",
-    "currency": "تومان",
+    "currency": "ریال",
     "price_unit": "تن",
     "company_name": "",
     "standard_mark": "",
@@ -226,7 +226,7 @@ def set_backup_path(path):
 def get_financial_settings():
     return {
         "vat_rate": str(get_vat_rate()),
-        "currency": get_setting("currency", "تومان"),
+        "currency": get_setting("currency", "ریال"),
         "price_unit": get_setting("price_unit", "تن"),
         "price_includes_vat": is_price_vat_inclusive()
     }
