@@ -31,6 +31,7 @@ jobs:
           mkdir -p dist/MineralScale-Print-Preview
           cp main.py preview_viewer.py preview_print_layout.html "نشان سیاه سازمان ملی استاندارد.png" requirements-screen.txt dist/MineralScale-Print-Preview/
           cp -r modules client dist/MineralScale-Print-Preview/
+          find dist/MineralScale-Print-Preview -type d -name __pycache__ -prune -exec rm -rf {} +
           cat > dist/MineralScale-Print-Preview/راهنمای-اجرا.txt <<'EOF'
           پیش‌نمایش سبک چاپ MineralScale
           فایل‌های این بسته را مستقیماً داخل پوشه اصلی پروژه MineralScale استخراج کنید؛ یعنی کنار پوشه‌های data، client و modules قرار بگیرند.
