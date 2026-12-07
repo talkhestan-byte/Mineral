@@ -207,7 +207,7 @@ def add_customer(
 def update_customer(customer_id, **fields):
     allowed = {
         "name", "phone", "national_id",
-        "address", "credit_limit", "destination", "is_active
+        "address", "credit_limit", "destination", "is_active"
     }
 
     changes = {
