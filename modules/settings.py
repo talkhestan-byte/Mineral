@@ -187,10 +187,8 @@ def get_vat_rate():
 
 
 def set_currency(currency):
-    allowed = ("تومان", "ریال")
-
-    if currency not in allowed:
-        raise ValueError("واحد پول باید تومان یا ریال باشد.")
+    if currency != "ریال":
+        raise ValueError("واحد پول برنامه فقط ریال است.")
 
     set_setting("currency", currency)
     return True
