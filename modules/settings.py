@@ -100,13 +100,15 @@ def init_settings():
                     try:
                         payload = json.loads(case_row[1] or "{}")
                         sale = payload.get("sale") or {}
-                        for field in (
-                            "unit_price", "amount_without_vat", "vat_amount",
-                            "total_amount", "freight_amount", "discount_amount",
-                            "weighing_fee", "goods_amount_with_vat"
-                        ):
-                            if sale.get(field) is not None:
-                                sale[field] = float(Decimal(str(sale[field])) * Decimal("10"))
+                        original_currency = str(sale.get("currency") or "تومان")
+                        if original_currency != "ریال":
+                            for field in (
+                                "unit_price", "amount_without_vat", "vat_amount",
+                                "total_amount", "freight_amount", "discount_amount",
+                                "weighing_fee", "goods_amount_with_vat"
+                            ):
+                                if sale.get(field) is not None:
+                                    sale[field] = float(Decimal(str(sale[field])) * Decimal("10"))
                         if sale:
                             if sale.get("goods_amount_with_vat") is None:
                                 sale["goods_amount_with_vat"] = (
@@ -116,18 +118,21 @@ def init_settings():
                             sale["currency"] = "ریال"
                             payload["sale"] = sale
                         credit_override = payload.get("credit_override") or {}
-                        for field in ("limit_amount", "used_before", "projected_used"):
-                            if credit_override.get(field) is not None:
-                                credit_override[field] = float(
-                                    Decimal(str(credit_override[field])) * Decimal("10")
-                                )
+                        if original_currency != "ریال":
+                            for field in ("limit_amount", "used_before", "projected_used"):
+                                if credit_override.get(field) is not None:
+                                    credit_override[field] = float(
+                                        Decimal(str(credit_override[field])) * Decimal("10")
+                                    )
                         if credit_override:
                             payload["credit_override"] = credit_override
                         invoice_inputs = payload.get("invoice_inputs") or {}
-                        for field, value in list(invoice_inputs.items()):
-                            if field.endswith("_rial") or field.endswith("_rial_per_ton"):
-                                if value is not None:
-                                    invoice_inputs[field] = float(Decimal(str(value)) * Decimal("10"))
+                        invoice_currency = str(invoice_inputs.get("currency") or original_currency)
+                        if invoice_currency != "ریال":
+                            for field, value in list(invoice_inputs.items()):
+                                if field.endswith("_rial") or field.endswith("_rial_per_ton"):
+                                    if value is not None:
+                                        invoice_inputs[field] = float(Decimal(str(value)) * Decimal("10"))
                         if invoice_inputs:
                             invoice_inputs["currency"] = "ریال"
                             payload["invoice_inputs"] = invoice_inputs
