@@ -14,7 +14,7 @@ import tempfile
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
-from PyQt5.QtGui import QFont, QTextDocument, QRegularExpressionValidator, QDesktopServices
+from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -41,7 +41,17 @@ from client.scale_reader import ScaleReader
 from client.sync import run_sync_loop, get_server_url, is_sync_enabled
 
 
-APP_TITLE = "MineralScale | فروش و مدیریت باسکول"
+APP_TITLE = "باسکول زرین | فروش و مدیریت باسکول"
+
+
+def resource_path(filename):
+    """مسیر فایل‌های همراه برنامه در اجرای عادی و نسخه PyInstaller."""
+    base_path = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base_path, filename)
+
+
+def application_icon():
+    return QIcon(resource_path("icon.png"))
 
 
 def configure_line_input(widget, pattern, max_length=80):
@@ -190,6 +200,7 @@ class MineralScaleWindow(QMainWindow):
 
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
+        self.setWindowIcon(application_icon())
         # پنجره کاری به‌صورت غیرتمام‌صفحه و فشرده باز می‌شود.
         self.resize(900, 620)
         self.setMinimumSize(860, 580)
@@ -2278,7 +2289,7 @@ class MineralScaleWindow(QMainWindow):
     def open_reports_window(self):
         self.refresh_reports()
         dialog = QDialog(self)
-        dialog.setWindowTitle("درختواره گزارشات - MineralScale")
+        dialog.setWindowTitle("درختواره گزارشات - باسکول زرین")
         dialog.setMinimumSize(1050, 650)
         dialog.resize(1180, 740)
         outer = QVBoxLayout(dialog)
@@ -2518,7 +2529,7 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.information(self, "خروجی گزارش", "ابتدا یک گزارش را نمایش دهید.")
             return
         path, selected = QFileDialog.getSaveFileName(
-            self, "ذخیره گزارش", "MineralScale-Report.csv", "CSV (*.csv)"
+            self, "ذخیره گزارش", "باسکول-زرین-گزارش.csv", "CSV (*.csv)"
         )
         if not path:
             return
@@ -2658,11 +2669,14 @@ class MineralScaleWindow(QMainWindow):
 def main():
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
+    app.setApplicationName("باسکول زرین")
+    app.setWindowIcon(application_icon())
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     # ظاهر صفحه صدور فاکتور فقط از stylesheet داخلی همان صفحه گرفته می‌شود.
     parent = QMainWindow()
     parent.setWindowTitle("{} | باسکول".format(APP_TITLE))
+    parent.setWindowIcon(application_icon())
     parent.resize(1000, 700)
     parent.setMinimumSize(920, 660)
     mdi = QMdiArea()
