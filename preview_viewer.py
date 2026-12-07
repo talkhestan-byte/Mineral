@@ -30,6 +30,9 @@ def main() -> None:
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / "preview_print_layout.html"
     shutil.copy2(source, target)
+    logo_source = source.with_name("نشان سیاه سازمان ملی استاندارد.png")
+    if logo_source.is_file():
+        shutil.copy2(logo_source, target_dir / logo_source.name)
 
     try:
         os.startfile(str(target))
