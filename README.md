@@ -22,7 +22,7 @@
 
 ## دریافت ZIP
 
-در GitHub وارد بخش **Actions** شوید و اجرای موفق **Build باسکول زرین Windows Executable** را باز کنید. فایل `Mineral-Weighbridge-Preview` را از بخش **Artifacts** دریافت کنید.
+در GitHub وارد بخش **Actions** شوید و اجرای موفق **Build باسکول زرین Windows Executable** را باز کنید. فایل `باسکول-زرین-Windows` را از بخش **Artifacts** دریافت کنید.
 
 Workflow با تغییر فایل‌های برنامه در شاخه `main` به‌صورت خودکار اجرا می‌شود و از گزینه **Run workflow** نیز قابل اجرا است.
 
