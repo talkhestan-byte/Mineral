@@ -13,7 +13,7 @@ import html as html_lib
 import tempfile
 from datetime import datetime
 
-from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression
+from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
 from PyQt5.QtGui import QFont, QTextDocument, QRegularExpressionValidator, QDesktopServices
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from PyQt5.QtWidgets import (
@@ -49,6 +49,15 @@ def configure_line_input(widget, pattern, max_length=80):
     widget.setValidator(QRegularExpressionValidator(QRegularExpression(pattern), widget))
     widget.setMaxLength(max_length)
     widget.setMinimumWidth(80)
+    return widget
+
+
+def configure_money_input(widget):
+    """نمایش مبالغ با جداکننده هزارگان و ارقام خوانا."""
+    widget.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
+    widget.setGroupSeparatorShown(True)
+    widget.setAlignment(Qt.AlignRight)
+    widget.setKeyboardTracking(False)
     return widget
 
 
@@ -237,7 +246,7 @@ class MineralScaleWindow(QMainWindow):
 
     def ensure_default_products(self):
         defaults = [
-            "شن کوهی بادامی", "شن کوهی نخودی", "عدسی", "ماسه 05",
+            "شن کوهی بادامی", "شن کوهی نخودی", "عدسی", "مخلوط شن و ماسه", "مخلوط عدسی", "ماسه 05",
             "ماسه 06", "ماسه 08", "سنگ لاشه", "سنگ کلوخه (سایز قلوه سنگ)",
             "بیس", "ساب بیس", "بیس باطله", "ماسه معادل شسته شده"
         ]
@@ -304,13 +313,16 @@ class MineralScaleWindow(QMainWindow):
 
         # --- بخش بالایی (اطلاعات مشتری و خودرو) ---
         top_widget = QWidget()
+        top_widget.setLayoutDirection(Qt.RightToLeft)
         top = QGridLayout(top_widget)
-        top.setContentsMargins(0, 4, 0, 4) # حاشیه عمودی کمی بیشتر
-        top.setHorizontalSpacing(0)
+        top.setOriginCorner(Qt.TopRightCorner)
+        top.setContentsMargins(0, 4, 0, 4)
+        top.setHorizontalSpacing(4)
         top.setVerticalSpacing(3)
-        
-        top.setColumnMinimumWidth(0, 85)
-        top.setColumnMinimumWidth(2, 85)
+        top.setColumnMinimumWidth(0, 82)
+        top.setColumnMinimumWidth(1, 175)
+        top.setColumnMinimumWidth(2, 82)
+        top.setColumnMinimumWidth(3, 175)
 
         self.customer_combo = QComboBox()
         self.vehicle_combo = QComboBox()
@@ -325,7 +337,7 @@ class MineralScaleWindow(QMainWindow):
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_name_label = QLabel("—")
         self.customer_name_label.setObjectName("customerNameValue")
-        self.customer_name_label.setMinimumWidth(200)
+        self.customer_name_label.setMinimumWidth(0)
         self.customer_code_input.editingFinished.connect(self.lookup_customer_by_code)
         self.customer_code_input.installEventFilter(self)
         
@@ -363,7 +375,7 @@ class MineralScaleWindow(QMainWindow):
         self.destination_label = QLabel("—")
         self.destination_label.setObjectName("destinationValue")
         self.destination_label.setWordWrap(True)
-        self.destination_label.setMinimumWidth(200)
+        self.destination_label.setMinimumWidth(0)
         self.destination_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         
         top.addWidget(QLabel("📍 مقصد:"), 3, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
@@ -466,36 +478,45 @@ class MineralScaleWindow(QMainWindow):
         goods.setColumnMinimumWidth(0, 110)
         goods.setColumnMinimumWidth(2, 140)
         
-        self.unit_price = QDoubleSpinBox()
-        self.unit_price.setMaximum(999999999999)
+        self.unit_price = configure_money_input(QDoubleSpinBox())
+        self.unit_price.setMaximum(999999999999999)
         self.unit_price.setSpecialValueText(" ")
         self.unit_price.setDecimals(0)
         self.unit_price.setSuffix("")
         self.unit_price.setReadOnly(True)
         self.unit_price.setButtonSymbols(QDoubleSpinBox.NoButtons)
-        
+
+        # این فیلد مبلغ کالا با ارزش افزوده را نشان می‌دهد؛ درصد در ورودی جداگانه گرفته می‌شود.
+        self.goods_amount_with_vat = configure_money_input(QDoubleSpinBox())
+        self.goods_amount_with_vat.setMaximum(999999999999999)
+        self.goods_amount_with_vat.setDecimals(0)
+        self.goods_amount_with_vat.setSuffix("")
+        self.goods_amount_with_vat.setReadOnly(True)
+        self.goods_amount_with_vat.setButtonSymbols(QDoubleSpinBox.NoButtons)
+
         self.vat_rate = QDoubleSpinBox()
         self.vat_rate.setRange(0, 100)
         self.vat_rate.setSpecialValueText(" ")
         self.vat_rate.setDecimals(2)
-        self.vat_rate.setSuffix("")
+        self.vat_rate.setSuffix(" %")
         self.vat_rate.setButtonSymbols(QDoubleSpinBox.NoButtons)
         self.vat_rate.valueChanged.connect(self.update_totals)
         
-        self.discount = QDoubleSpinBox()
-        self.discount.setMaximum(999999999999)
+        self.discount = configure_money_input(QDoubleSpinBox())
+        self.discount.setMaximum(999999999999999)
         self.discount.setSpecialValueText(" ")
         self.discount.setDecimals(0)
         self.discount.setSuffix("")
         self.discount.setButtonSymbols(QDoubleSpinBox.NoButtons)
         self.discount.valueChanged.connect(self.update_totals)
         
-        self.freight = QDoubleSpinBox()
-        self.freight.setMaximum(999999999999)
+        self.freight = configure_money_input(QDoubleSpinBox())
+        self.freight.setMaximum(999999999999999)
         self.freight.setSpecialValueText(" ")
         self.freight.setDecimals(0)
         self.freight.setSuffix("")
         self.freight.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.vat_rate.setValue(float(get_setting("vat_rate", "0") or 0))
         self.freight.valueChanged.connect(self.update_totals)
         
         self.freight_type = QComboBox()
@@ -504,8 +525,8 @@ class MineralScaleWindow(QMainWindow):
         self.total_value = QLabel("0")
         self.total_value.setObjectName("totalAmount")
         
-        for widget in (self.product_combo, self.unit_price, self.vat_rate,
-                       self.freight_type, self.freight, self.discount):
+        for widget in (self.product_combo, self.unit_price, self.goods_amount_with_vat,
+                       self.vat_rate, self.freight_type, self.freight, self.discount):
             widget.setMinimumWidth(155)
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -517,15 +538,17 @@ class MineralScaleWindow(QMainWindow):
         
         goods.addWidget(QLabel("🚚 نوع حمل:"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.freight_type, 1, 1)
-        goods.addWidget(QLabel("📈 مبلغ با ارزش افزوده:"), 1, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        goods.addWidget(self.vat_rate, 1, 3)
+        goods.addWidget(QLabel("📈 مبلغ کالا با ارزش افزوده (ریال):"), 1, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.goods_amount_with_vat, 1, 3)
         
         goods.addWidget(QLabel("💵 کرایه:"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.freight, 2, 1)
-        goods.addWidget(QLabel("📉 تخفیف:"), 2, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(QLabel("📉 تخفیف (ریال):"), 2, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.discount, 2, 3)
-        
-        goods.addWidget(QLabel("🧾 مبلغ کل:"), 3, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
+
+        goods.addWidget(QLabel("📊 درصد ارزش افزوده:"), 3, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(self.vat_rate, 3, 1)
+        goods.addWidget(QLabel("🧾 مبلغ کل (ریال):"), 3, 2, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.total_value, 3, 3)
         
         goods.setColumnStretch(1, 1)
@@ -570,14 +593,36 @@ class MineralScaleWindow(QMainWindow):
         self.customer_combo.currentIndexChanged.connect(self.customer_changed)
         self.product_combo.currentIndexChanged.connect(self.product_changed)
         self.vehicle_combo.currentIndexChanged.connect(self.vehicle_changed)
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
 
         # همه عنوان‌ها و لیبل‌های صفحه صدور فاکتور در سمت راست کادر خود قرار بگیرند.
         for label in self.invoice_tab.findChildren(QLabel):
             label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
     def eventFilter(self, watched, event):
-        if watched is getattr(self, "customer_code_input", None):
-            if event.type() == QEvent.KeyPress and event.key() == Qt.Key_Space:
+        if event.type() == QEvent.KeyPress:
+            if watched is getattr(self, "customer_code_input", None) and event.key() == Qt.Key_Space:
                 self.open_customer_picker()
+                return True
+            input_types = (QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit)
+            if event.key() in (Qt.Key_Return, Qt.Key_Enter) and isinstance(watched, input_types):
+                if isinstance(watched, QLineEdit) and watched.isReadOnly():
+                    return super().eventFilter(watched, event)
+                if isinstance(watched, (QSpinBox, QDoubleSpinBox)) and watched.isReadOnly():
+                    return super().eventFilter(watched, event)
+                if not watched.isEnabled() or not watched.isVisible():
+                    return super().eventFilter(watched, event)
+                candidate = watched.nextInFocusChain()
+                for _ in range(250):
+                    if candidate is watched:
+                        break
+                    if (isinstance(candidate, input_types) and candidate.isVisible()
+                            and candidate.isEnabled() and candidate.focusPolicy() != Qt.NoFocus):
+                        if not (isinstance(candidate, QLineEdit) and candidate.isReadOnly()):
+                            candidate.setFocus(Qt.TabFocusReason)
+                            return True
+                    candidate = candidate.nextInFocusChain()
                 return True
         return super().eventFilter(watched, event)
 
@@ -682,13 +727,13 @@ class MineralScaleWindow(QMainWindow):
             table.setColumnCount(8)
             table.setHorizontalHeaderLabels([
                 "شناسه", "نام مشتری", "تلفن", "کد مشتری", "مقصد",
-                "سقف اعتبار (تومان)", "مصرف اعتبار (تومان)", "قیمت اختصاصی"
+                "سقف اعتبار (ریال)", "مصرف اعتبار (ریال)", "قیمت اختصاصی"
             ])
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
             table.setSelectionMode(QAbstractItemView.SingleSelection)
         elif kind == "products":
             table.setColumnCount(3)
-            table.setHorizontalHeaderLabels(["شناسه", "نام مصالح", "قیمت عمومی هر تن (تومان)"])
+            table.setHorizontalHeaderLabels(["شناسه", "نام مصالح", "قیمت عمومی هر تن (ریال)"])
             table.setSelectionBehavior(QAbstractItemView.SelectRows)
             table.setSelectionMode(QAbstractItemView.SingleSelection)
         elif kind == "vehicles":
@@ -847,7 +892,9 @@ class MineralScaleWindow(QMainWindow):
             self.net_value.setText("—")
         base = (net / 1000.0) * self.unit_price.value()
         vat = base * self.vat_rate.value() / 100.0
-        total = base + vat + self.freight.value() - self.discount.value()
+        goods_total = max(0, base + vat)
+        self.goods_amount_with_vat.setValue(goods_total)
+        total = goods_total + self.freight.value() - self.discount.value()
         self.total_value.setText("{:,.0f}".format(max(0, total)))
 
     def selected_record(self, combo):
@@ -880,7 +927,7 @@ class MineralScaleWindow(QMainWindow):
         default_value = float(current.get("unit_price") if current else self.unit_price.value())
         price, accepted = QInputDialog.getDouble(
             self, "قیمت اختصاصی مشتری",
-            "قیمت هر تن برای {} - {} (تومان):".format(
+            "قیمت هر تن برای {} - {} (ریال):".format(
                 customer.get("name", ""), product.get("name", "")
             ),
             default_value, 0, 999999999999, 0
@@ -1021,10 +1068,43 @@ class MineralScaleWindow(QMainWindow):
             )
             case_data["sale"]["freight_amount"] = self.freight.value()
             case_data["sale"]["discount_amount"] = self.discount.value()
+            case_data["sale"]["goods_amount_with_vat"] = (
+                case_data["sale"].get("amount_without_vat", 0) + case_data["sale"].get("vat_amount", 0)
+            )
+            case_data["sale"]["freight_type"] = self.freight_type.currentText()
+            case_data["sale"]["invoice_type"] = self.invoice_type.currentText()
+            case_data["sale"]["vat_rate"] = self.vat_rate.value()
             case_data["sale"]["total_amount"] = max(
                 0,
-                case_data["sale"]["total_amount"] + self.freight.value() - self.discount.value()
+                case_data["sale"]["goods_amount_with_vat"] + self.freight.value() - self.discount.value()
             )
+            case_data["customer"]["destination"] = self.destination_label.text().strip()
+            case_data["invoice_inputs"] = {
+                "customer_code": customer.get("code", ""),
+                "customer_name": customer.get("name", ""),
+                "customer_id": customer.get("id"),
+                "driver_name": driver["name"],
+                "driver_phone": driver["phone"],
+                "vehicle_id": vehicle.get("id"),
+                "vehicle_plate": vehicle.get("plate", ""),
+                "destination": self.destination_label.text().strip(),
+                "invoice_type": self.invoice_type.currentText(),
+                "sale_type": self.sale_type.currentData(),
+                "product_id": product.get("id"),
+                "product_name": product_for_sale.get("name", ""),
+                "gross_weight_kg": gross,
+                "tare_weight_kg": tare,
+                "net_weight_kg": net,
+                "unit_price_rial_per_ton": selected_unit_price,
+                "goods_amount_with_vat_rial": case_data["sale"]["goods_amount_with_vat"],
+                "vat_rate_percent": self.vat_rate.value(),
+                "freight_type": self.freight_type.currentText(),
+                "freight_amount_rial": self.freight.value(),
+                "discount_amount_rial": self.discount.value(),
+                "total_amount_rial": case_data["sale"]["total_amount"],
+                "currency": "ریال"
+            }
+            set_setting("vat_rate", self.vat_rate.value())
 
             # کنترل سقف اعتبار فقط برای فروش اعتباری؛ تمام بارنامه‌های همین رایانه محاسبه می‌شوند.
             if case_data["sale"].get("sale_type") == "credit":
@@ -1039,11 +1119,11 @@ class MineralScaleWindow(QMainWindow):
                         "سقف اعتبار مشتری تکمیل می‌شود یا از آن عبور می‌کند.\n\n"
                         "مشتری: {name}\n"
                         "مصالح: {product}\n"
-                        "مبلغ این بارنامه: {invoice:,.0f} تومان\n"
-                        "اعتبار تعیین‌شده: {limit:,.0f} تومان\n"
-                        "مصرف قبلی اعتبار: {used:,.0f} تومان\n"
-                        "مانده قبل از این بارنامه: {remaining:,.0f} تومان\n"
-                        "مصرف اعتبار پس از این بارنامه: {projected:,.0f} تومان\n\n"
+                        "مبلغ این بارنامه: {invoice:,.0f} ریال\n"
+                        "اعتبار تعیین‌شده: {limit:,.0f} ریال\n"
+                        "مصرف قبلی اعتبار: {used:,.0f} ریال\n"
+                        "مانده قبل از این بارنامه: {remaining:,.0f} ریال\n"
+                        "مصرف اعتبار پس از این بارنامه: {projected:,.0f} ریال\n\n"
                         "بارنامه صادر شود؟"
                     ).format(
                         name=customer.get("name", ""),
@@ -1474,7 +1554,7 @@ class MineralScaleWindow(QMainWindow):
         form.setHorizontalSpacing(3)
         form.setVerticalSpacing(4)
         form.addRow(QLabel("مشتری: {}".format(customer.get("name", ""))))
-        limit_input = QDoubleSpinBox()
+        limit_input = configure_money_input(QDoubleSpinBox())
         limit_input.setRange(0, 999999999999999)
         limit_input.setDecimals(0)
         limit_input.setSingleStep(1000000)
@@ -1487,9 +1567,9 @@ class MineralScaleWindow(QMainWindow):
         limit_input.setEnabled(credit_enabled_input.isChecked())
         credit_enabled_input.toggled.connect(limit_input.setEnabled)
         form.addRow("مصرف‌شده از بارنامه‌های اعتباری:",
-                    QLabel("{:,.0f} تومان".format(status["used"])))
+                    QLabel("{:,.0f} ریال".format(status["used"])))
         form.addRow("مانده اعتبار فعلی:",
-                    QLabel("{:,.0f} تومان".format(status["remaining"])))
+                    QLabel("{:,.0f} ریال".format(status["remaining"])))
         note = QLabel(
             "مصرف اعتبار از مجموع بارنامه‌های اعتباری ثبت‌شده محاسبه می‌شود. "
             "تغییر سقف، سوابق قبلی را حذف نمی‌کند."
@@ -1600,8 +1680,8 @@ class MineralScaleWindow(QMainWindow):
             QLineEdit((product or {}).get("name", "")),
             r"[\p{L}\p{M}\p{N} ،,()./_-]{0,80}", 80
         )
-        price_input = QDoubleSpinBox()
-        price_input.setRange(0, 999999999999)
+        price_input = configure_money_input(QDoubleSpinBox())
+        price_input.setRange(0, 999999999999999)
         price_input.setDecimals(0)
         price_input.setSuffix("")
         price_input.setValue(float((product or {}).get("default_price") or 0))
@@ -1656,7 +1736,7 @@ class MineralScaleWindow(QMainWindow):
         layout = QVBoxLayout(dialog)
         table = QTableWidget()
         table.setColumnCount(3)
-        table.setHorizontalHeaderLabels(["مصالح", "استفاده از قیمت اختصاصی", "قیمت اختصاصی هر تن (تومان)"])
+        table.setHorizontalHeaderLabels(["مصالح", "استفاده از قیمت اختصاصی", "قیمت اختصاصی هر تن (ریال)"])
         table.setRowCount(len(products))
         table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         controls = []
@@ -1665,8 +1745,8 @@ class MineralScaleWindow(QMainWindow):
             current = get_customer_price(customer["id"], product["id"])
             enabled = QCheckBox()
             enabled.setChecked(bool(current and int(current.get("is_active", 0)) == 1))
-            price = QDoubleSpinBox()
-            price.setRange(0, 999999999999)
+            price = configure_money_input(QDoubleSpinBox())
+            price.setRange(0, 999999999999999)
             price.setDecimals(0)
             price.setValue(float((current or {}).get("unit_price") or product.get("default_price") or 0))
             table.setCellWidget(row, 1, enabled)
@@ -1710,8 +1790,8 @@ class MineralScaleWindow(QMainWindow):
                 status = self.customer_credit_status(item)
                 values = [
                     item.get("id"), item.get("name"), item.get("phone"), item.get("code"),
-                    item.get("destination"), int(float(item.get("credit_limit") or 0)),
-                    int(status["used"])
+                    item.get("destination"), "{:,.0f}".format(float(item.get("credit_limit") or 0)),
+                    "{:,.0f}".format(float(status["used"]))
                 ]
             elif kind == "vehicles":
                 values = [
@@ -1720,7 +1800,7 @@ class MineralScaleWindow(QMainWindow):
                 ]
             elif kind == "products":
                 values = [item.get("id"), item.get("name"),
-                          int(float(item.get("default_price") or 0))]
+                          "{:,.0f}".format(float(item.get("default_price") or 0))]
             else:
                 values = [item.get("id"), item.get("plate"), item.get("current_tare_weight"), item.get("description")]
             for c, value in enumerate(values):
@@ -2082,7 +2162,7 @@ class MineralScaleWindow(QMainWindow):
         self.report_window_table.horizontalHeader().setStretchLastSection(True)
         panel_layout.addWidget(self.report_window_table)
 
-        self.report_summary_label = QLabel("تعداد: 0 | وزن خالص: 0 kg | مبلغ: 0 تومان")
+        self.report_summary_label = QLabel("تعداد: 0 | وزن خالص: 0 kg | مبلغ: 0 ریال")
         panel_layout.addWidget(self.report_summary_label)
         buttons = QHBoxLayout()
         run_btn = QPushButton("نمایش گزارش")
@@ -2181,7 +2261,7 @@ class MineralScaleWindow(QMainWindow):
 
         if key in ("weighing", "weights"):
             headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو", "راننده", "مصالح",
-                       "وزن پر (kg)", "وزن خالی (kg)", "وزن خالص (kg)", "مبلغ (تومان)"]
+                       "وزن پر (kg)", "وزن خالی (kg)", "وزن خالص (kg)", "مبلغ (ریال)"]
             for x in records:
                 output.append([x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
                                x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
@@ -2202,7 +2282,7 @@ class MineralScaleWindow(QMainWindow):
                 for field in ("gross", "tare", "net", "amount"):
                     bucket[field] += x[field]
             headers = ["عنوان", "تعداد حواله", "وزن پر (kg)", "وزن خالی (kg)",
-                       "وزن خالص (kg)", "مبلغ کل (تومان)"]
+                       "وزن خالص (kg)", "مبلغ کل (ریال)"]
             output = [[label, data["count"], int(data["gross"]), int(data["tare"]),
                        int(data["net"]), int(data["amount"])]
                       for label, data in sorted(grouped.items(), reverse=(key in ("daily", "monthly")))]
@@ -2222,7 +2302,7 @@ class MineralScaleWindow(QMainWindow):
         total_net = sum(x["net"] for x in records)
         total_amount = sum(x["amount"] for x in records)
         self.report_summary_label.setText(
-            "تعداد حواله: {} | وزن خالص: {:,} kg | مبلغ کل: {:,.0f} تومان".format(
+            "تعداد حواله: {} | وزن خالص: {:,} kg | مبلغ کل: {:,.0f} ریال".format(
                 len(records), int(total_net), total_amount
             )
         )
