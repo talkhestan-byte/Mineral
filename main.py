@@ -339,6 +339,7 @@ class MineralScaleWindow(QMainWindow):
         self.customer_name_label = QLabel("—")
         self.customer_name_label.setObjectName("customerNameValue")
         self.customer_name_label.setMinimumWidth(0)
+        self.customer_name_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.customer_code_input.editingFinished.connect(self.lookup_customer_by_code)
         self.customer_code_input.installEventFilter(self)
         
@@ -377,6 +378,7 @@ class MineralScaleWindow(QMainWindow):
         self.destination_label.setObjectName("destinationValue")
         self.destination_label.setWordWrap(True)
         self.destination_label.setMinimumWidth(0)
+        self.destination_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.destination_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         
         top.addWidget(QLabel("📍 مقصد:"), 3, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
