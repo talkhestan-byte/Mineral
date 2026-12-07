@@ -58,17 +58,6 @@ jobs:
             --hidden-import PyQt5.QtWebEngineCore `
             main.py
 
-      - name: Build diagnostic Windows application
-        shell: pwsh
-        run: |
-          pyinstaller --noconfirm --clean --console --onedir --name "BaskolZarin-Diagnostic" --icon icon.ico `
-            --distpath dist `
-            --add-data "icon.png;." `
-            --workpath build-debug `
-            --add-data "preview_print_layout.html;." `
-            --hidden-import serial.tools.list_ports `
-            main.py
-
       - name: Create launch scripts and package
         shell: pwsh
         run: |
@@ -78,15 +67,6 @@ jobs:
           start "" "BaskolZarin.exe"
           '@ | Set-Content -Encoding ASCII "dist/BaskolZarin/run.bat"
 
-          @'
-          @echo off
-          cd /d "%~dp0"
-          echo Starting diagnostic build. Keep this window open and send any error text.
-          "BaskolZarin-Diagnostic.exe"
-          echo.
-          echo Application process ended. Press any key to close this window.
-          pause
-          '@ | Set-Content -Encoding ASCII "dist/BaskolZarin-Diagnostic/diagnose.bat"
 
           @'
           BaskolZarin Windows application
@@ -105,12 +85,3 @@ jobs:
           if-no-files-found: error
           compression-level: 9
           retention-days: 14
-
-      - name: Upload separate diagnostic package
-        uses: actions/upload-artifact@v4
-        with:
-          name: BaskolZarin-Diagnostic
-          path: dist/BaskolZarin-Diagnostic/**
-          if-no-files-found: error
-          compression-level: 9
-          retention-days: 7
