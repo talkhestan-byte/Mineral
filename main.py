@@ -315,8 +315,8 @@ class MineralScaleWindow(QMainWindow):
         top_widget = QWidget()
         top = QGridLayout(top_widget)
         top.setContentsMargins(0, 4, 0, 4) # حاشیه عمودی کمی بیشتر
-        top.setHorizontalSpacing(16)
-        top.setVerticalSpacing(20) # فاصله عمودی بین ردیف‌ها افزایش یافت
+        top.setHorizontalSpacing(0)
+        top.setVerticalSpacing(8) # فاصله عمودی بین ردیف‌ها افزایش یافت
         
         top.setColumnMinimumWidth(0, 85)
         top.setColumnMinimumWidth(2, 85)
@@ -450,10 +450,10 @@ class MineralScaleWindow(QMainWindow):
         self.scale_overlay_weight.display(0)
         display_layout.addWidget(self.scale_overlay_weight)
 
-        weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.gross_weight_input, 0, 1)
-        weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        weigh_layout.addWidget(self.manual_tare, 1, 1)
+        weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 0, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.manual_tare, 0, 1)
+        weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 1, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        weigh_layout.addWidget(self.gross_weight_input, 1, 1)
         weigh_layout.addWidget(self.scale_display_frame, 0, 2, 2, 1, Qt.AlignCenter)
         weigh_layout.addWidget(self.reset_button, 0, 3, 2, 1)
         weigh_layout.addWidget(QLabel("⚖️ وزن خالص:"), 2, 0, alignment=Qt.AlignRight | Qt.AlignVCenter)
@@ -576,6 +576,7 @@ class MineralScaleWindow(QMainWindow):
         self.customer_combo.currentIndexChanged.connect(self.product_changed)
         self.customer_combo.currentIndexChanged.connect(self.update_sale_type_for_customer)
         self.customer_combo.currentIndexChanged.connect(self.update_master_selection_label)
+        self.customer_combo.currentIndexChanged.connect(self.customer_changed)
         self.product_combo.currentIndexChanged.connect(self.product_changed)
         self.vehicle_combo.currentIndexChanged.connect(self.vehicle_changed)
 
@@ -914,10 +915,13 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ذخیره قیمت", str(exc))
 
+    def customer_changed(self):
+        customer = self.selected_record(self.customer_combo)
+        self.destination_label.setText(str((customer or {}).get("destination") or "—"))
+
     def vehicle_changed(self):
         vehicle = self.selected_record(self.vehicle_combo)
         vehicle_id = (vehicle or {}).get("id")
-        self.destination_label.setText(str((vehicle or {}).get("destination") or "—"))
         if vehicle and vehicle_id != getattr(self, "_last_vehicle_id", None):
             self._last_vehicle_id = vehicle_id
             saved_tare = int(float(vehicle.get("current_tare_weight") or 0))
@@ -941,9 +945,10 @@ class MineralScaleWindow(QMainWindow):
     def save_invoice(self):
         customer = self.selected_record(self.customer_combo)
         driver = {"id": None, "name": self.driver_name_input.text().strip(), "phone": self.driver_phone_input.text().strip(), "national_id": ""}
-        vehicle = self.selected_record(self.vehicle_combo)
+        vehicle = dict(self.selected_record(self.vehicle_combo) or {})
         product = self.selected_record(self.product_combo)
         values = self.weighing_values()
+        vehicle["destination"] = str(customer.get("destination") or "").strip()
 
         if not customer or not vehicle or not product or not driver["name"]:
             QMessageBox.warning(self, "اطلاعات ناقص", "مشتری، نام راننده، خودرو و مصالح را تکمیل کنید.")
@@ -1125,7 +1130,7 @@ class MineralScaleWindow(QMainWindow):
             '<div class="spec-line">{}</div>'.format(html_lib.escape(line))
             for line in technical_lines
         )
-        destination = str(vehicle.get("destination") or "").strip()
+        destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
             for part in description.split("|"):
                 if "مقصد:" in part:
@@ -2269,7 +2274,7 @@ class MineralScaleWindow(QMainWindow):
         self.master_selection_label.setText("بارنامه انتخاب‌شده: {}".format(row.get("case_number", "")))
         weighing = payload.get("weighing") or {}
         self.manual_tare.setValue(int(float(weighing.get("tare_weight_kg", 0))))
-        self.destination_label.setText(str((payload.get("vehicle") or {}).get("destination") or "—"))
+        self.destination_label.setText(str((payload.get("customer") or {}).get("destination") or (payload.get("vehicle") or {}).get("destination") or "—"))
         self.customer_name_label.setText(str((payload.get("customer") or {}).get("name") or "—"))
         self.gross_weight_input.setValue(int(float(weighing.get("gross_weight_kg", 0))))
         self.gross_weight_input.setReadOnly(True)
