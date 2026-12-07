@@ -26,14 +26,14 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate preview sources
         run: python -m compileall -q main.py modules client preview_viewer.py
-      - name: Create lightweight source package
+      - name: Prepare lightweight source package
         run: |
           mkdir -p dist/MineralScale-Print-Preview
           cp main.py preview_viewer.py preview_print_layout.html "نشان سیاه سازمان ملی استاندارد.png" requirements-screen.txt dist/MineralScale-Print-Preview/
           cp -r modules client dist/MineralScale-Print-Preview/
           cat > dist/MineralScale-Print-Preview/راهنمای-اجرا.txt <<'EOF'
           پیش‌نمایش سبک چاپ MineralScale
-          فایل ZIP را مستقیماً داخل پوشه اصلی پروژه MineralScale استخراج کنید؛ یعنی فایل‌ها کنار پوشه‌های data، client و modules قرار بگیرند.
+          فایل‌های این بسته را مستقیماً داخل پوشه اصلی پروژه MineralScale استخراج کنید؛ یعنی کنار پوشه‌های data، client و modules قرار بگیرند.
           در همان پوشه اصلی CMD باز کنید و اجرا کنید:
           python -m pip install -r requirements-screen.txt
           python preview_viewer.py
@@ -41,13 +41,11 @@ jobs:
           ابزار فقط سوابق محلی را می‌خواند؛ بارنامه ثبت نمی‌کند و فرمان چاپ ارسال نمی‌کند.
           تابع render_preview_layout و موتور چاپ Qt برنامه اصلی استفاده می‌شود.
           EOF
-          cd dist/MineralScale-Print-Preview
-          zip -qr -9 ../MineralScale-Print-Preview.zip .
       - name: Upload lightweight preview package
         uses: actions/upload-artifact@v4
         with:
           name: MineralScale-Print-Preview
-          path: dist/MineralScale-Print-Preview.zip
+          path: dist/MineralScale-Print-Preview/**
           if-no-files-found: error
           compression-level: 9
           retention-days: 7
