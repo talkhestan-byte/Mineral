@@ -1211,35 +1211,35 @@ class MineralScaleWindow(QMainWindow):
         )
         return template
 
+    def _open_invoice_html_in_browser(self, html, auto_print=False):
+        """نمایش و چاپ قالب اصلی با موتور کامل مرورگر؛ QTextDocument از CSS قالب پشتیبانی کافی ندارد."""
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        if auto_print:
+            script = '<script>window.addEventListener("load", function () { window.setTimeout(function () { window.print(); }, 700); });</script>'
+            html = html.replace("</body>", script + "\\n</body>")
+        handle = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".html", prefix="MineralScale-invoice-", dir=base_dir, delete=False)
+        try:
+            with handle:
+                handle.write(html)
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(handle.name)):
+                raise RuntimeError("مرورگر پیش‌فرض ویندوز برای نمایش بارنامه باز نشد.")
+        except Exception:
+            try:
+                os.unlink(handle.name)
+            except OSError:
+                pass
+            raise
+
     def open_print_sheet(self):
-        """نمایش پیش‌نمایش واقعی چاپ با همان موتور و سند مورد استفاده چاپگر."""
+        """نمایش قالب HTML اصلی در مرورگر؛ بدون تبدیل مخرب به QTextDocument."""
         case_data = getattr(self, "last_case_data", None)
         if not case_data:
-            QMessageBox.information(
-                self, "برگه چاپ",
-                "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید."
-            )
+            QMessageBox.information(self, "برگه چاپ", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
             return
         try:
-            html = self.render_preview_layout(case_data)
-            document = QTextDocument()
-            document.setBaseUrl(
-                QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep)
-            )
-            document.setHtml(html)
-
-            printer = QPrinter(QPrinter.HighResolution)
-            printer.setPaperSize(QPrinter.A4)
-            printer.setOrientation(QPrinter.Portrait)
-
-            preview_dialog = QPrintPreviewDialog(printer, self)
-            preview_dialog.setWindowTitle("پیش‌نمایش واقعی چاپ بارنامه سه‌نسخه‌ای")
-            preview_dialog.resize(1180, 900)
-            preview_dialog.paintRequested.connect(document.print_)
-            preview_dialog.exec_()
+            self._open_invoice_html_in_browser(self.render_preview_layout(case_data), auto_print=False)
         except Exception as exc:
             QMessageBox.critical(self, "خطا در پیش‌نمایش برگه چاپ", str(exc))
-
     def ask_print_mode_and_print(self, case_data):
         dialog = QMessageBox(self)
         dialog.setWindowTitle("چاپ بارنامه سه‌نسخه‌ای")
@@ -1255,22 +1255,12 @@ class MineralScaleWindow(QMainWindow):
         self.print_case_to_default_printer(case_data, include_prices=(selected == with_prices))
 
     def print_case_to_default_printer(self, case_data, include_prices=True):
+        """ارسال قالب HTML اصلی به مرورگر و باز کردن پنجره چاپ واقعی ویندوز."""
         try:
-            default_printer = QPrinterInfo.defaultPrinter()
-            if default_printer.isNull():
-                raise RuntimeError("هیچ چاپگر پیش‌فرضی در ویندوز تنظیم نشده است.")
-            printer = QPrinter(default_printer, QPrinter.HighResolution)
-            printer.setOutputFormat(QPrinter.NativeFormat)
-            printer.setPaperSize(QPrinter.A4)
-            printer.setOrientation(QPrinter.Portrait)
             html = self.render_preview_layout(case_data, include_prices=include_prices)
-            document = QTextDocument()
-            document.setBaseUrl(QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep))
-            document.setHtml(html)
-            document.print_(printer)
+            self._open_invoice_html_in_browser(html, auto_print=True)
         except Exception as exc:
             QMessageBox.critical(self, "خطا در چاپ بارنامه", str(exc))
-
     def print_last_invoice(self):
         case_data = getattr(self, "last_case_data", None)
         if not case_data:
