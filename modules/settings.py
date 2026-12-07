@@ -56,6 +56,43 @@ def init_settings():
                 datetime.now().isoformat(timespec="seconds")
             ))
 
+        # مهاجرت یک‌باره مبالغ قدیمی از تومان به ریال (هر تومان = ۱۰ ریال).
+        marker = connection.execute(
+            "SELECT setting_value FROM app_settings WHERE setting_key='currency_migrated_to_rial_v1'"
+        ).fetchone()
+        currency_row = connection.execute(
+            "SELECT setting_value FROM app_settings WHERE setting_key='currency'"
+        ).fetchone()
+        if not marker and currency_row and currency_row["setting_value"] == "تومان":
+            def multiply_table_values(table, column):
+                exists = connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+                ).fetchone()
+                if not exists:
+                    return
+                columns = {row[1] for row in connection.execute("PRAGMA table_info({})".format(table))}
+                if column not in columns:
+                    return
+                for row in connection.execute("SELECT rowid, {} FROM {}".format(column, table)).fetchall():
+                    try:
+                        amount = Decimal(str(row[1] or "0")) * Decimal("10")
+                        connection.execute(
+                            "UPDATE {} SET {}=? WHERE rowid=?".format(table, column),
+                            (format(amount, "f"), row[0])
+                        )
+                    except (InvalidOperation, TypeError, ValueError):
+                        continue
+            multiply_table_values("products", "default_price")
+            multiply_table_values("customer_prices", "unit_price")
+            multiply_table_values("customers", "credit_limit")
+        connection.execute(
+            "UPDATE app_settings SET setting_value='ریال', updated_at=? WHERE setting_key='currency'",
+            (datetime.now().isoformat(timespec="seconds"),)
+        )
+        connection.execute(
+            "INSERT OR IGNORE INTO app_settings(setting_key,setting_value,updated_at) VALUES(?,?,?)",
+            ("currency_migrated_to_rial_v1", "1", datetime.now().isoformat(timespec="seconds"))
+        )
         connection.commit()
 
     finally:
