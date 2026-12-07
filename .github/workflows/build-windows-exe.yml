@@ -1,4 +1,4 @@
-name: Build MineralScale Windows Executable
+name: Build باسکول زرین Windows Executable
 
 on:
   workflow_dispatch:
@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - "main.py"
+      - "icon.png"
       - "modules/**"
       - "client/**"
       - "preview_print_layout.html"
@@ -36,17 +37,23 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-screen.txt
-          python -m pip install pyinstaller
+          python -m pip install pyinstaller pillow
 
       - name: Validate Python sources
         run: |
           python -m compileall -q main.py modules client
-          python -c "import main; print('MineralScale imports successfully')"
+          python -c "import main; print('BasKool Zarrin imports successfully')"
+
+      - name: Prepare application icon
+        shell: pwsh
+        run: |
+          python -c "from PIL import Image; Image.open('icon.png').convert('RGBA').resize((256,256)).save('icon.ico', format='ICO')"
 
       - name: Build Windows application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --windowed --onedir --name MineralScale `
+          pyinstaller --noconfirm --clean --windowed --onedir --name "باسکول-زرین" --icon icon.ico `
+            --add-data "icon.png;." `
             --add-data "preview_print_layout.html;." `
             --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
             --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
@@ -56,8 +63,9 @@ jobs:
       - name: Build diagnostic Windows application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --console --onedir --name MineralScale-Debug `
-            --distpath dist/MineralScale-Debug `
+          pyinstaller --noconfirm --clean --console --onedir --name "باسکول-زرین-عیب‌یابی" --icon icon.ico `
+            --distpath "dist/باسکول-زرین-عیب‌یابی" `
+            --add-data "icon.png;." `
             --workpath build-debug `
             --add-data "preview_print_layout.html;." `
             --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
@@ -71,33 +79,33 @@ jobs:
           @'
           @echo off
           cd /d "%~dp0"
-          start "" "MineralScale.exe"
-          '@ | Set-Content -Encoding ASCII "dist/MineralScale/اجرای-برنامه.bat"
+          start "" "باسکول-زرین.exe"
+          '@ | Set-Content -Encoding ASCII "dist/باسکول-زرین/اجرای-برنامه.bat"
 
           @'
           @echo off
           cd /d "%~dp0"
           echo Starting diagnostic build. Keep this window open and send any error text.
-          "MineralScale-Debug.exe"
+          "باسکول-زرین-عیب‌یابی.exe"
           echo.
           echo Application process ended. Press any key to close this window.
           pause
-          '@ | Set-Content -Encoding ASCII "dist/MineralScale-Debug/اجرای-عیب‌یابی.bat"
+          '@ | Set-Content -Encoding ASCII "dist/باسکول-زرین-عیب‌یابی/اجرای-عیب‌یابی.bat"
 
           @'
-          MineralScale - نسخه ویندوز
+          باسکول زرین - نسخه ویندوز
           برای اجرای برنامه باسکول روی «اجرای-برنامه.bat» دوبار کلیک کنید.
           پوشه MineralScale را کامل نگه دارید؛ فایل exe به پوشه _internal و فایل‌های همراه وابسته است.
           پایگاه داده در پوشه data کنار فایل اجرایی ساخته می‌شود.
           برای دریافت وزن، نمایشگر باسکول و پورت COM باید روی همین رایانه قابل دسترس باشند.
-          '@ | Set-Content -Encoding UTF8 "dist/MineralScale/راهنمای-اجرا.txt"
+          '@ | Set-Content -Encoding UTF8 "dist/باسکول-زرین/راهنمای-اجرا.txt"
 
 
       - name: Upload Windows executable package
         uses: actions/upload-artifact@v4
         with:
-          name: MineralScale-Windows
-          path: dist/MineralScale/**
+          name: باسکول-زرین-Windows
+          path: dist/باسکول-زرین/**
           if-no-files-found: error
           compression-level: 9
           retention-days: 14
@@ -105,8 +113,8 @@ jobs:
       - name: Upload separate diagnostic package
         uses: actions/upload-artifact@v4
         with:
-          name: MineralScale-Diagnostic
-          path: dist/MineralScale-Debug/**
+          name: باسکول-زرین-Diagnostic
+          path: dist/باسکول-زرین-عیب‌یابی/**
           if-no-files-found: error
           compression-level: 9
           retention-days: 7
