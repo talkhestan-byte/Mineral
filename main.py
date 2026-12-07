@@ -951,7 +951,7 @@ class MineralScaleWindow(QMainWindow):
         vehicle = dict(self.selected_record(self.vehicle_combo) or {})
         product = self.selected_record(self.product_combo)
         values = self.weighing_values()
-        vehicle["destination"] = str(customer.get("destination") or "").strip()
+        vehicle["destination"] = str((customer or {}).get("destination") or "").strip()
 
         if not customer or not vehicle or not product or not driver["name"]:
             QMessageBox.warning(self, "اطلاعات ناقص", "مشتری، نام راننده، خودرو و مصالح را تکمیل کنید.")
@@ -1430,8 +1430,7 @@ class MineralScaleWindow(QMainWindow):
             return
         try:
             update_customer(customer_id, destination=destination_input.text().strip())
-            self.refresh_master_table("customers")
-            self.customer_changed()
+            self.refresh_all()
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ذخیره مقصد", str(exc))
 
