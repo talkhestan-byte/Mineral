@@ -52,7 +52,7 @@ jobs:
       - name: Build Windows application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --windowed --onedir --name "باسکول-زرین" --icon icon.ico `
+          pyinstaller --noconfirm --clean --windowed --onedir --name "MineralScale" --icon icon.ico `
             --add-data "icon.png;." `
             --add-data "preview_print_layout.html;." `
             --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
@@ -65,7 +65,7 @@ jobs:
       - name: Build diagnostic Windows application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --console --onedir --name "باسکول-زرین-عیب‌یابی" --icon icon.ico `
+          pyinstaller --noconfirm --clean --console --onedir --name "MineralScale-Diagnostic" --icon icon.ico `
             --distpath dist `
             --add-data "icon.png;." `
             --workpath build-debug `
@@ -81,14 +81,14 @@ jobs:
           @'
           @echo off
           cd /d "%~dp0"
-          start "" "باسکول-زرین.exe"
+          start "" "MineralScale.exe"
           '@ | Set-Content -Encoding ASCII "dist/باسکول-زرین/اجرای-برنامه.bat"
 
           @'
           @echo off
           cd /d "%~dp0"
           echo Starting diagnostic build. Keep this window open and send any error text.
-          "باسکول-زرین-عیب‌یابی.exe"
+          "MineralScale-Diagnostic.exe"
           echo.
           echo Application process ended. Press any key to close this window.
           pause
