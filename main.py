@@ -1472,7 +1472,8 @@ class MineralScaleWindow(QMainWindow):
             ).fetchall()
         finally:
             connection.close()
-        cases = []
+        # داده محلی اولویت دارد؛ نسخه تبدیل‌شده به ریال جای نسخه قدیمی سرور را می‌گیرد.
+        cases = [dict(row) for row in rows]
         if is_sync_enabled():
             try:
                 response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=1)
@@ -1482,8 +1483,6 @@ class MineralScaleWindow(QMainWindow):
             except Exception:
                 pass
         known = set()
-        for row in rows:
-            cases.append(dict(row))
         for row in cases:
             identity = row.get("case_uuid")
             if identity and identity in known:
@@ -2370,18 +2369,18 @@ class MineralScaleWindow(QMainWindow):
         document.print_(printer)
 
     def refresh_reports(self):
-        rows = []
+        remote_rows = []
         if is_sync_enabled():
             try:
                 response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=1)
                 response.raise_for_status()
                 result = response.json()
                 if result.get("success"):
-                    rows = result.get("cases", [])
+                    remote_rows = result.get("cases", [])
             except Exception:
-                rows = []
+                remote_rows = []
 
-        # پرونده‌های محلیِ هنوز همگام‌نشده نیز در گزارش‌ها باقی بمانند.
+        # پرونده محلی اولویت دارد تا نسخه تبدیل‌شده به ریال با نسخه قدیمی سرور جایگزین نشود.
         connection = get_connection()
         try:
             local_rows = [dict(row) for row in connection.execute(
@@ -2390,16 +2389,17 @@ class MineralScaleWindow(QMainWindow):
         finally:
             connection.close()
 
+        rows = list(local_rows)
         known = set()
         for item in rows:
-            payload = item.get("payload") or {}
-            known.add(item.get("case_uuid") or payload.get("case_uuid") or item.get("case_number"))
-        for item in local_rows:
             try:
                 payload = json.loads(item.get("payload_json") or "{}")
             except (TypeError, ValueError):
                 payload = {}
-            identity = payload.get("case_uuid") or item.get("case_number")
+            known.add(payload.get("case_uuid") or item.get("case_number"))
+        for item in remote_rows:
+            payload = item.get("payload") or {}
+            identity = item.get("case_uuid") or payload.get("case_uuid") or item.get("case_number")
             if identity not in known:
                 rows.append(item)
                 known.add(identity)
