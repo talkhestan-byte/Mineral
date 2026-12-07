@@ -36,9 +36,7 @@ jobs:
 
       - name: Validate application sources
         run: |
-          python -m py_compile main.py
-          python -m py_compile modules\*.py
-          python -m py_compile client\*.py
+          python -m compileall -q main.py modules client
 
       - name: Build the actual weighbridge application
         run: |
