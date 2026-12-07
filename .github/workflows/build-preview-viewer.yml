@@ -1,4 +1,4 @@
-name: Build MineralScale Windows App
+name: Build MineralScale Lightweight Print Preview
 
 on:
   workflow_dispatch:
@@ -10,6 +10,8 @@ on:
       - "modules/**"
       - "client/**"
       - "requirements-screen.txt"
+      - "preview_print_layout.html"
+      - "preview_viewer.py"
       - "نشان سیاه سازمان ملی استاندارد.png"
       - ".github/workflows/build-preview-viewer.yml"
 
@@ -17,53 +19,35 @@ permissions:
   contents: read
 
 jobs:
-  build-windows-app:
-    runs-on: windows-latest
+  build-preview-package:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install application dependencies
+      - name: Validate preview sources
+        run: python -m compileall -q main.py modules client preview_viewer.py
+      - name: Create lightweight source package
         run: |
-          python -m pip install --upgrade pip
+          mkdir -p dist/MineralScale-Print-Preview
+          cp main.py preview_viewer.py preview_print_layout.html "نشان سیاه سازمان ملی استاندارد.png" requirements-screen.txt dist/MineralScale-Print-Preview/
+          cp -r modules client dist/MineralScale-Print-Preview/
+          cat > dist/MineralScale-Print-Preview/راهنمای-اجرا.txt <<'EOF'
+          پیش‌نمایش سبک چاپ MineralScale
+          این پوشه را در مسیر اصلی پروژه، کنار پوشه data قرار دهید تا به دیتابیس همین رایانه دسترسی داشته باشد.
+          در همین پوشه CMD باز کنید و اجرا کنید:
           python -m pip install -r requirements-screen.txt
-          python -m pip install pyinstaller==6.11.1
-
-      - name: Validate application sources
-        run: |
-          python -m compileall -q main.py modules client
-
-      - name: Build the actual weighbridge application
-        run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name MineralScale --collect-all PyQt5 --hidden-import serial.tools.list_ports --add-data "modules;modules" --add-data "client;client" --add-data "نشان سیاه سازمان ملی استاندارد.png;." --add-data "preview_print_layout.html;." main.py
-
-      - name: Prepare run instructions
-        shell: pwsh
-        run: |
-          @'
-          MineralScale - Windows x64
-
-          Run MineralScale.exe to open the actual weighbridge application.
-          Select or register a freight ticket, then use "برگه چاپ" to open
-          the application's real Qt print preview. The preview and the
-          printer output use the same render_preview_layout function and
-          the same three-copy HTML layout, including the standard logo.
-          The local database is stored beside the executable in the data folder.
-          Keep the executable and its data folder together when moving the app.
-          '@ | Set-Content -Encoding UTF8 dist\README-Run.txt
-
-      - name: Upload Windows application
+          python preview_viewer.py
+          بارنامه را انتخاب کنید و «نمایش پیش‌نمایش واقعی» را بزنید.
+          ابزار فقط سوابق محلی را می‌خواند؛ بارنامه ثبت نمی‌کند و فرمان چاپ ارسال نمی‌کند.
+          تابع render_preview_layout و موتور چاپ Qt برنامه اصلی استفاده می‌شود.
+          EOF
+          cd dist
+          zip -qr -9 MineralScale-Print-Preview.zip MineralScale-Print-Preview
+      - name: Upload lightweight preview package
         uses: actions/upload-artifact@v4
         with:
-          name: MineralScale-Windows-x64
-          path: |
-            dist/MineralScale.exe
-            dist/README-Run.txt
+          name: MineralScale-Print-Preview
+          path: dist/MineralScale-Print-Preview.zip
           if-no-files-found: error
-          compression-level: 0
+          compression-level: 9
           retention-days: 7
