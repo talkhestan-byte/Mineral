@@ -1423,7 +1423,7 @@ class MineralScaleWindow(QMainWindow):
         printer.setPageSize(QPrinter.A4)
         printer.setOrientation(QPrinter.Portrait)
         printer.setFullPage(False)
-        printer.setPageMargins(0, 8, 6, 0, QPrinter.Millimeter)
+        printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
 
         page = QWebEnginePage(self)
         self._active_print_page = page
