@@ -1,6 +1,7 @@
 
 import sqlite3
 import sys
+import json
 from pathlib import Path
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -86,6 +87,56 @@ def init_settings():
             multiply_table_values("products", "default_price")
             multiply_table_values("customer_prices", "unit_price")
             multiply_table_values("customers", "credit_limit")
+
+            # تبدیل مبلغ بارنامه‌های محلی قدیمی نیز انجام می‌شود تا گزارش و سقف اعتبار
+            # پس از تغییر واحد پول، با ریال محاسبه شوند.
+            local_cases_exists = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_cases'"
+            ).fetchone()
+            if local_cases_exists:
+                for case_row in connection.execute(
+                    "SELECT id, payload_json FROM local_cases"
+                ).fetchall():
+                    try:
+                        payload = json.loads(case_row[1] or "{}")
+                        sale = payload.get("sale") or {}
+                        for field in (
+                            "unit_price", "amount_without_vat", "vat_amount",
+                            "total_amount", "freight_amount", "discount_amount",
+                            "weighing_fee", "goods_amount_with_vat"
+                        ):
+                            if sale.get(field) is not None:
+                                sale[field] = float(Decimal(str(sale[field])) * Decimal("10"))
+                        if sale:
+                            if sale.get("goods_amount_with_vat") is None:
+                                sale["goods_amount_with_vat"] = (
+                                    float(sale.get("amount_without_vat") or 0)
+                                    + float(sale.get("vat_amount") or 0)
+                                )
+                            sale["currency"] = "ریال"
+                            payload["sale"] = sale
+                        credit_override = payload.get("credit_override") or {}
+                        for field in ("limit_amount", "used_before", "projected_used"):
+                            if credit_override.get(field) is not None:
+                                credit_override[field] = float(
+                                    Decimal(str(credit_override[field])) * Decimal("10")
+                                )
+                        if credit_override:
+                            payload["credit_override"] = credit_override
+                        invoice_inputs = payload.get("invoice_inputs") or {}
+                        for field, value in list(invoice_inputs.items()):
+                            if field.endswith("_rial") or field.endswith("_rial_per_ton"):
+                                if value is not None:
+                                    invoice_inputs[field] = float(Decimal(str(value)) * Decimal("10"))
+                        if invoice_inputs:
+                            invoice_inputs["currency"] = "ریال"
+                            payload["invoice_inputs"] = invoice_inputs
+                        connection.execute(
+                            "UPDATE local_cases SET payload_json=? WHERE id=?",
+                            (json.dumps(payload, ensure_ascii=False), case_row[0])
+                        )
+                    except (TypeError, ValueError, InvalidOperation, json.JSONDecodeError):
+                        continue
         connection.execute(
             "UPDATE app_settings SET setting_value='ریال', updated_at=? WHERE setting_key='currency'",
             (datetime.now().isoformat(timespec="seconds"),)
