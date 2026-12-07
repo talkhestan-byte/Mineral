@@ -58,6 +58,8 @@ jobs:
             --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
             --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
             --hidden-import serial.tools.list_ports `
+            --hidden-import PyQt5.QtWebEngineWidgets `
+            --hidden-import PyQt5.QtWebEngineCore `
             main.py
 
       - name: Build diagnostic Windows application
