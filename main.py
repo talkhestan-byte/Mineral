@@ -520,7 +520,7 @@ class MineralScaleWindow(QMainWindow):
         self.unit_price.setReadOnly(True)
         self.unit_price.setButtonSymbols(QDoubleSpinBox.NoButtons)
 
-        # این فیلد مبلغ کالا با ارزش افزوده را نشان می‌دهد؛ درصد در ورودی جداگانه گرفته می‌شود.
+        # این فیلد فقط مبلغ مالیات بر ارزش افزوده را نشان می‌دهد.
         self.goods_amount_with_vat = configure_money_input(QDoubleSpinBox())
         self.goods_amount_with_vat.setMaximum(999999999999999)
         self.goods_amount_with_vat.setDecimals(0)
@@ -576,7 +576,7 @@ class MineralScaleWindow(QMainWindow):
 
         goods.addWidget(QLabel("🚚 نوع حمل:"), 1, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.freight_type, 1, 2)
-        goods.addWidget(QLabel("📈 مبلغ کالا با ارزش افزوده (ریال):"), 1, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        goods.addWidget(QLabel("📈 ارزش افزوده (ریال):"), 1, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
         goods.addWidget(self.goods_amount_with_vat, 1, 0)
 
         goods.addWidget(QLabel("💵 کرایه (ریال):"), 2, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
@@ -976,7 +976,7 @@ class MineralScaleWindow(QMainWindow):
         base = (net / 1000.0) * self.unit_price.value()
         vat = base * self.vat_rate.value() / 100.0
         goods_total = max(0, base + vat)
-        self.goods_amount_with_vat.setValue(goods_total)
+        self.goods_amount_with_vat.setValue(max(0, vat))
         total = goods_total + self.freight.value() - self.discount.value()
         self.total_value.setText("{:,.0f}".format(max(0, total)))
 
@@ -1183,7 +1183,8 @@ class MineralScaleWindow(QMainWindow):
             case_data["sale"]["vat_rate"] = self.vat_rate.value()
             case_data["sale"]["total_amount"] = max(
                 0,
-                case_data["sale"]["goods_amount_with_vat"] + self.freight.value() - self.discount.value()
+                case_data["sale"].get("amount_without_vat", 0)
+                + case_data["sale"].get("vat_amount", 0) + self.freight.value() - self.discount.value()
             )
             case_data["customer"]["destination"] = self.destination_label.text().strip()
             case_data["invoice_inputs"] = {
@@ -1203,7 +1204,7 @@ class MineralScaleWindow(QMainWindow):
                 "tare_weight_kg": tare,
                 "net_weight_kg": net,
                 "unit_price_rial_per_ton": selected_unit_price,
-                "goods_amount_with_vat_rial": case_data["sale"]["goods_amount_with_vat"],
+                "vat_amount_rial": case_data["sale"].get("vat_amount", 0),
                 "vat_rate_percent": self.vat_rate.value(),
                 "freight_type": self.freight_type.currentText(),
                 "freight_amount_rial": self.freight.value(),
@@ -2839,7 +2840,10 @@ class MineralScaleWindow(QMainWindow):
         self.gross_captured_from_scale = True
 
         self.unit_price.setValue(float(inputs.get("unit_price_rial_per_ton", product.get("default_price", 0)) or 0))
-        self.goods_amount_with_vat.setValue(float(inputs.get("goods_amount_with_vat_rial", sale.get("goods_amount_with_vat", 0)) or 0))
+        legacy_vat = float(sale.get("vat_amount") or 0)
+        if not legacy_vat:
+            legacy_vat = max(0, float(sale.get("goods_amount_with_vat") or 0) - float(sale.get("amount_without_vat") or 0))
+        self.goods_amount_with_vat.setValue(float(inputs.get("vat_amount_rial", legacy_vat) or 0))
         self.vat_rate.setValue(float(inputs.get("vat_rate_percent", sale.get("vat_rate", 0)) or 0))
         freight_type = inputs.get("freight_type") or sale.get("freight_type") or "بدون حمل"
         idx = self.freight_type.findText(str(freight_type))
