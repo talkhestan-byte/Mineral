@@ -315,7 +315,8 @@ class MineralScaleWindow(QMainWindow):
         top_widget = QWidget()
         top_widget.setLayoutDirection(Qt.RightToLeft)
         top = QGridLayout(top_widget)
-        top.setOriginCorner(Qt.TopRightCorner)
+        # با جهت RTL خود ویجت، ترتیب ستون‌ها خودکار راست‌به‌چپ می‌شود؛
+        # تنظیم دوباره مبدأ گوشه باعث جابه‌جایی لیبل و ورودی‌ها می‌شد.
         top.setContentsMargins(0, 4, 0, 4)
         top.setHorizontalSpacing(4)
         top.setVerticalSpacing(3)
