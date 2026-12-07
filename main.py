@@ -819,7 +819,7 @@ class MineralScaleWindow(QMainWindow):
         self.report_table = QTableWidget()
         self.report_table.setColumnCount(6)
         self.report_table.setHorizontalHeaderLabels(
-            ["شماره حواله", "تاریخ ثبت", "مشتری", "خودرو", "وزن خالص (kg)", "مبلغ نهایی"]
+            ["شماره حواله", "تاریخ ثبت", "مشتری", "خودرو", "وزن خالص (kg)", "مبلغ نهایی (ریال)"]
         )
         self.report_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.report_table.setEditTriggers(QTableWidget.NoEditTriggers)
