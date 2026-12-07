@@ -1,4 +1,4 @@
-name: Build باسکول زرین Windows Executable
+name: Build BaskolZarin Windows Executable
 
 on:
   workflow_dispatch:
@@ -11,8 +11,6 @@ on:
       - "modules/**"
       - "client/**"
       - "preview_print_layout.html"
-      - "نشان سیاه سازمان ملی استاندارد.png"
-      - "نشان-استاندارد-بدون-زمینه.svg"
       - "requirements-screen.txt"
       - ".github/workflows/build-windows-exe.yml"
 
@@ -52,11 +50,9 @@ jobs:
       - name: Build Windows application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --windowed --onedir --name "MineralScale" --icon icon.ico `
+          pyinstaller --noconfirm --clean --windowed --onedir --name "BaskolZarin" --icon icon.ico `
             --add-data "icon.png;." `
             --add-data "preview_print_layout.html;." `
-            --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
-            --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
             --hidden-import serial.tools.list_ports `
             --hidden-import PyQt5.QtWebEngineWidgets `
             --hidden-import PyQt5.QtWebEngineCore `
@@ -65,13 +61,11 @@ jobs:
       - name: Build diagnostic Windows application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --console --onedir --name "MineralScale-Diagnostic" --icon icon.ico `
+          pyinstaller --noconfirm --clean --console --onedir --name "BaskolZarin-Diagnostic" --icon icon.ico `
             --distpath dist `
             --add-data "icon.png;." `
             --workpath build-debug `
             --add-data "preview_print_layout.html;." `
-            --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
-            --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
             --hidden-import serial.tools.list_ports `
             main.py
 
@@ -81,33 +75,33 @@ jobs:
           @'
           @echo off
           cd /d "%~dp0"
-          start "" "MineralScale.exe"
-          '@ | Set-Content -Encoding ASCII "dist/باسکول-زرین/اجرای-برنامه.bat"
+          start "" "BaskolZarin.exe"
+          '@ | Set-Content -Encoding ASCII "dist/BaskolZarin/run.bat"
 
           @'
           @echo off
           cd /d "%~dp0"
           echo Starting diagnostic build. Keep this window open and send any error text.
-          "MineralScale-Diagnostic.exe"
+          "BaskolZarin-Diagnostic.exe"
           echo.
           echo Application process ended. Press any key to close this window.
           pause
-          '@ | Set-Content -Encoding ASCII "dist/باسکول-زرین-عیب‌یابی/اجرای-عیب‌یابی.bat"
+          '@ | Set-Content -Encoding ASCII "dist/BaskolZarin-Diagnostic/diagnose.bat"
 
           @'
-          باسکول زرین - نسخه ویندوز
-          برای اجرای برنامه باسکول روی «اجرای-برنامه.bat» دوبار کلیک کنید.
-          پوشه «باسکول-زرین» را کامل نگه دارید؛ فایل exe به پوشه _internal و فایل‌های همراه وابسته است.
-          پایگاه داده در پوشه data کنار فایل اجرایی ساخته می‌شود.
-          برای دریافت وزن، نمایشگر باسکول و پورت COM باید روی همین رایانه قابل دسترس باشند.
-          '@ | Set-Content -Encoding UTF8 "dist/باسکول-زرین/راهنمای-اجرا.txt"
+          BaskolZarin Windows application
+          Run run.bat to start the application.
+          Keep the complete BaskolZarin folder. The executable requires the _internal folder and bundled files.
+          The local database is stored in the data folder beside the executable.
+          The scale indicator and its COM port must be available on this computer.
+          '@ | Set-Content -Encoding UTF8 "dist/BaskolZarin/README-RUN.txt"
 
 
       - name: Upload Windows executable package
         uses: actions/upload-artifact@v4
         with:
-          name: باسکول-زرین-Windows
-          path: dist/باسکول-زرین/**
+          name: BaskolZarin-Windows
+          path: dist/BaskolZarin/**
           if-no-files-found: error
           compression-level: 9
           retention-days: 14
@@ -115,8 +109,8 @@ jobs:
       - name: Upload separate diagnostic package
         uses: actions/upload-artifact@v4
         with:
-          name: باسکول-زرین-Diagnostic
-          path: dist/باسکول-زرین-عیب‌یابی/**
+          name: BaskolZarin-Diagnostic
+          path: dist/BaskolZarin-Diagnostic/**
           if-no-files-found: error
           compression-level: 9
           retention-days: 7
