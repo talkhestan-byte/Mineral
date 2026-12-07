@@ -504,6 +504,10 @@ class MineralScaleWindow(QMainWindow):
         self.vat_rate.setSuffix(" %")
         self.vat_rate.setButtonSymbols(QDoubleSpinBox.NoButtons)
         self.vat_rate.valueChanged.connect(self.update_totals)
+        # درصد واردشده فوراً به‌عنوان پیش‌فرض سراسری بارنامه‌های بعدی ذخیره می‌شود.
+        self.vat_rate.valueChanged.connect(
+            lambda value: set_setting("vat_percent", "{:.2f}".format(value))
+        )
         
         self.discount = configure_money_input(QDoubleSpinBox())
         self.discount.setMaximum(999999999999999)
