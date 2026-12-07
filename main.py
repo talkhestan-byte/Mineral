@@ -916,6 +916,7 @@ class MineralScaleWindow(QMainWindow):
 
     def reset_weighing(self):
         """پاک‌کردن اطلاعات فرم برای شروع بارنامه جدید، بدون قطع خواندن زنده باسکول."""
+        self._set_history_mode(False)
         self.first_weight = None
         self.second_weight = None
         self.first_time = None
@@ -2634,6 +2635,22 @@ class MineralScaleWindow(QMainWindow):
         self.previous_invoice_button.setEnabled(bool(self.report_rows) and self.report_index < len(self.report_rows) - 1)
         self.next_invoice_button.setEnabled(bool(self.report_rows) and self.report_index > 0)
 
+    def _set_history_mode(self, enabled):
+        """بارنامه‌های قبلی فقط برای مشاهده هستند و هیچ فیلدی قابل تغییر نیست."""
+        self._history_mode = bool(enabled)
+        for widget in (
+            self.customer_code_input, self.vehicle_combo, self.driver_name_input,
+            self.driver_phone_input, self.sale_type, self.invoice_type,
+            self.manual_tare, self.gross_weight_input, self.product_combo,
+            self.vat_rate, self.freight_type, self.freight, self.discount,
+            self.reset_button
+        ):
+            widget.setEnabled(not enabled)
+        self.save_button.setEnabled(not enabled)
+        self.refresh_button.setEnabled(not enabled)
+        self.print_template_button.setEnabled(True)
+        self.print_button.setEnabled(bool(enabled and self.last_case_data))
+
     def navigate_invoice(self, direction):
         if not self.report_rows:
             self.refresh_reports()
@@ -2642,7 +2659,10 @@ class MineralScaleWindow(QMainWindow):
             return
         if self.report_index < 0:
             self.report_index = 0
-        self.report_index = max(0, min(len(self.report_rows) - 1, self.report_index + direction))
+        target_index = self.report_index + direction
+        if target_index < 0 or target_index >= len(self.report_rows):
+            return
+        self.report_index = target_index
         row = self.report_rows[self.report_index]
         try:
             payload = row.get("payload") or json.loads(row.get("payload_json") or "{}")
@@ -2658,18 +2678,67 @@ class MineralScaleWindow(QMainWindow):
                         break
             except Exception:
                 pass
-        self.last_case_data = payload or None
-        self.print_button.setEnabled(bool(self.last_case_data))
-        self.master_selection_label.setText("بارنامه انتخاب‌شده: {}".format(row.get("case_number", "")))
+        if not payload:
+            QMessageBox.warning(self, "بارنامه", "اطلاعات کامل این بارنامه در دسترس نیست.")
+            return
+
+        self.last_case_data = payload
+        self._set_history_mode(True)
+        inputs = payload.get("invoice_inputs") or {}
+        customer = payload.get("customer") or {}
+        vehicle = payload.get("vehicle") or {}
+        driver = payload.get("driver") or {}
+        product = payload.get("product") or {}
+        sale = payload.get("sale") or {}
         weighing = payload.get("weighing") or {}
-        self.manual_tare.setValue(int(float(weighing.get("tare_weight_kg", 0))))
-        self.destination_label.setText(str((payload.get("customer") or {}).get("destination") or (payload.get("vehicle") or {}).get("destination") or "—"))
-        self.customer_name_label.setText(str((payload.get("customer") or {}).get("name") or "—"))
-        self.gross_weight_input.setValue(int(float(weighing.get("gross_weight_kg", 0))))
-        self.gross_weight_input.setReadOnly(True)
+
+        def select_by_data(combo, value):
+            index = combo.findData(value)
+            if index >= 0:
+                combo.setCurrentIndex(index)
+
+        customer_id = inputs.get("customer_id", customer.get("id"))
+        vehicle_id = inputs.get("vehicle_id", vehicle.get("id"))
+        product_id = inputs.get("product_id", product.get("id"))
+        select_by_data(self.customer_combo, customer_id)
+        select_by_data(self.vehicle_combo, vehicle_id)
+        select_by_data(self.product_combo, product_id)
+
+        self.customer_code_input.setText(str(inputs.get("customer_code") or customer.get("code") or ""))
+        self.customer_name_label.setText(str(inputs.get("customer_name") or customer.get("name") or "—"))
+        self.driver_name_input.setText(str(inputs.get("driver_name") or driver.get("name") or ""))
+        self.driver_phone_input.setText(str(inputs.get("driver_phone") or driver.get("phone") or ""))
+        self.destination_label.setText(str(inputs.get("destination") or customer.get("destination") or vehicle.get("destination") or "—"))
+
+        invoice_type = inputs.get("invoice_type") or sale.get("invoice_type") or "عادی"
+        idx = self.invoice_type.findText(str(invoice_type))
+        self.invoice_type.setCurrentIndex(idx if idx >= 0 else 0)
+        sale_type = inputs.get("sale_type") or sale.get("sale_type")
+        idx = self.sale_type.findData(sale_type)
+        if idx >= 0:
+            self.sale_type.setCurrentIndex(idx)
+
+        tare = int(float(inputs.get("tare_weight_kg", weighing.get("tare_weight_kg", 0)) or 0))
+        gross = int(float(inputs.get("gross_weight_kg", weighing.get("gross_weight_kg", 0)) or 0))
+        net = int(float(inputs.get("net_weight_kg", weighing.get("net_weight_kg", max(0, gross - tare))) or 0))
+        self.manual_tare.setValue(tare)
+        self.gross_weight_input.setValue(gross)
+        self.net_value.setText("{:,} kg".format(net))
         self.tare_captured_from_scale = True
         self.gross_captured_from_scale = True
-        self.net_value.setText("{:,} kg".format(int(float(weighing.get("net_weight_kg", 0)))))
+
+        self.unit_price.setValue(float(inputs.get("unit_price_rial_per_ton", product.get("default_price", 0)) or 0))
+        self.goods_amount_with_vat.setValue(float(inputs.get("goods_amount_with_vat_rial", sale.get("goods_amount_with_vat", 0)) or 0))
+        self.vat_rate.setValue(float(inputs.get("vat_rate_percent", sale.get("vat_rate", 0)) or 0))
+        freight_type = inputs.get("freight_type") or sale.get("freight_type") or "بدون حمل"
+        idx = self.freight_type.findText(str(freight_type))
+        self.freight_type.setCurrentIndex(idx if idx >= 0 else 0)
+        self.freight.setValue(float(inputs.get("freight_amount_rial", sale.get("freight_amount", 0)) or 0))
+        self.discount.setValue(float(inputs.get("discount_amount_rial", sale.get("discount_amount", 0)) or 0))
+        total = float(inputs.get("total_amount_rial", sale.get("total_amount", 0)) or 0)
+        self.total_value.setText("{:,.0f}".format(total))
+        self.master_selection_label.setText("بارنامه انتخاب‌شده (فقط مشاهده): {}".format(row.get("case_number", payload.get("case_number", ""))))
+        self.print_button.setEnabled(True)
         self.previous_invoice_button.setEnabled(self.report_index < len(self.report_rows) - 1)
         self.next_invoice_button.setEnabled(self.report_index > 0)
 
