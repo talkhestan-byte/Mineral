@@ -1554,10 +1554,6 @@ class MineralScaleWindow(QMainWindow):
         }
         for old, new in replacements.items():
             template = template.replace(old, html_lib.escape(str(new)))
-        template = template.replace(
-            "ارزش افزوده:",
-            "ارزش افزوده ({}%):".format(values["vat_rate"])
-        )
 
         template = template.replace("<!--TECHNICAL_DETAILS-->", technical_html)
 
