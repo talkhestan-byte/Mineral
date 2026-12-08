@@ -2893,9 +2893,12 @@ class MineralScaleWindow(QMainWindow):
             self.driver_phone_input, self.sale_type, self.invoice_type,
             self.manual_tare, self.gross_weight_input, self.product_combo,
             self.unit_price, self.goods_amount_with_vat, self.vat_rate,
-            self.freight_type, self.freight, self.discount, self.reset_button
+            self.freight_type, self.freight, self.discount
         ):
             widget.setEnabled(not enabled)
+        # دکمه توزین جدید باید در حالت مشاهده سوابق هم فعال بماند تا کاربر بتواند
+        # از حالت فقط‌خواندنی خارج شود و بارنامه تازه‌ای ثبت کند.
+        self.reset_button.setEnabled(True)
         self.save_button.setEnabled(not enabled)
         # آمار روز حتی هنگام مشاهده بارنامه‌های قبلی نیز باید در دسترس باشد.
         self.refresh_button.setEnabled(True)
