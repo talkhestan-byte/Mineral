@@ -8,7 +8,7 @@
 @page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#111}
-body{font-size:7.46pt;background:#eee}
+body{font-size:9.46pt;background:#eee}
 .sheet{width:204mm;margin:10px auto;background:#fff;padding:0;box-shadow:0 1px 8px #999;zoom:90%}
 .ticket{direction:rtl;unicode-bidi:normal;width:100%;height:94mm;padding:.5mm .8mm;margin:0 0 1mm;border:1px solid #222;overflow:hidden;page-break-inside:avoid;break-inside:avoid;background:#fff}
 .ticket:last-child{margin-bottom:0}
@@ -20,29 +20,31 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 .header{position:relative}
 .header-title{width:48%;text-align:center;direction:rtl;unicode-bidi:plaintext}
 .header-title-inner{position:absolute;left:18%;right:18%;top:0;bottom:0;display:block;text-align:center;direction:rtl;unicode-bidi:plaintext;z-index:2;pointer-events:none}
-.company-name{position:absolute;top:2mm;left:0;right:0;font-size:12.6pt;font-weight:bold;line-height:1.55;text-align:center}
-.standard-inquiry{position:absolute;top:13mm;left:0;right:0;margin:0!important;font-size:6.3pt;font-weight:400;line-height:1.5;text-align:center;white-space:nowrap}
-.header-meta{width:34%;text-align:right;direction:rtl;unicode-bidi:plaintext;font-size:7.46pt;line-height:1.8;padding-right:1mm}
+.company-name{position:absolute;top:2mm;left:0;right:0;font-size:14.6pt;font-weight:bold;line-height:1.55;text-align:center}
+.standard-inquiry{position:absolute;top:13mm;left:0;right:0;margin:0!important;font-size:8.3pt;font-weight:400;line-height:1.5;text-align:center;white-space:nowrap}
+.header-meta{width:34%;text-align:right;direction:rtl;unicode-bidi:plaintext;font-size:9.46pt;line-height:1.8;padding-right:1mm}
 .info{width:100%;height:12mm;direction:rtl}
-.info td{width:33.3333%;border-bottom:1px solid #222;padding:.45mm .8mm;font-size:7.35pt;line-height:1.6;vertical-align:middle;text-align:right;direction:rtl;unicode-bidi:plaintext}
+.info td{width:33.3333%;border-bottom:1px solid #222;padding:.45mm .8mm;font-size:9.35pt;line-height:1.6;vertical-align:middle;text-align:right;direction:rtl;unicode-bidi:plaintext}
 .info td+td{border-right:1px solid #222}
 .goods{width:100%;direction:rtl;table-layout:fixed}
 .goods th,.goods td{border:1px solid #222;text-align:center;direction:rtl;unicode-bidi:isolate;padding:.5mm .25mm}
-.goods th{height:8mm;font-size:7.56pt;font-weight:bold}
-.goods td{height:9mm;font-size:7.56pt}
+.goods th{height:8mm;font-size:9.56pt;font-weight:bold}
+.goods td{height:9mm;font-size:9.56pt}
 .goods .item{width:32%}.goods .gross,.goods .tare,.goods .net{width:14%}.goods .unit{width:13%}.goods .amount{width:13%}
-.spec-line{display:block;width:100%;margin:0 0 .45mm;padding:0;direction:rtl;text-align:right;font-family:Tahoma,Arial,sans-serif;font-size:7.46pt;font-weight:400;line-height:1.55;white-space:normal;unicode-bidi:plaintext}
+.spec-line{display:block;width:100%;margin:0 0 .45mm;padding:0;direction:rtl;text-align:right;font-family:Tahoma,Arial,sans-serif;font-size:9.46pt;font-weight:400;line-height:1.55;white-space:normal;unicode-bidi:plaintext}
 .under-table{width:100%;height:28mm;direction:ltr;table-layout:fixed}
 .under-table>tbody>tr>td{vertical-align:top}
 .financial-area{width:26%;direction:rtl}
 .financial{width:100%;direction:rtl;table-layout:fixed}
-.financial td{border:1px solid #222;height:7mm;padding:.35mm .55mm;font-size:7.46pt;vertical-align:middle;direction:rtl;unicode-bidi:plaintext}
+.financial td{border:1px solid #222;height:7mm;padding:.35mm .55mm;font-size:9.46pt;vertical-align:middle;direction:rtl;unicode-bidi:plaintext}
 .financial .label{width:50%;text-align:right}.financial .value{width:50%;text-align:center}
-.notes-area{width:74%;direction:rtl;text-align:right;padding:.4mm 1.2mm 0 .8mm;font-size:7.46pt;line-height:1.9;unicode-bidi:plaintext}
-.notes-area div{white-space:nowrap}.notes-area .address-line{margin-top:4.5mm}
+.notes-area{width:74%;direction:rtl;text-align:right;padding:.4mm 1.2mm 0 .8mm;font-size:9.46pt;line-height:1.9;unicode-bidi:plaintext}
+.notes-area div{white-space:nowrap}
+.notes-area{position:relative}
+.notes-area .address-line{position:absolute;right:1.2mm;bottom:0;margin:0;text-align:right;font-size:9.46pt;font-weight:600}
 .signature{width:100%;height:6mm;direction:rtl}
-.signature td{border-top:1px solid #222;text-align:center;vertical-align:middle;font-size:7.35pt;direction:rtl;unicode-bidi:plaintext}
-.copy-label{float:left;font-size:6.3pt;color:#555}
+.signature td{border-top:1px solid #222;text-align:center;vertical-align:middle;font-size:9.35pt;direction:rtl;unicode-bidi:plaintext}
+.copy-label{float:left;font-size:8.3pt;color:#555}
 @media screen{.sheet{min-height:297mm}.ticket{position:relative}}
 @media print{
   html,body{width:204mm;margin:0;padding:0;background:#fff}
@@ -63,7 +65,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </tr></table>
 <table class="info"><tr>
 <td>تحویل‌گیرنده: <b>نام مشتری</b><br>شماره خودرو: <b>۱۸ ۳۴ پ ۵۴۳</b></td>
-<td>نام راننده: <b>نام راننده</b><br>تلفن راننده: <b>۰۹۱۲۱۲۳۴۵۶۷</b></td>
+<td>نام راننده: <b>{{DRIVER_NAME}}</b><br>تلفن راننده: <b>۰۹۱۲۱۲۳۴۵۶۷</b></td>
 <td>ساعت صدور: <b>۰۸:۳۵:۲۰</b><br>مقصد: <b>محل تخلیه بار</b></td>
 </tr></table>
 <table class="goods"><tr>
@@ -86,7 +88,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </tr></table>
 <table class="info"><tr>
 <td>تحویل‌گیرنده: <b>نام مشتری</b><br>شماره خودرو: <b>۱۸ ۳۴ پ ۵۴۳</b></td>
-<td>نام راننده: <b>نام راننده</b><br>تلفن راننده: <b>۰۹۱۲۱۲۳۴۵۶۷</b></td>
+<td>نام راننده: <b>{{DRIVER_NAME}}</b><br>تلفن راننده: <b>۰۹۱۲۱۲۳۴۵۶۷</b></td>
 <td>ساعت صدور: <b>۰۸:۳۵:۲۰</b><br>مقصد: <b>محل تخلیه بار</b></td>
 </tr></table>
 <table class="goods"><tr>
@@ -109,7 +111,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </tr></table>
 <table class="info"><tr>
 <td>تحویل‌گیرنده: <b>نام مشتری</b><br>شماره خودرو: <b>۱۸ ۳۴ پ ۵۴۳</b></td>
-<td>نام راننده: <b>نام راننده</b><br>تلفن راننده: <b>۰۹۱۲۱۲۳۴۵۶۷</b></td>
+<td>نام راننده: <b>{{DRIVER_NAME}}</b><br>تلفن راننده: <b>۰۹۱۲۱۲۳۴۵۶۷</b></td>
 <td>ساعت صدور: <b>۰۸:۳۵:۲۰</b><br>مقصد: <b>محل تخلیه بار</b></td>
 </tr></table>
 <table class="goods"><tr>
