@@ -1090,6 +1090,9 @@ class MineralScaleWindow(QMainWindow):
         return gross, tare, gross - tare
 
     def update_totals(self):
+        # در حالت مشاهده بارنامه‌های قبلی، محاسبات فرم نباید مبلغ ذخیره‌شده را بازنویسی کند.
+        if getattr(self, "_history_mode", False):
+            return
         values = self.weighing_values()
         net = values[2] if values else 0
         if values:
@@ -1653,6 +1656,9 @@ class MineralScaleWindow(QMainWindow):
 
     def refresh_master_views(self):
         """به‌روزرسانی نمای اطلاعات پایه پس از همگام‌سازی پس‌زمینه."""
+        # بازخوانی دوره‌ای اطلاعات پایه نباید مقادیر بارنامه در حال مشاهده را تغییر دهد.
+        if getattr(self, "_history_mode", False):
+            return
         self.load_combos()
         for kind in ("customers", "vehicles", "products"):
             self.refresh_master_table(kind)
@@ -2891,7 +2897,8 @@ class MineralScaleWindow(QMainWindow):
         ):
             widget.setEnabled(not enabled)
         self.save_button.setEnabled(not enabled)
-        self.refresh_button.setEnabled(not enabled)
+        # آمار روز حتی هنگام مشاهده بارنامه‌های قبلی نیز باید در دسترس باشد.
+        self.refresh_button.setEnabled(True)
         self.print_template_button.setEnabled(True)
         self.print_button.setEnabled(bool(enabled and self.last_case_data))
 
