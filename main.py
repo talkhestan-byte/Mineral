@@ -11,6 +11,7 @@ import json
 import re
 import html as html_lib
 import tempfile
+import time
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
@@ -100,29 +101,52 @@ class ScaleWorker(QThread):
     weight_changed = pyqtSignal(int)
     status_changed = pyqtSignal(str)
 
-    def __init__(self, port="COM1", parent=None):
+    def __init__(self, ports=None, parent=None):
         super().__init__(parent)
-        self.port = port
+        self.ports = list(ports or [])
         self.reader = None
         self.running = True
 
     def run(self):
-        try:
-            self.reader = ScaleReader(port=self.port, baudrate=9600, timeout=0.05)
-            self.reader.open()
-            self.status_changed.emit("اتصال برقرار است؛ در انتظار دریافت وزن از باسکول...")
-            while self.running:
-                value = self.reader.read_weight()
-                if value is not None:
-                    self.weight_changed.emit(int(value))
-        except Exception as exc:
-            self.status_changed.emit("عدم اتصال باسکول: {}".format(exc))
-        finally:
-            if self.reader:
-                self.reader.close()
+        # هر پورت را از نظر دریافت واقعی داده بررسی می‌کند؛ بازشدن پورت به‌تنهایی کافی نیست.
+        while self.running:
+            available = self.ports or [item["device"] for item in ScaleReader().list_ports()] or ["COM1"]
+            got_data = False
+            for port in available:
+                if not self.running:
+                    break
+                reader = ScaleReader(port=port, baudrate=9600, timeout=0.10)
+                self.reader = reader
+                try:
+                    self.status_changed.emit("در حال بررسی پورت {} برای دریافت وزن...".format(port))
+                    reader.open()
+                    started = time.monotonic()
+                    while self.running and time.monotonic() - started < 3.0:
+                        value = reader.read_weight()
+                        if value is not None:
+                            got_data = True
+                            self.status_changed.emit("دریافت وزن از پورت {}".format(port))
+                            self.weight_changed.emit(int(value))
+                            while self.running:
+                                value = reader.read_weight()
+                                if value is not None:
+                                    self.weight_changed.emit(int(value))
+                            break
+                except Exception as exc:
+                    self.status_changed.emit("خطا در پورت {}: {}".format(port, exc))
+                finally:
+                    reader.close()
+                    self.reader = None
+                if got_data or not self.running:
+                    break
+            if self.running and not got_data:
+                self.status_changed.emit("از پورت‌های موجود وزن دریافت نشد؛ تلاش مجدد...")
+                time.sleep(1.0)
 
     def stop(self):
         self.running = False
+        if self.reader:
+            self.reader.close()
         self.wait(1500)
 
 
@@ -358,6 +382,10 @@ class MineralScaleWindow(QMainWindow):
         self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_name_label = QLabel("—")
+        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[0-9۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
+        self.vehicle_plate_input.setPlaceholderText("شماره پلاک؛ برای انتخاب Space بزنید")
+        self.vehicle_plate_input.editingFinished.connect(self.lookup_vehicle_by_plate)
+        self.vehicle_plate_input.installEventFilter(self)
         self.customer_name_label.setObjectName("customerNameValue")
         self.customer_name_label.setMinimumWidth(0)
         self.customer_name_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
@@ -381,7 +409,8 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(self.customer_code_input, 0, 2)
         top.addWidget(QLabel("🚛 خودرو:"), 0, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
         self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
-        top.addWidget(self.vehicle_combo, 0, 0)
+        self.vehicle_combo.hide()
+        top.addWidget(self.vehicle_plate_input, 0, 0)
 
 
         # ردیف دوم
@@ -643,6 +672,9 @@ class MineralScaleWindow(QMainWindow):
             if watched is getattr(self, "customer_code_input", None) and event.key() == Qt.Key_Space:
                 self.open_customer_picker()
                 return True
+            if watched is getattr(self, "vehicle_plate_input", None) and event.key() == Qt.Key_Space:
+                self.open_vehicle_picker()
+                return True
             input_types = (QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit)
             if event.key() in (Qt.Key_Return, Qt.Key_Enter) and isinstance(watched, input_types):
                 if isinstance(watched, QComboBox) and watched.view().isVisible():
@@ -737,6 +769,88 @@ class MineralScaleWindow(QMainWindow):
         layout.addLayout(buttons)
         fill_customer_rows()
         dialog.exec_()
+
+    def open_vehicle_picker(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("انتخاب خودرو")
+        dialog.setMinimumSize(620, 430)
+        layout = QVBoxLayout(dialog)
+        search = configure_line_input(QLineEdit(), r"[^\x00-\x1F<>]{0,100}", 100)
+        search.setPlaceholderText("جستجو بر اساس شماره پلاک، نام راننده یا تلفن")
+        layout.addWidget(search)
+        table = QTableWidget()
+        table.setColumnCount(4)
+        table.setHorizontalHeaderLabels(["شناسه", "شماره پلاک", "نام راننده", "تلفن راننده"])
+        table.setColumnHidden(0, True)
+        table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SingleSelection)
+        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        layout.addWidget(table)
+        vehicles = list_vehicles()
+
+        def fill_vehicle_rows(query=""):
+            query = query.strip().casefold()
+            table.setRowCount(0)
+            for vehicle in vehicles:
+                values = [str(vehicle.get("id", "")), str(vehicle.get("plate") or ""),
+                          str(vehicle.get("driver_name") or ""), str(vehicle.get("driver_phone") or "")]
+                if query and not any(query in value.casefold() for value in values):
+                    continue
+                row = table.rowCount()
+                table.insertRow(row)
+                for col, value in enumerate(values):
+                    table.setItem(row, col, QTableWidgetItem(value))
+                table.item(row, 0).setData(Qt.UserRole, vehicle)
+
+        def choose_vehicle():
+            row = table.currentRow()
+            if row < 0:
+                return
+            vehicle = table.item(row, 0).data(Qt.UserRole)
+            if not vehicle:
+                return
+            index = next((i for i in range(self.vehicle_combo.count())
+                          if (self.vehicle_combo.itemData(i) or {}).get("id") == vehicle.get("id")), -1)
+            if index >= 0:
+                self.vehicle_combo.setCurrentIndex(index)
+            self.vehicle_plate_input.setText(str(vehicle.get("plate") or ""))
+            self.vehicle_changed()
+            self.update_master_selection_label()
+            dialog.accept()
+
+        search.textChanged.connect(fill_vehicle_rows)
+        table.cellDoubleClicked.connect(lambda row, col: choose_vehicle())
+        buttons = QHBoxLayout()
+        select_button = QPushButton("انتخاب خودرو")
+        select_button.setObjectName("primaryButton")
+        select_button.clicked.connect(choose_vehicle)
+        close_button = QPushButton("بازگشت")
+        close_button.clicked.connect(dialog.reject)
+        buttons.addWidget(select_button)
+        buttons.addWidget(close_button)
+        layout.addLayout(buttons)
+        fill_vehicle_rows()
+        dialog.exec_()
+
+    def lookup_vehicle_by_plate(self):
+        plate = self.vehicle_plate_input.text().strip()
+        if not plate:
+            return
+        vehicle = next((item for item in list_vehicles()
+                        if str(item.get("plate") or "").strip().casefold() == plate.casefold()), None)
+        if not vehicle:
+            QMessageBox.warning(self, "شماره پلاک", "خودرویی با این شماره پلاک پیدا نشد.")
+            self.vehicle_combo.setCurrentIndex(-1)
+            self.vehicle_changed()
+            return
+        index = next((i for i in range(self.vehicle_combo.count())
+                      if (self.vehicle_combo.itemData(i) or {}).get("id") == vehicle.get("id")), -1)
+        if index >= 0:
+            self.vehicle_combo.setCurrentIndex(index)
+        self.vehicle_plate_input.setText(str(vehicle.get("plate") or ""))
+        self.vehicle_changed()
+        self.update_master_selection_label()
 
     def lookup_customer_by_code(self):
         code = self.customer_code_input.text().strip()
@@ -863,14 +977,14 @@ class MineralScaleWindow(QMainWindow):
     def start_scale_connection(self):
         if not self.is_scale_station:
             return
-        ports = ScaleReader().list_ports()
-        self.scale_port = ports[0]["device"] if ports else "COM1"
+        ports = [item["device"] for item in ScaleReader().list_ports()]
+        self.scale_ports = ports or ["COM1"]
         self.toggle_scale()
 
     def toggle_scale(self):
         if not self.is_scale_station or (hasattr(self, "scale_worker") and self.scale_worker.isRunning()):
             return
-        self.scale_worker = ScaleWorker(port=getattr(self, "scale_port", "COM1"))
+        self.scale_worker = ScaleWorker(ports=getattr(self, "scale_ports", ["COM1"]))
         self.scale_worker.weight_changed.connect(self.set_live_weight)
         self.scale_worker.status_changed.connect(self.set_scale_status)
         self.scale_worker.start()
@@ -928,6 +1042,7 @@ class MineralScaleWindow(QMainWindow):
         for combo in (self.customer_combo, self.vehicle_combo, self.product_combo):
             combo.setCurrentIndex(-1)
         self.customer_code_input.clear()
+        self.vehicle_plate_input.clear()
         self.driver_name_input.clear()
         self.driver_phone_input.clear()
         self.destination_label.setText("—")
@@ -1077,6 +1192,7 @@ class MineralScaleWindow(QMainWindow):
                 self.manual_tare.setValue(refreshed_tare)
         elif not vehicle:
             self._last_vehicle_id = None
+            self.vehicle_plate_input.clear()
             self.manual_tare.setValue(0)
             self.gross_weight_input.setValue(0)
             self.gross_captured_from_scale = False
@@ -1593,6 +1709,8 @@ class MineralScaleWindow(QMainWindow):
         self.master_selection_label.setText("مشتری: {}".format(customer_name))
         self.customer_name_label.setText(customer_name)
         self.customer_code_input.setText(str((customer or {}).get("code") or ""))
+        vehicle = self.selected_record(self.vehicle_combo) or {}
+        self.vehicle_plate_input.setText(str(vehicle.get("plate") or ""))
 
 
     def customer_credit_status(self, customer):
@@ -2751,7 +2869,7 @@ class MineralScaleWindow(QMainWindow):
         """بارنامه‌های قبلی فقط برای مشاهده هستند و هیچ فیلدی قابل تغییر نیست."""
         self._history_mode = bool(enabled)
         for widget in (
-            self.customer_code_input, self.vehicle_combo, self.driver_name_input,
+            self.customer_code_input, self.vehicle_combo, self.vehicle_plate_input, self.driver_name_input,
             self.driver_phone_input, self.sale_type, self.invoice_type,
             self.manual_tare, self.gross_weight_input, self.product_combo,
             self.unit_price, self.goods_amount_with_vat, self.vat_rate,
@@ -2817,6 +2935,7 @@ class MineralScaleWindow(QMainWindow):
         select_by_data(self.product_combo, product_id)
 
         self.customer_code_input.setText(str(inputs.get("customer_code") or customer.get("code") or ""))
+        self.vehicle_plate_input.setText(str(inputs.get("vehicle_plate") or vehicle.get("plate") or ""))
         self.customer_name_label.setText(str(inputs.get("customer_name") or customer.get("name") or "—"))
         self.driver_name_input.setText(str(inputs.get("driver_name") or driver.get("name") or ""))
         self.driver_phone_input.setText(str(inputs.get("driver_phone") or driver.get("phone") or ""))
