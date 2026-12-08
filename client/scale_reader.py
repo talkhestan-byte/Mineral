@@ -35,6 +35,7 @@ class ScaleReader:
         self.timeout = timeout
         self.connection = None
         self._text_buffer = ""
+        self._binary_buffer = bytearray()
 
     def list_ports(self):
         """
@@ -154,58 +155,61 @@ class ScaleReader:
         return weight
 
     def read_weight(self):
-        """
-        خواندن وزن با پشتیبانی از دو خروجی متداول نمایشگر:
-        ۱) فریم باینری پنج‌بایتی مستند همین پروژه
-        ۲) خروجی متنی ASCII که وزن را در یک خط و با CR/LF می‌فرستد
-        """
-
+        """Read buffered binary frames or newline-delimited ASCII weights."""
         if not self.connection or not self.connection.is_open:
             raise RuntimeError("اتصال به باسکول برقرار نیست.")
-
-        raw = self.connection.read(1)
-        if not raw:
+        chunk = self.connection.read(64)
+        if not chunk:
             return None
+        self._binary_buffer.extend(chunk)
 
-        value = raw[0]
+        while self._binary_buffer:
+            header_index = next((i for i, value in enumerate(self._binary_buffer)
+                                 if value in (0x90, 0x98)), -1)
+            if header_index >= 0:
+                if header_index:
+                    del self._binary_buffer[:header_index]
+                if len(self._binary_buffer) < 5:
+                    return None
+                candidate = bytes(self._binary_buffer[:5])
+                if all(value < 128 for value in candidate[1:]):
+                    del self._binary_buffer[:5]
+                    return self.decode_weight(candidate)
+                # فقط بایت سرآغاز حذف می‌شود تا فریم بعدی از دست نرود.
+                del self._binary_buffer[0]
+                continue
 
-        # پروتکل باینری پنج‌بایتی موجود؛ بدون تغییر در فرمول رمزگشایی.
-        if value in (0x90, 0x98):
-            remaining = self.connection.read(4)
-            if len(remaining) != 4 or any(item >= 128 for item in remaining):
-                return None
-            return self.decode_weight(bytes([value]) + remaining)
-
-        # پشتیبانی تکمیلی از نمایشگرهایی که وزن را به شکل متن سریال می‌فرستند.
-        if value in (10, 13):
-            line = self._text_buffer.strip()
-            self._text_buffer = ""
-            if not line:
-                return None
-            match = re.search(r"[-+]?\d[\d,]*(?:\.\d+)?", line)
-            if not match:
-                return None
-            number = match.group(0)
-            if "," in number and "." not in number:
-                groups = number.lstrip("+-").split(",")
-                if len(groups) > 1 and all(len(part) == 3 for part in groups[1:]):
-                    number = number.replace(",", "")
+            while self._binary_buffer:
+                value = self._binary_buffer.pop(0)
+                if value in (10, 13):
+                    line = self._text_buffer.strip()
+                    self._text_buffer = ""
+                    if not line:
+                        continue
+                    match = re.search(r"[-+]?\d[\d,]*(?:\.\d+)?", line)
+                    if not match:
+                        continue
+                    number = match.group(0)
+                    if "," in number and "." not in number:
+                        groups = number.lstrip("+-").split(",")
+                        number = number.replace(",", "") if len(groups) > 1 and all(
+                            len(part) == 3 for part in groups[1:]
+                        ) else number.replace(",", ".")
+                    try:
+                        weight = int(round(float(number)))
+                    except ValueError:
+                        continue
+                    if weight >= 0:
+                        return weight
                 else:
-                    number = number.replace(",", ".")
-            try:
-                weight = int(round(float(number)))
-            except ValueError:
-                return None
-            return weight if weight >= 0 else None
-
-        char = chr(value)
-        if char.isdigit() or char in "+-., ":
-            self._text_buffer += char
-            if len(self._text_buffer) > 40:
-                self._text_buffer = self._text_buffer[-20:]
-        else:
-            self._text_buffer = ""
-
+                    char = chr(value)
+                    if char.isdigit() or char in "+-., ":
+                        self._text_buffer += char
+                        if len(self._text_buffer) > 40:
+                            self._text_buffer = self._text_buffer[-20:]
+                    elif value >= 32:
+                        self._text_buffer = ""
+            return None
         return None
 
 
