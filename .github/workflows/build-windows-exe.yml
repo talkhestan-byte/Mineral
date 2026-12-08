@@ -8,6 +8,7 @@ on:
     paths:
       - "main.py"
       - "icon.png"
+      - "نشان سیاه سازمان ملی استاندارد.png"
       - "modules/**"
       - "client/**"
       - "preview_print_layout.html"
@@ -52,6 +53,7 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --windowed --onedir --name "BaskolZarin" --icon icon.ico `
             --add-data "icon.png;." `
+            --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
             --add-data "preview_print_layout.html;." `
             --hidden-import serial.tools.list_ports `
             --hidden-import PyQt5.QtWebEngineWidgets `
