@@ -1349,9 +1349,10 @@ class MineralScaleWindow(QMainWindow):
                 invoice_amount = float(case_data["sale"].get("total_amount") or 0)
                 projected_amount = used_amount + invoice_amount
                 if projected_amount >= limit_amount:
-                    remaining = max(0, limit_amount - used_amount)
+                    remaining = limit_amount - used_amount
                     message = (
-                        "سقف اعتبار مشتری تکمیل می‌شود یا از آن عبور می‌کند.\n\n"
+                        "اعتبار قابل استفاده مشتری کافی نیست یا به پایان رسیده است.\n"
+                        "در صورت تأیید کاربر، بارنامه صادر و مانده اعتبار منفی ثبت می‌شود.\n\n"
                         "مشتری: {name}\n"
                         "مصالح: {product}\n"
                         "مبلغ این بارنامه: {invoice:,.0f} ریال\n"
@@ -1440,7 +1441,8 @@ class MineralScaleWindow(QMainWindow):
 
         def gregorian_to_jalali(year, month, day):
             g_days = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
-            gy, gm, gd = int(year), int(month), int(day)
+            # الگوریتم جلالی باید سال میلادی را نسبت به مبدأ ۱۶۰۰ محاسبه کند.
+            gy, gm, gd = int(year) - 1600, int(month), int(day)
             gy2 = gy + 1 if gm > 2 else gy
             day_no = (365 * gy + (gy2 + 3) // 4 - (gy2 + 99) // 100
                       + (gy2 + 399) // 400 - 80 + gd + g_days[gm - 1])
@@ -1701,11 +1703,12 @@ class MineralScaleWindow(QMainWindow):
         credit_enabled = bool(int(customer.get("credit_enabled") or 0))
         self.sale_type.blockSignals(True)
         self.sale_type.clear()
-        self.sale_type.addItem("نقدی", "cash")
         if credit_enabled:
             self.sale_type.addItem("اعتباری", "credit")
+        else:
+            self.sale_type.addItem("نقدی", "cash")
         self.sale_type.setCurrentIndex(0)
-        self.sale_type.setVisible(credit_enabled)
+        self.sale_type.setVisible(True)
         label = self.invoice_tab.findChildren(QLabel)
         for item in label:
             if item.text().strip() == "💳 نوع فروش:":
@@ -1768,7 +1771,7 @@ class MineralScaleWindow(QMainWindow):
         return {
             "limit": limit_amount,
             "used": used_amount,
-            "remaining": max(0.0, limit_amount - used_amount)
+            "remaining": limit_amount - used_amount
         }
 
     def edit_selected_customer(self):
