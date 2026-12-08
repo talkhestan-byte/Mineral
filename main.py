@@ -108,9 +108,13 @@ class ScaleWorker(QThread):
         self.running = True
 
     def run(self):
-        # هر پورت را از نظر دریافت واقعی داده بررسی می‌کند؛ بازشدن پورت به‌تنهایی کافی نیست.
+        # فهرست پورت‌ها در هر دور دوباره خوانده می‌شود تا تغییر COM پس از بازشدن برنامه هم تشخیص داده شود.
         while self.running:
-            available = self.ports or [item["device"] for item in ScaleReader().list_ports()] or ["COM1"]
+            try:
+                detected = [item["device"] for item in ScaleReader().list_ports()]
+            except Exception:
+                detected = []
+            available = list(dict.fromkeys(detected + self.ports + ["COM1"]))
             got_data = False
             for port in available:
                 if not self.running:
@@ -1007,6 +1011,8 @@ class MineralScaleWindow(QMainWindow):
 
         # فیلد وزن پر همیشه آینه وزن زنده باسکول است؛ حتی اگر خودرو هنوز انتخاب نشده
         # یا وزن فعلی از وزن خالی کمتر باشد، مقدار نمونه قبلی باقی نمی‌ماند.
+        if getattr(self, "_history_mode", False):
+            return
         self.gross_weight_input.setValue(live_weight)
         self.gross_weight_input.setReadOnly(True)
         tare = int(self.manual_tare.value())
@@ -1017,6 +1023,8 @@ class MineralScaleWindow(QMainWindow):
 
     def clear_stale_scale_weight(self):
         """در نبود داده تازه، وزن آخر به‌عنوان وزن لحظه‌ای معتبر باقی نماند."""
+        if getattr(self, "_history_mode", False):
+            return
         last_reading = self.last_scale_weight_at
         if last_reading is None or (datetime.now() - last_reading).total_seconds() > 3:
             if self.current_weight != 0 or self.gross_weight_input.value() != 0:
@@ -1171,6 +1179,8 @@ class MineralScaleWindow(QMainWindow):
     def vehicle_changed(self):
         vehicle = self.selected_record(self.vehicle_combo)
         self.vehicle_plate_input.setText(str((vehicle or {}).get("plate") or ""))
+        if getattr(self, "_history_mode", False):
+            return
         vehicle_id = (vehicle or {}).get("id")
         if vehicle and vehicle_id != getattr(self, "_last_vehicle_id", None):
             self._last_vehicle_id = vehicle_id
@@ -2926,7 +2936,9 @@ class MineralScaleWindow(QMainWindow):
         def select_by_data(combo, value):
             index = combo.findData(value)
             if index >= 0:
+                previous = combo.blockSignals(True)
                 combo.setCurrentIndex(index)
+                combo.blockSignals(previous)
 
         customer_id = inputs.get("customer_id", customer.get("id"))
         vehicle_id = inputs.get("vehicle_id", vehicle.get("id"))
@@ -2934,6 +2946,7 @@ class MineralScaleWindow(QMainWindow):
         select_by_data(self.customer_combo, customer_id)
         select_by_data(self.vehicle_combo, vehicle_id)
         select_by_data(self.product_combo, product_id)
+        self._last_vehicle_id = vehicle_id
 
         self.customer_code_input.setText(str(inputs.get("customer_code") or customer.get("code") or ""))
         self.vehicle_plate_input.setText(str(inputs.get("vehicle_plate") or vehicle.get("plate") or ""))
@@ -2950,9 +2963,10 @@ class MineralScaleWindow(QMainWindow):
         if idx >= 0:
             self.sale_type.setCurrentIndex(idx)
 
-        tare = int(float(inputs.get("tare_weight_kg", weighing.get("tare_weight_kg", 0)) or 0))
-        gross = int(float(inputs.get("gross_weight_kg", weighing.get("gross_weight_kg", 0)) or 0))
-        net = int(float(inputs.get("net_weight_kg", weighing.get("net_weight_kg", max(0, gross - tare))) or 0))
+        # پشتیبانی از بارنامه‌های قدیمی که invoice_inputs ندارند.
+        tare = int(float(inputs.get("tare_weight_kg") or weighing.get("tare_weight_kg") or weighing.get("second_weight_kg") or 0))
+        gross = int(float(inputs.get("gross_weight_kg") or weighing.get("gross_weight_kg") or weighing.get("first_weight_kg") or 0))
+        net = int(float(inputs.get("net_weight_kg") or weighing.get("net_weight_kg") or max(0, gross - tare)))
         self.manual_tare.setValue(tare)
         self.gross_weight_input.setValue(gross)
         self.net_value.setText("{:,} kg".format(net))
