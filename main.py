@@ -646,8 +646,8 @@ class MineralScaleWindow(QMainWindow):
         self.print_template_button.clicked.connect(self.open_print_sheet)
         self.previous_invoice_button = QPushButton("⬅️ بارنامه قبلی")
         self.next_invoice_button = QPushButton("➡️ بارنامه بعدی")
-        self.previous_invoice_button.clicked.connect(lambda: self.navigate_invoice(-1))
-        self.next_invoice_button.clicked.connect(lambda: self.navigate_invoice(1))
+        self.previous_invoice_button.clicked.connect(lambda: self.navigate_invoice(1))
+        self.next_invoice_button.clicked.connect(lambda: self.navigate_invoice(-1))
         
         footer_buttons = (self.save_button, self.print_button, self.print_template_button,
                           self.refresh_button, self.previous_invoice_button, self.next_invoice_button)
@@ -1532,7 +1532,7 @@ class MineralScaleWindow(QMainWindow):
             "۰۸۱-۳۲۵۰۰۰۰۰": values["company_phone"],
             "نام مشتری": values["customer"],
             "۱۸ ۳۴ پ ۵۴۳": values["plate"],
-            "نام راننده": values["driver"],
+            "{{DRIVER_NAME}}": values["driver"],
             "۰۹۱۲۱۲۳۴۵۶۷": values["driver_phone"],
             "نقدی": values["sale_type"],
             "محل تخلیه بار": values["destination"],
@@ -2899,8 +2899,8 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.information(self, "پیمایش بارنامه", "هنوز بارنامه‌ای برای نمایش وجود ندارد.")
             return
         if self.report_index < 0:
-            self.report_index = 0
-        target_index = self.report_index + direction
+            self.report_index = 0 if direction == 0 else (0 if direction < 0 else -1)
+        target_index = self.report_index if direction == 0 else self.report_index + direction
         if target_index < 0 or target_index >= len(self.report_rows):
             return
         self.report_index = target_index
