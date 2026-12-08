@@ -1170,6 +1170,7 @@ class MineralScaleWindow(QMainWindow):
 
     def vehicle_changed(self):
         vehicle = self.selected_record(self.vehicle_combo)
+        self.vehicle_plate_input.setText(str((vehicle or {}).get("plate") or ""))
         vehicle_id = (vehicle or {}).get("id")
         if vehicle and vehicle_id != getattr(self, "_last_vehicle_id", None):
             self._last_vehicle_id = vehicle_id
