@@ -38,10 +38,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-screen.txt
           python -m pip install pyinstaller pillow
+          python -m pip check
 
-      - name: Validate Python sources
+      - name: Validate Python sources and Qt runtime
         run: |
           python -m compileall -q main.py modules client
+          python -c "from PyQt5.QtCore import QT_VERSION_STR, PYQT_VERSION_STR; from PyQt5.QtWebEngineCore import PYQTWEBENGINE_VERSION_STR; print('Qt:', QT_VERSION_STR, 'PyQt:', PYQT_VERSION_STR, 'WebEngine:', PYQTWEBENGINE_VERSION_STR)"
           python -c "import main; print('BasKool Zarrin imports successfully')"
 
       - name: Prepare application icon
@@ -53,6 +55,8 @@ jobs:
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --windowed --onedir --name "BaskolZarin" --icon icon.ico `
+            --collect-all PyQt5 `
+            --collect-all PyQtWebEngine `
             --add-data "icon.png;." `
             --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
             --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
@@ -71,7 +75,6 @@ jobs:
           start "" "BaskolZarin.exe"
           '@ | Set-Content -Encoding ASCII "dist/BaskolZarin/run.bat"
 
-
           @'
           BaskolZarin Windows application
           Run run.bat to start the application.
@@ -79,7 +82,6 @@ jobs:
           The local database is stored in the data folder beside the executable.
           The scale indicator and its COM port must be available on this computer.
           '@ | Set-Content -Encoding UTF8 "dist/BaskolZarin/README-RUN.txt"
-
 
       - name: Upload Windows executable package
         uses: actions/upload-artifact@v4
