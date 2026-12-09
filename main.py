@@ -3031,6 +3031,9 @@ class MineralScaleWindow(QMainWindow):
 
 
 def main():
+    # پایگاه داده باید پیش از هر بررسی تنظیمات اتصال آماده باشد.
+    # توابع is_sync_enabled و get_server_url پیش از ساخت پنجره اصلی نیز فراخوانی می‌شوند.
+    init_db()
     # تنظیم لازم برای استفاده امن از Qt WebEngine در برنامه دسکتاپ.
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
