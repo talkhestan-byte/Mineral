@@ -3159,7 +3159,7 @@ def main(workstation_role="scale"):
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
-    app.setApplicationName("باسکول زرین")
+    app.setApplicationName("معدن زرین ماسه")
     app.setWindowIcon(application_icon())
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
@@ -3222,6 +3222,21 @@ def main(workstation_role="scale"):
             connection_status.setToolTip(help_text)
 
     def check_network_connection():
+        if workstation_role == "server":
+            seen = getattr(server_backend, "LAST_CLIENT_SEEN", None)
+            age = 9999
+            if seen:
+                try:
+                    age = (datetime.now() - datetime.fromisoformat(seen)).total_seconds()
+                except Exception:
+                    age = 9999
+            if age <= 20:
+                connection_led.setStyleSheet("color: #16a34a; font-size: 15pt; padding: 0 8px;")
+                connection_led.setToolTip("ارتباط باسکول برقرار است؛ آخرین ارتباط: {}".format(seen))
+            else:
+                connection_led.setStyleSheet("color: #dc2626; font-size: 15pt; padding: 0 8px;")
+                connection_led.setToolTip("در ۲۰ ثانیه اخیر ارتباطی از باسکول دریافت نشده است.")
+            return
         # تا زمانی که IP یک‌بار ذخیره نشده، هیچ آدرس پیش‌فرضی امتحان نمی‌شود.
         if not is_sync_enabled():
             set_connection_state(False, "برای شروع، IP سرور را یک‌بار از دکمه «ثبت IP / اتصال» وارد کنید.")
@@ -3233,6 +3248,13 @@ def main(workstation_role="scale"):
         parent._connection_worker.start()
 
     def connect_to_server():
+        if workstation_role == "server":
+            QMessageBox.information(
+                parent, "اتصال باسکول",
+                "سرور روی پورت 5000 آماده دریافت درخواست است. در برنامه باسکول، IP این رایانه را در منوی اتصال وارد کنید."
+            )
+            check_network_connection()
+            return
         current = get_server_url().rstrip("/") if is_sync_enabled() else ""
         address, accepted = QInputDialog.getText(
             parent, "اتصال به سرور", "IP رایانه سرور (پورت 5000 به‌صورت خودکار اضافه می‌شود):",
@@ -3266,8 +3288,9 @@ def main(workstation_role="scale"):
         else:
             set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
     else:
-        # رایانه سرور، کلاینت باسکول نیست و نباید چرخه اتصال/همگام‌سازی کلاینت را اجرا کند.
-        connection_timer.stop()
+        # وضعیت LED سرور از آخرین درخواست واقعی باسکول به API محاسبه می‌شود.
+        connection_timer.start(5000)
+        QTimer.singleShot(0, check_network_connection)
 
     child = MineralScaleWindow(workstation_role)
     if workstation_role == "scale":
