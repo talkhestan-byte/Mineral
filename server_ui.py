@@ -1698,33 +1698,75 @@ class MineralScaleWindow(QMainWindow):
         return template
 
     def _print_html_directly(self, html):
-        """چاپ مستقیم قالب HTML با موتور Qt WebEngine؛ بدون باز کردن مرورگر ویندوز."""
-        printer = QPrinter(QPrinter.HighResolution)
-        printer.setPrinterName(QPrinterInfo.defaultPrinter().printerName())
-        self._active_print_printer = printer
-        printer.setOutputFormat(QPrinter.NativeFormat)
-        printer.setPageSize(QPrinter.A4)
-        printer.setOrientation(QPrinter.Portrait)
-        printer.setFullPage(False)
-        printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
+        """ارسال به پرینتر پیش‌فرض ویندوز، بدون وابستگی به مدل یا نوع پرینتر."""
+        def make_printer():
+            printer = QPrinter(QPrinter.HighResolution)
+            try:
+                info = QPrinterInfo.defaultPrinter()
+                if not info.isNull() and info.printerName().strip():
+                    printer.setPrinterName(info.printerName())
+            except Exception:
+                logging.exception("Could not resolve Windows default printer; using QPrinter default")
+            printer.setOutputFormat(QPrinter.NativeFormat)
+            printer.setPageSize(QPrinter.A4)
+            printer.setOrientation(QPrinter.Portrait)
+            printer.setFullPage(False)
+            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
+            return printer
 
+        def fallback_print(reason):
+            fallback_printer = make_printer()
+            document = QTextDocument()
+            document.setHtml(html)
+            try:
+                document.print_(fallback_printer)
+                logging.info("Print job submitted through QTextDocument fallback; reason=%s", reason)
+                return True
+            except Exception:
+                logging.exception("QTextDocument fallback printing failed; reason=%s", reason)
+                return False
+
+        printer = make_printer()
+        self._active_print_printer = printer
         page = QWebEnginePage(self)
         self._active_print_page = page
+        state = {"finished": False}
+        timeout_timer = QTimer(self)
+        timeout_timer.setSingleShot(True)
+        self._active_print_timeout = timeout_timer
 
         def finish_print(success):
+            if state["finished"]:
+                return
+            state["finished"] = True
+            timeout_timer.stop()
+            self._active_print_timeout = None
             self._active_print_page = None
             self._active_print_printer = None
             page.deleteLater()
-            if not success:
-                QMessageBox.warning(self, "چاپ بارنامه", "چاپ بارنامه انجام نشد. اتصال و وضعیت پرینتر را بررسی کنید.")
+            if success:
+                logging.info("Print job submitted through Qt WebEngine")
+                return
+            logging.warning("Qt WebEngine print did not complete; trying QTextDocument fallback")
+            if not fallback_print("WebEngine failure or short timeout"):
+                QMessageBox.warning(
+                    self, "چاپ بارنامه",
+                    "ارسال چاپ از دو مسیر ناموفق بود. وضعیت پرینتر پیش‌فرض ویندوز و صف چاپ را بررسی کنید."
+                )
 
         def start_print(ok):
             if not ok:
                 finish_print(False)
                 return
-            page.print(printer, finish_print)
+            try:
+                page.print(printer, finish_print)
+            except Exception:
+                logging.exception("Qt WebEngine print raised an exception")
+                finish_print(False)
 
         page.loadFinished.connect(start_print)
+        timeout_timer.timeout.connect(lambda: finish_print(False))
+        timeout_timer.start(5000)
         base_url = QUrl.fromLocalFile(os.path.dirname(resource_path("preview_print_layout.html")) + os.sep)
         page.setHtml(html, base_url)
 
