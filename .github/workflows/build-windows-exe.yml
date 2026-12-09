@@ -1,4 +1,4 @@
-name: Build BaskolZarin Windows Executable
+name: Build MineralScale Windows Applications
 
 on:
   workflow_dispatch:
@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - "main.py"
+      - "server_main.py"
       - "icon.png"
       - "نشان سیاه سازمان ملی استاندارد.png"
       - "نشان-استاندارد-بدون-زمینه.svg"
@@ -33,25 +34,27 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-screen.txt
 
-      - name: Install application and build dependencies
+      - name: Install weighbridge and build dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-screen.txt
           python -m pip install pyinstaller pillow
           python -m pip check
 
-      - name: Validate Python sources and Qt runtime
+      - name: Validate both applications
         run: |
-          python -m compileall -q main.py modules client
+          python -m compileall -q main.py server_main.py modules client
           python -c "from PyQt5.QtCore import QT_VERSION_STR, PYQT_VERSION_STR; from PyQt5.QtWebEngineCore import PYQTWEBENGINE_VERSION_STR; print('Qt:', QT_VERSION_STR, 'PyQt:', PYQT_VERSION_STR, 'WebEngine:', PYQTWEBENGINE_VERSION_STR)"
-          python -c "import main; print('BasKool Zarrin imports successfully')"
+          python -c "import main; print('Baskol application imports successfully')"
+          python -c "import server_main; print('Server application imports successfully')"
 
-      - name: Prepare application icon
+      - name: Prepare weighbridge icon
         shell: pwsh
         run: |
           python -c "from PIL import Image; Image.open('icon.png').convert('RGBA').resize((256,256)).save('icon.ico', format='ICO')"
 
-      - name: Build Windows application
+      # Keep the existing weighbridge build isolated and unchanged.
+      - name: Build weighbridge application
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --windowed --onedir --name "BaskolZarin" --icon icon.ico `
@@ -66,7 +69,7 @@ jobs:
             --hidden-import PyQt5.QtWebEngineCore `
             main.py
 
-      - name: Create launch scripts and package
+      - name: Package weighbridge application
         shell: pwsh
         run: |
           @'
@@ -83,11 +86,38 @@ jobs:
           The scale indicator and its COM port must be available on this computer.
           '@ | Set-Content -Encoding UTF8 "dist/BaskolZarin/README-RUN.txt"
 
-      - name: Upload Windows executable package
+      - name: Upload weighbridge application
         uses: actions/upload-artifact@v4
         with:
           name: BaskolZarin-Windows
           path: dist/BaskolZarin/**
+          if-no-files-found: error
+          compression-level: 9
+          retention-days: 14
+
+      # The server is a separate standard-library-only program; it does not bundle Qt or serial support.
+      - name: Build lightweight server application
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name "MineralServer" server_main.py
+          New-Item -ItemType Directory -Force "dist/MineralServer-Package" | Out-Null
+          Copy-Item "dist/MineralServer.exe" "dist/MineralServer-Package/MineralServer.exe"
+
+          @'
+          MineralScale Server - Windows
+          Run MineralServer.exe on the accounting/server computer.
+          First launch: create the administrator username and password (minimum 10 characters).
+          The server listens on TCP port 5000. Allow this port through Windows Firewall on the private network.
+          Server database: data\mineral_server.db beside MineralServer.exe.
+          Keep the data folder to preserve server records and administrator credentials.
+          The server has no COM-port or weighing-scale reader.
+          '@ | Set-Content -Encoding UTF8 "dist/MineralServer-Package/README-SERVER.txt"
+
+      - name: Upload server application
+        uses: actions/upload-artifact@v4
+        with:
+          name: MineralServer-Windows
+          path: dist/MineralServer-Package/**
           if-no-files-found: error
           compression-level: 9
           retention-days: 14
