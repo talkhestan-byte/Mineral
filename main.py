@@ -12,7 +12,40 @@ import re
 import html as html_lib
 import tempfile
 import time
+import logging
+import faulthandler
 from datetime import datetime
+
+
+def _configure_startup_logging():
+    """Write startup and native-crash diagnostics outside the install directory."""
+    root = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    log_dir = os.path.join(root, "MineralZarin", "logs")
+    os.makedirs(log_dir, exist_ok=True)
+    log_path = os.path.join(log_dir, "scale-startup.log")
+    log_handle = open(log_path, "a", encoding="utf-8", buffering=1)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(threadName)s %(message)s",
+        handlers=[logging.StreamHandler(log_handle)],
+        force=True,
+    )
+    faulthandler.enable(log_handle, all_threads=True)
+
+    def _uncaught_exception(exc_type, exc_value, exc_tb):
+        logging.critical("Uncaught application exception", exc_info=(exc_type, exc_value, exc_tb))
+
+    sys.excepthook = _uncaught_exception
+    if hasattr(threading, "excepthook"):
+        threading.excepthook = lambda args: logging.critical(
+            "Uncaught worker-thread exception",
+            exc_info=(args.exc_type, args.exc_value, args.exc_traceback),
+        )
+    logging.info("========== MineralScale startup ==========")
+    logging.info("Python=%s frozen=%s executable=%s", sys.version, getattr(sys, "frozen", False), sys.executable)
+
+
+_configure_startup_logging()
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices
@@ -1428,18 +1461,18 @@ class MineralScaleWindow(QMainWindow):
         # این تابع از صفحه اصلی و ابزار پیش‌نمایش مستقل نیز فراخوانی می‌شود؛
         # جدول تنظیمات را همین‌جا تضمین می‌کنیم تا به ترتیب راه‌اندازی وابسته نباشد.
         init_settings()
-        page_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview_print_layout.html")
+        # PyInstaller onedir stores bundled resources under its runtime resource directory.
+        page_path = resource_path("preview_print_layout.html")
         if not os.path.isfile(page_path):
-            raise FileNotFoundError("فایل preview_print_layout.html در کنار برنامه پیدا نشد.")
+            raise FileNotFoundError("فایل preview_print_layout.html در بسته برنامه پیدا نشد.")
 
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        # فایل نشان در مخزن، شطرنجیِ فتوشاپ را به‌صورت پیکسل واقعی دارد و شفاف نیست.
-        # آن را داخل SVG فیلترشده به‌صورت data URI جاسازی می‌کنیم تا مرورگر هنگام چاپ به فایل خارجی وابسته نباشد.
+        # نشان استاندارد به‌صورت SVG و PNG جاسازی می‌شود؛ هیچ فایل موقتی در پوشه نصب نوشته نمی‌شود.
         import base64
-        logo_png_path = os.path.join(os.path.dirname(page_path), "نشان سیاه سازمان ملی استاندارد.png")
-        logo_svg_path = os.path.join(os.path.dirname(page_path), "نشان-استاندارد-بدون-زمینه.svg")
+        logo_png_path = resource_path("نشان سیاه سازمان ملی استاندارد.png")
+        logo_svg_path = resource_path("نشان-استاندارد-بدون-زمینه.svg")
         with open(logo_png_path, "rb") as logo_file:
             logo_png_data = base64.b64encode(logo_file.read()).decode("ascii")
         with open(logo_svg_path, "r", encoding="utf-8") as logo_file:
@@ -1450,10 +1483,9 @@ class MineralScaleWindow(QMainWindow):
             logo_svg,
             count=1,
         )
-        generated_logo_name = "standard_logo_print.svg"
-        with open(os.path.join(os.path.dirname(page_path), generated_logo_name), "w", encoding="utf-8") as logo_file:
-            logo_file.write(logo_svg)
-        template = template.replace("نشان-استاندارد-بدون-زمینه.svg", generated_logo_name)
+        logo_svg_data = base64.b64encode(logo_svg.encode("utf-8")).decode("ascii")
+        logo_data_uri = "data:image/svg+xml;base64," + logo_svg_data
+        template = template.replace("نشان-استاندارد-بدون-زمینه.svg", logo_data_uri)
 
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
@@ -1626,7 +1658,7 @@ class MineralScaleWindow(QMainWindow):
             page.print(printer, finish_print)
 
         page.loadFinished.connect(start_print)
-        base_url = QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep)
+        base_url = QUrl.fromLocalFile(os.path.dirname(resource_path("preview_print_layout.html")) + os.sep)
         page.setHtml(html, base_url)
 
     def open_print_sheet(self):
@@ -3028,11 +3060,13 @@ class MineralScaleWindow(QMainWindow):
 
 
 def main():
+    logging.info("Initializing local database")
     # پایگاه داده باید پیش از هر بررسی تنظیمات اتصال آماده باشد.
     # توابع is_sync_enabled و get_server_url پیش از ساخت پنجره اصلی نیز فراخوانی می‌شوند.
     init_db()
     # تنظیم لازم برای استفاده امن از Qt WebEngine در برنامه دسکتاپ.
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
+    logging.info("Creating QApplication")
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
     app.setApplicationName("معدن زرین ماسه")
@@ -3040,8 +3074,11 @@ def main():
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     init_settings()
+    logging.info("Starting application authentication")
     if not authenticate_application():
+        logging.info("Application authentication cancelled or rejected")
         return
+    logging.info("Authentication successful; creating main window")
     # ظاهر صفحه صدور فاکتور فقط از stylesheet داخلی همان صفحه گرفته می‌شود.
     parent = QMainWindow()
     parent.setWindowTitle("معدن زرین ماسه")
@@ -3147,6 +3184,7 @@ def main():
     child.show()
     parent.show()
     subwindow.show()
+    logging.info("Entering Qt event loop")
     sys.exit(app.exec_())
 
 
