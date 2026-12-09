@@ -26,6 +26,8 @@ DB_PATH = DATA_DIR / "mineral_server.db"
 HOST, PORT = "0.0.0.0", 5000
 REFRESH_MS = 60_000
 _lock = threading.RLock()
+LAST_CLIENT_SEEN = None
+LAST_CLIENT_IP = None
 
 
 def connect():
@@ -234,7 +236,15 @@ class APIHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
+            if self.path.startswith("/api/connection-status"):
+                return self.send_json(200, {
+                    "success": True, "last_client_seen": LAST_CLIENT_SEEN,
+                    "client_ip": LAST_CLIENT_IP
+                })
             if self.path.startswith("/api/health"):
+                global LAST_CLIENT_SEEN, LAST_CLIENT_IP
+                LAST_CLIENT_SEEN = datetime.now().isoformat(timespec="seconds")
+                LAST_CLIENT_IP = self.client_address[0]
                 return self.send_json(200, {"success": True, "service": "MineralScale Server"})
             if self.path.startswith("/api/master-data"):
                 return self.send_json(200, {"success": True, "records": read_master_records()})
@@ -298,10 +308,21 @@ class ServerApp:
 
         bar = ttk.Frame(root, padding=8)
         bar.pack(fill="x")
+        menubar = tk.Menu(root)
+        connection_menu = tk.Menu(menubar, tearoff=0)
+        connection_menu.add_command(label="اتصال", command=self.show_connection_help)
+        connection_menu.add_command(label="بررسی وضعیت", command=self.refresh_connection_status)
+        menubar.add_cascade(label="اتصال", menu=connection_menu)
+        root.config(menu=menubar)
         ttk.Label(bar, text="سرور مینرال فعال است", font=("Tahoma", 11, "bold")).pack(side="right")
         ttk.Label(bar, text="پورت شبکه: 5000 | بازخوانی خودکار: هر ۶۰ ثانیه").pack(side="left")
         actions = ttk.Frame(root, padding=(8, 0, 8, 8))
         actions.pack(fill="x")
+        self.connection_led = ttk.Label(actions, text="● قطع ارتباط", foreground="#dc2626")
+        self.connection_led.pack(side="right", padx=8)
+        self.connection_text = ttk.Label(actions, text="هنوز ارتباطی از رایانه باسکول دریافت نشده است.")
+        self.connection_text.pack(side="right", padx=8)
+        ttk.Button(actions, text="اتصال", command=self.show_connection_help).pack(side="left", padx=3)
         ttk.Button(actions, text="تغییر رمز عبور", command=self.password_dialog).pack(side="right", padx=3)
         ttk.Button(actions, text="حذف مشتری انتخاب‌شده", command=lambda: self.delete_master("customers")).pack(side="right", padx=3)
         ttk.Button(actions, text="حذف خودروی انتخاب‌شده", command=lambda: self.delete_master("vehicles")).pack(side="right", padx=3)
@@ -320,7 +341,37 @@ class ServerApp:
         self.status = ttk.Label(root, text="در انتظار دریافت اطلاعات از باسکول...", anchor="e", padding=5)
         self.status.pack(fill="x")
         self.refresh()
+        self.refresh_connection_status()
+        self.root.after(5000, self.periodic_connection_status)
         self.root.after(REFRESH_MS, self.periodic_refresh)
+
+    def show_connection_help(self):
+        messagebox.showinfo(
+            "اتصال باسکول",
+            "سرور روی پورت 5000 آماده دریافت درخواست است. در برنامه باسکول، IP این رایانه را در بخش اتصال وارد کنید. چراغ این پنجره پس از دریافت درخواست واقعی از باسکول سبز می‌شود."
+        )
+        self.refresh_connection_status()
+
+    def refresh_connection_status(self):
+        seen = LAST_CLIENT_SEEN
+        if seen:
+            try:
+                age = (datetime.now() - datetime.fromisoformat(seen)).total_seconds()
+            except Exception:
+                age = 9999
+        else:
+            age = 9999
+        if age <= 20:
+            self.connection_led.configure(text="● اتصال برقرار", foreground="#16a34a")
+            self.connection_text.configure(text="آخرین ارتباط از {} در {}".format(LAST_CLIENT_IP or "باسکول", seen))
+        else:
+            self.connection_led.configure(text="● قطع ارتباط", foreground="#dc2626")
+            self.connection_text.configure(text="ارتباطی در ۲۰ ثانیه اخیر ثبت نشده؛ IP، پورت 5000 و فایروال را بررسی کنید.")
+
+    def periodic_connection_status(self):
+        if self.root.winfo_exists():
+            self.refresh_connection_status()
+            self.root.after(5000, self.periodic_connection_status)
 
     def make_tree(self, title, columns, headings):
         frame = ttk.Frame(self.tabs)
