@@ -3143,7 +3143,14 @@ def main():
     connection_led.setMinimumWidth(110)
     connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
     connection_status = QLabel("وضعیت سرور: قطع")
-    connection_button = QPushButton("ثبت IP / اتصال")
+    connection_button = QPushButton("🔗 اتصال به سرور")
+    connection_button.setToolTip("ثبت یا تغییر IP رایانه سرور و برقراری ارتباط")
+    connection_button.setMinimumHeight(30)
+    connection_button.setStyleSheet(
+        "QPushButton { background:#1769aa; color:white; border:0; border-radius:7px; "
+        "padding:5px 12px; font-weight:700; } "
+        "QPushButton:hover { background:#12578f; }"
+    )
     connection_toolbar.addWidget(connection_led)
     connection_toolbar.addWidget(connection_button)
     parent.statusBar().addPermanentWidget(connection_status)
@@ -3209,8 +3216,9 @@ def main():
         save_connection_setting("sync_enabled", "1")
         check_network_connection()
 
-    connection_menu.addAction("اتصال", connect_to_server)
-    connection_menu.addAction("بررسی وضعیت", check_network_connection)
+    connection_button.clicked.connect(connect_to_server)
+    connection_menu.addAction("🔗 اتصال به سرور", connect_to_server)
+    connection_menu.addAction("● بررسی وضعیت اتصال", check_network_connection)
     connection_timer = QTimer(parent)
     connection_timer.timeout.connect(check_network_connection)
     connection_timer.start(5000)
