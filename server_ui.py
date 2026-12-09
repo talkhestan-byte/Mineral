@@ -55,7 +55,7 @@ def resource_path(filename):
 
 
 def application_icon():
-    return QIcon(resource_path("icon.png"))
+    return QIcon(resource_path("icon.ico"))
 
 
 def configure_line_input(widget, pattern, max_length=80):
@@ -1255,6 +1255,9 @@ class MineralScaleWindow(QMainWindow):
             self.gross_captured_from_scale = False
 
     def save_invoice(self):
+        if self.workstation_role == "server":
+            QMessageBox.warning(self, "دسترسی غیرمجاز", "صدور بارنامه فقط از رایانه باسکول مجاز است.")
+            return
         customer = self.selected_record(self.customer_combo)
         driver = {"id": None, "name": self.driver_name_input.text().strip(), "phone": self.driver_phone_input.text().strip(), "national_id": ""}
         vehicle = dict(self.selected_record(self.vehicle_combo) or {})
@@ -2789,9 +2792,10 @@ class MineralScaleWindow(QMainWindow):
 
     def refresh_reports(self):
         remote_rows = []
-        if is_sync_enabled():
+        if self.workstation_role == "server" or is_sync_enabled():
             try:
-                response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=1)
+                cases_url = "http://127.0.0.1:5000" if self.workstation_role == "server" else get_server_url()
+                response = requests.get(cases_url + "/api/cases?limit=500", timeout=3)
                 response.raise_for_status()
                 result = response.json()
                 if result.get("success"):
@@ -2936,10 +2940,13 @@ class MineralScaleWindow(QMainWindow):
             self.freight_type, self.freight, self.discount
         ):
             widget.setEnabled(not enabled)
-        # دکمه توزین جدید باید در حالت مشاهده سوابق هم فعال بماند تا کاربر بتواند
-        # از حالت فقط‌خواندنی خارج شود و بارنامه تازه‌ای ثبت کند.
-        self.reset_button.setEnabled(True)
-        self.save_button.setEnabled(not enabled)
+        # روی سرور هیچ مسیر شروع توزین یا صدور بارنامه جدید وجود ندارد.
+        if self.workstation_role == "server":
+            self.reset_button.setEnabled(False)
+            self.save_button.setEnabled(False)
+        else:
+            self.reset_button.setEnabled(True)
+            self.save_button.setEnabled(not enabled)
         # آمار روز حتی هنگام مشاهده بارنامه‌های قبلی نیز باید در دسترس باشد.
         self.refresh_button.setEnabled(True)
         self.print_template_button.setEnabled(True)
@@ -2962,9 +2969,10 @@ class MineralScaleWindow(QMainWindow):
             payload = row.get("payload") or json.loads(row.get("payload_json") or "{}")
         except (TypeError, ValueError):
             payload = {}
-        if not payload and row.get("case_uuid") and is_sync_enabled():
+        if not payload and row.get("case_uuid") and (self.workstation_role == "server" or is_sync_enabled()):
             try:
-                response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=1)
+                cases_url = "http://127.0.0.1:5000" if self.workstation_role == "server" else get_server_url()
+                response = requests.get(cases_url + "/api/cases?limit=500", timeout=3)
                 response.raise_for_status()
                 for item in response.json().get("cases", []):
                     if item.get("case_uuid") == row.get("case_uuid") or item.get("case_number") == row.get("case_number"):
@@ -3064,7 +3072,7 @@ def main(workstation_role="scale"):
     app.setFont(QFont("Tahoma", 10))
     # ظاهر صفحه صدور فاکتور فقط از stylesheet داخلی همان صفحه گرفته می‌شود.
     parent = QMainWindow()
-    parent.setWindowTitle("{} | باسکول".format(APP_TITLE))
+    parent.setWindowTitle("{} | {}".format(APP_TITLE, "مدیریت سرور" if workstation_role == "server" else "باسکول"))
     parent.setWindowIcon(application_icon())
     parent.resize(1000, 700)
     parent.setMinimumSize(920, 660)
@@ -3080,6 +3088,9 @@ def main(workstation_role="scale"):
     connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
     connection_status = QLabel("وضعیت سرور: قطع")
     connection_button = QPushButton("ثبت IP / اتصال")
+    if workstation_role == "server":
+        connection_toolbar.hide()
+        connection_menu.menuAction().setVisible(False)
     connection_toolbar.addWidget(connection_led)
     connection_toolbar.addWidget(connection_button)
     parent.statusBar().addPermanentWidget(connection_status)
@@ -3159,6 +3170,8 @@ def main(workstation_role="scale"):
         set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
 
     child = MineralScaleWindow(workstation_role)
+    if workstation_role == "server":
+        connection_status.hide()
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره مدیریت و چاپ بارنامه‌ها" if workstation_role == "server" else "پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
