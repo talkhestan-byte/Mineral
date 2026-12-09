@@ -37,13 +37,14 @@ from modules.master_data import (
     set_customer_price, get_customer_price, update_customer
 )
 from modules.settings import init_settings, get_setting, set_setting
+from modules.auth import authenticate_application
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
 from client.sync import run_sync_loop, get_server_url, is_sync_enabled
 
 
-APP_TITLE = "باسکول زرین | فروش و مدیریت باسکول"
+APP_TITLE = "معدن زرین ماسه"
 
 
 def resource_path(filename):
@@ -53,7 +54,7 @@ def resource_path(filename):
 
 
 def application_icon():
-    return QIcon(resource_path("icon.png"))
+    return QIcon(resource_path("icon.ico"))
 
 
 def configure_line_input(widget, pattern, max_length=80):
@@ -960,13 +961,10 @@ class MineralScaleWindow(QMainWindow):
         if kind == "vehicles":
             edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
             edit_btn.clicked.connect(self.edit_selected_vehicle)
-            delete_btn = QPushButton("حذف خودروی انتخاب‌شده")
-            delete_btn.clicked.connect(self.delete_selected_vehicle)
             table.setSelectionBehavior(QTableWidget.SelectRows)
             table.setSelectionMode(QTableWidget.SingleSelection)
             table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_vehicle())
             buttons.addWidget(edit_btn)
-            buttons.addWidget(delete_btn)
 
         reload_btn = QPushButton("بازخوانی فهرست")
         reload_btn.clicked.connect(lambda checked=False, k=kind: self.refresh_master_table(k))
@@ -3042,9 +3040,12 @@ def main():
     app.setWindowIcon(application_icon())
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
+    init_settings()
+    if not authenticate_application():
+        return
     # ظاهر صفحه صدور فاکتور فقط از stylesheet داخلی همان صفحه گرفته می‌شود.
     parent = QMainWindow()
-    parent.setWindowTitle("{} | باسکول".format(APP_TITLE))
+    parent.setWindowTitle("معدن زرین ماسه")
     parent.setWindowIcon(application_icon())
     parent.resize(1000, 700)
     parent.setMinimumSize(920, 660)
@@ -3078,14 +3079,14 @@ def main():
 
     def set_connection_state(connected, detail=""):
         if connected:
-            connection_led.setText("● متصل")
+            connection_led.setText("●")
             connection_led.setStyleSheet("color: #16a34a; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
             connection_status.setText("وضعیت سرور: متصل")
             connection_status.setStyleSheet("color: #16a34a; font-weight: bold;")
             connection_led.setToolTip("ارتباط واقعی با سرور برقرار است.")
             connection_status.setToolTip("ارتباط واقعی با سرور برقرار است.")
         else:
-            connection_led.setText("● قطع ارتباط")
+            connection_led.setText("●")
             connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
             connection_status.setText("وضعیت سرور: قطع")
             connection_status.setStyleSheet("color: #dc2626; font-weight: bold;")
@@ -3125,7 +3126,6 @@ def main():
         save_connection_setting("sync_enabled", "1")
         check_network_connection()
 
-    connection_button.clicked.connect(connect_to_server)
     connection_menu.addAction("اتصال", connect_to_server)
     connection_menu.addAction("بررسی وضعیت", check_network_connection)
     connection_timer = QTimer(parent)
