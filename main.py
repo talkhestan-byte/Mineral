@@ -1668,10 +1668,16 @@ class MineralScaleWindow(QMainWindow):
         self._active_print_page = page
         state = {"finished": False}
 
+        timeout_timer = QTimer(self)
+        timeout_timer.setSingleShot(True)
+        self._active_print_timeout = timeout_timer
+
         def finish_print(success):
             if state["finished"]:
                 return
             state["finished"] = True
+            timeout_timer.stop()
+            self._active_print_timeout = None
             self._active_print_page = None
             self._active_print_printer = None
             page.deleteLater()
@@ -1697,6 +1703,8 @@ class MineralScaleWindow(QMainWindow):
                 finish_print(False)
 
         page.loadFinished.connect(start_print)
+        timeout_timer.timeout.connect(lambda: finish_print(False))
+        timeout_timer.start(20000)
         base_url = QUrl.fromLocalFile(os.path.dirname(resource_path("preview_print_layout.html")) + os.sep)
         page.setHtml(html, base_url)
 
