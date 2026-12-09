@@ -34,7 +34,7 @@ from modules.master_data import (
     init_master_data, add_customer, list_customers,
     add_driver, list_drivers, add_vehicle, list_vehicles,
     update_vehicle, deactivate_vehicle,
-    add_product, list_products, update_product,
+    add_product, list_products, update_product, import_master_records,
     set_customer_price, get_customer_price, update_customer
 )
 from modules.settings import init_settings, get_setting, set_setting
@@ -308,6 +308,12 @@ class MineralScaleWindow(QMainWindow):
         if self.workstation_role == "server":
             # نسخه سرور همان API مرکزی را در کنار رابط اصلی PyQt اجرا می‌کند.
             server_backend.init_db()
+            # اطلاعات پایه‌ای که باسکول به سرور فرستاده، برای فرم‌های مدیریت
+            # و اصلاح بارنامه در پایگاه داده رابط اصلی در دسترس قرار می‌گیرد.
+            try:
+                import_master_records(server_backend.read_master_records())
+            except Exception:
+                pass
             try:
                 self.server_httpd = ThreadingHTTPServer(("0.0.0.0", 5000), server_backend.APIHandler)
                 self.server_http_thread = threading.Thread(target=self.server_httpd.serve_forever, daemon=True)
@@ -1010,6 +1016,10 @@ class MineralScaleWindow(QMainWindow):
         refresh_btn.clicked.connect(self.refresh_reports)
         actions.addWidget(open_btn)
         actions.addWidget(refresh_btn)
+        self.edit_case_button = QPushButton("ویرایش بارنامه انتخاب‌شده")
+        self.edit_case_button.clicked.connect(self.enable_server_case_edit)
+        self.edit_case_button.setVisible(self.workstation_role == "server")
+        actions.addWidget(self.edit_case_button)
         actions.addStretch(1)
         layout.addLayout(actions)
         self.report_table = QTableWidget()
@@ -1255,8 +1265,8 @@ class MineralScaleWindow(QMainWindow):
             self.gross_captured_from_scale = False
 
     def save_invoice(self):
-        if self.workstation_role == "server":
-            QMessageBox.warning(self, "دسترسی غیرمجاز", "صدور بارنامه فقط از رایانه باسکول مجاز است.")
+        if self.workstation_role == "server" and not getattr(self, "_editing_case_uuid", None):
+            QMessageBox.warning(self, "دسترسی غیرمجاز", "صدور بارنامه جدید فقط از رایانه باسکول مجاز است.")
             return
         customer = self.selected_record(self.customer_combo)
         driver = {"id": None, "name": self.driver_name_input.text().strip(), "phone": self.driver_phone_input.text().strip(), "national_id": ""}
@@ -1391,7 +1401,9 @@ class MineralScaleWindow(QMainWindow):
             set_setting("vat_percent", self.vat_rate.value())
 
             # کنترل سقف اعتبار فقط برای فروش اعتباری؛ تمام بارنامه‌های همین رایانه محاسبه می‌شوند.
-            if case_data["sale"].get("sale_type") == "credit":
+            if case_data["sale"].get("sale_type") == "credit" and not (
+                self.workstation_role == "server" and getattr(self, "_editing_case_uuid", None)
+            ):
                 credit_status = self.customer_credit_status(customer)
                 limit_amount = float(credit_status["limit"])
                 used_amount = float(credit_status["used"])
@@ -1432,17 +1444,45 @@ class MineralScaleWindow(QMainWindow):
                         "approved_by": "اپراتور باسکول"
                     }
 
-            result = save_sale_case(case_data)
-            case_data["case_number"] = result["case_number"]
-            self.last_case_data = case_data
-            self.print_button.setEnabled(True)
-            QMessageBox.information(
-                self, "ثبت فاکتور",
-                "فاکتور با موفقیت در این رایانه ذخیره شد.\nشماره حواله: {}".format(result["case_number"])
-            )
-            self.ask_print_mode_and_print(case_data)
-            self.reset_weighing()
-            self.refresh_reports()
+            if self.workstation_role == "server":
+                # اصلاح بارنامه فقط با PUT و UUID موجود انجام می‌شود؛
+                # هیچ INSERT یا شماره بارنامه تازه‌ای در رایانه سرور رخ نمی‌دهد.
+                original = self.last_case_data or {}
+                case_uuid = self._editing_case_uuid
+                case_data["case_uuid"] = case_uuid
+                case_data["case_number"] = self._editing_case_number or original.get("case_number")
+                case_data["created_at"] = original.get("created_at") or case_data.get("created_at")
+                if original.get("credit_override"):
+                    case_data["credit_override"] = original["credit_override"]
+                response = requests.put(
+                    "http://127.0.0.1:5000/api/cases/{}".format(case_uuid),
+                    json=case_data, timeout=10
+                )
+                response.raise_for_status()
+                result = response.json()
+                if not result.get("success"):
+                    raise ValueError(result.get("message", "ذخیره اصلاحات بارنامه ناموفق بود."))
+                self.last_case_data = case_data
+                self._editing_case_uuid = None
+                self._editing_case_number = None
+                self._set_history_mode(True)
+                self.save_button.setText("💾 ثبت و ذخیره فاکتور")
+                self.master_selection_label.setText("اصلاح بارنامه با همان شناسه ذخیره شد: {}".format(case_data["case_number"]))
+                QMessageBox.information(self, "اصلاح بارنامه", "اطلاعات بارنامه {} با همان شناسه قبلی به‌روزرسانی شد.".format(case_data["case_number"]))
+                self.refresh_reports()
+                self.navigate_invoice(0)
+            else:
+                result = save_sale_case(case_data)
+                case_data["case_number"] = result["case_number"]
+                self.last_case_data = case_data
+                self.print_button.setEnabled(True)
+                QMessageBox.information(
+                    self, "ثبت فاکتور",
+                    "فاکتور با موفقیت در این رایانه ذخیره شد.\nشماره حواله: {}".format(result["case_number"])
+                )
+                self.ask_print_mode_and_print(case_data)
+                self.reset_weighing()
+                self.refresh_reports()
         except Exception as exc:
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
@@ -2930,7 +2970,7 @@ class MineralScaleWindow(QMainWindow):
         dialog.exec_()
 
     def _set_history_mode(self, enabled):
-        """بارنامه‌های قبلی فقط برای مشاهده هستند و هیچ فیلدی قابل تغییر نیست."""
+        """نمایش سوابق؛ در سرور فقط رکورد انتخاب‌شده ویرایش می‌شود."""
         self._history_mode = bool(enabled)
         for widget in (
             self.customer_code_input, self.vehicle_combo, self.vehicle_plate_input, self.driver_name_input,
@@ -2943,7 +2983,7 @@ class MineralScaleWindow(QMainWindow):
         # روی سرور هیچ مسیر شروع توزین یا صدور بارنامه جدید وجود ندارد.
         if self.workstation_role == "server":
             self.reset_button.setEnabled(False)
-            self.save_button.setEnabled(False)
+            self.save_button.setEnabled(bool(not enabled and getattr(self, "_editing_case_uuid", None)))
         else:
             self.reset_button.setEnabled(True)
             self.save_button.setEnabled(not enabled)
@@ -2985,6 +3025,10 @@ class MineralScaleWindow(QMainWindow):
             return
 
         self.last_case_data = payload
+        self.current_case_uuid = row.get("case_uuid") or payload.get("case_uuid")
+        self.current_case_number = row.get("case_number") or payload.get("case_number")
+        self._editing_case_uuid = None
+        self._editing_case_number = None
         self._set_history_mode(True)
         inputs = payload.get("invoice_inputs") or {}
         customer = payload.get("customer") or {}
@@ -3051,6 +3095,21 @@ class MineralScaleWindow(QMainWindow):
         self.print_button.setEnabled(True)
         self.previous_invoice_button.setEnabled(self.report_index < len(self.report_rows) - 1)
         self.next_invoice_button.setEnabled(self.report_index > 0)
+
+    def enable_server_case_edit(self):
+        """بازکردن بارنامه موجود برای اصلاح در سرور؛ بدون امکان صدور رکورد تازه."""
+        if self.workstation_role != "server":
+            return
+        if not getattr(self, "current_case_uuid", None) or not getattr(self, "last_case_data", None):
+            QMessageBox.information(self, "ویرایش بارنامه", "ابتدا یک بارنامه را از سوابق انتخاب کنید.")
+            return
+        self._editing_case_uuid = self.current_case_uuid
+        self._editing_case_number = self.current_case_number
+        self._set_history_mode(False)
+        self.save_button.setText("💾 ذخیره اصلاحات همین بارنامه")
+        self.save_button.setEnabled(True)
+        self.master_selection_label.setText("حالت اصلاح بارنامه {} فعال است؛ شماره و شناسه بارنامه حفظ می‌شود.".format(self._editing_case_number or ""))
+        self.tabs.setCurrentWidget(self.invoice_tab)
 
     def closeEvent(self, event):
         if hasattr(self, "scale_worker") and self.scale_worker.isRunning():
