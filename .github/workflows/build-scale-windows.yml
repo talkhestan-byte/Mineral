@@ -12,6 +12,7 @@ on:
       - "requirements-screen.txt"
       - "preview_print_layout.html"
       - "icon.png"
+      - "icon.ico"
       - "نشان سیاه سازمان ملی استاندارد.png"
       - ".github/workflows/build-scale-windows.yml"
 
@@ -48,7 +49,7 @@ jobs:
 
       - name: Build onedir weighbridge executable
         shell: pwsh
-        run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --icon icon.png --add-data "preview_print_layout.html;." --add-data "icon.png;." --add-data "نشان سیاه سازمان ملی استاندارد.png;." main.py
+        run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --icon icon.ico --add-data "preview_print_layout.html;." --add-data "icon.png;." --add-data "نشان سیاه سازمان ملی استاندارد.png;." main.py
 
       - name: Package weighbridge application
         shell: pwsh
