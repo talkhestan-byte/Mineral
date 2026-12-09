@@ -38,6 +38,7 @@ from modules.master_data import (
     set_customer_price, get_customer_price, update_customer
 )
 from modules.settings import init_settings, get_setting, set_setting
+from modules.auth import authenticate_application
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
@@ -45,7 +46,7 @@ from client.sync import run_sync_loop, get_server_url, is_sync_enabled
 import server_main as server_backend
 
 
-APP_TITLE = "باسکول زرین | فروش و مدیریت باسکول"
+APP_TITLE = "معدن زرین ماسه"
 
 
 def resource_path(filename):
@@ -325,6 +326,8 @@ class MineralScaleWindow(QMainWindow):
             self.save_button.setEnabled(False)
             self.save_button.setToolTip("صدور بارنامه فقط از رایانه باسکول مجاز است.")
             self.reset_button.setEnabled(False)
+            self.reset_button.hide()
+            self.scale_display_frame.hide()
             self._set_history_mode(True)
             self.tabs.setCurrentWidget(self.reports_tab)
         else:
@@ -973,6 +976,9 @@ class MineralScaleWindow(QMainWindow):
             edit_customer_btn.clicked.connect(self.edit_selected_customer)
             table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_customer())
             buttons.addWidget(edit_customer_btn)
+            delete_customer_btn = QPushButton("حذف مشتری انتخاب‌شده")
+            delete_customer_btn.clicked.connect(self.delete_selected_customer)
+            buttons.addWidget(delete_customer_btn)
 
         if kind == "products":
             edit_product_btn = QPushButton("ویرایش مصالح انتخاب‌شده")
@@ -986,13 +992,10 @@ class MineralScaleWindow(QMainWindow):
         if kind == "vehicles":
             edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
             edit_btn.clicked.connect(self.edit_selected_vehicle)
-            delete_btn = QPushButton("حذف خودروی انتخاب‌شده")
-            delete_btn.clicked.connect(self.delete_selected_vehicle)
             table.setSelectionBehavior(QTableWidget.SelectRows)
             table.setSelectionMode(QTableWidget.SingleSelection)
             table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_vehicle())
             buttons.addWidget(edit_btn)
-            buttons.addWidget(delete_btn)
 
         reload_btn = QPushButton("بازخوانی فهرست")
         reload_btn.clicked.connect(lambda checked=False, k=kind: self.refresh_master_table(k))
@@ -1864,6 +1867,30 @@ class MineralScaleWindow(QMainWindow):
             "remaining": limit_amount - used_amount
         }
 
+    def delete_selected_customer(self):
+        table = self.customers_table
+        row = table.currentRow()
+        if row < 0 or not table.item(row, 0):
+            QMessageBox.information(self, "حذف مشتری", "ابتدا مشتری موردنظر را انتخاب کنید.")
+            return
+        customer_id = int(table.item(row, 0).text())
+        customer = next((item for item in list_customers() if int(item.get("id", 0)) == customer_id), None)
+        if not customer:
+            QMessageBox.warning(self, "حذف مشتری", "اطلاعات مشتری پیدا نشد.")
+            return
+        answer = QMessageBox.question(
+            self, "تأیید حذف مشتری",
+            "مشتری «{}» از فهرست فعال خارج شود؟ سوابق قبلی حفظ می‌شوند.".format(customer.get("name", "")),
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            update_customer(customer_id, is_active=0)
+            self.refresh_all()
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در حذف مشتری", str(exc))
+
     def edit_selected_customer(self):
         table = self.customers_table
         row = table.currentRow()
@@ -2265,6 +2292,8 @@ class MineralScaleWindow(QMainWindow):
             "products": list_products
         }
         rows = loaders[kind]()
+        if kind == "customers":
+            rows = [item for item in rows if int(item.get("is_active", 1) or 0)]
         table = getattr(self, kind + "_table")
         table.setRowCount(len(rows))
         for r, item in enumerate(rows):
@@ -3134,9 +3163,12 @@ def main(workstation_role="scale"):
     app.setWindowIcon(application_icon())
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
+    init_settings()
+    if not authenticate_application():
+        return
     # ظاهر صفحه صدور فاکتور فقط از stylesheet داخلی همان صفحه گرفته می‌شود.
     parent = QMainWindow()
-    parent.setWindowTitle("{} | {}".format(APP_TITLE, "مدیریت سرور" if workstation_role == "server" else "باسکول"))
+    parent.setWindowTitle("معدن زرین ماسه")
     parent.setWindowIcon(application_icon())
     parent.resize(1000, 700)
     parent.setMinimumSize(920, 660)
@@ -3151,13 +3183,14 @@ def main(workstation_role="scale"):
     connection_led.setMinimumWidth(110)
     connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
     connection_status = QLabel("وضعیت سرور: قطع")
-    connection_button = QPushButton("ثبت IP / اتصال")
     if workstation_role == "server":
         connection_toolbar.hide()
-        connection_menu.menuAction().setVisible(False)
-    connection_toolbar.addWidget(connection_led)
-    connection_toolbar.addWidget(connection_button)
-    parent.statusBar().addPermanentWidget(connection_status)
+        connection_led.setText("●")
+        parent.statusBar().addPermanentWidget(connection_led)
+        connection_status.hide()
+    else:
+        connection_toolbar.addWidget(connection_led)
+        parent.statusBar().addPermanentWidget(connection_status)
 
     def save_connection_setting(key, value):
         connection = get_connection()
@@ -3173,14 +3206,14 @@ def main(workstation_role="scale"):
 
     def set_connection_state(connected, detail=""):
         if connected:
-            connection_led.setText("● متصل")
+            connection_led.setText("●")
             connection_led.setStyleSheet("color: #16a34a; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
             connection_status.setText("وضعیت سرور: متصل")
             connection_status.setStyleSheet("color: #16a34a; font-weight: bold;")
             connection_led.setToolTip("ارتباط واقعی با سرور برقرار است.")
             connection_status.setToolTip("ارتباط واقعی با سرور برقرار است.")
         else:
-            connection_led.setText("● قطع ارتباط")
+            connection_led.setText("●")
             connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
             connection_status.setText("وضعیت سرور: قطع")
             connection_status.setStyleSheet("color: #dc2626; font-weight: bold;")
@@ -3220,7 +3253,6 @@ def main(workstation_role="scale"):
         save_connection_setting("sync_enabled", "1")
         check_network_connection()
 
-    connection_button.clicked.connect(connect_to_server)
     connection_menu.addAction("اتصال", connect_to_server)
     connection_menu.addAction("بررسی وضعیت", check_network_connection)
     connection_timer = QTimer(parent)
@@ -3238,6 +3270,9 @@ def main(workstation_role="scale"):
         connection_timer.stop()
 
     child = MineralScaleWindow(workstation_role)
+    if workstation_role == "scale":
+        operation_menu = parent.menuBar().addMenu("عملیات")
+        operation_menu.addAction("ثبت", child.save_button.click)
     if workstation_role == "server":
         connection_status.hide()
     subwindow = mdi.addSubWindow(child)
