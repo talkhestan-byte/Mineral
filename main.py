@@ -3024,6 +3024,76 @@ def main():
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.SubWindowView)
     parent.setCentralWidget(mdi)
+
+    # پنل اتصال شبکه در پنجره والد؛ چراغ فقط پس از پاسخ واقعی API سبز می‌شود.
+    connection_menu = parent.menuBar().addMenu("اتصال")
+    connection_toolbar = parent.addToolBar("وضعیت اتصال")
+    connection_led = QLabel("● قطع")
+    connection_led.setStyleSheet("color: #dc2626; font-weight: bold; padding: 4px 10px;")
+    connection_button = QPushButton("اتصال")
+    connection_toolbar.addWidget(connection_led)
+    connection_toolbar.addWidget(connection_button)
+
+    def save_connection_setting(key, value):
+        connection = get_connection()
+        try:
+            connection.execute(
+                "INSERT INTO client_settings(setting_key,setting_value) VALUES(?,?) "
+                "ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value",
+                (key, str(value))
+            )
+            connection.commit()
+        finally:
+            connection.close()
+
+    def set_connection_state(connected, detail=""):
+        if connected:
+            connection_led.setText("● متصل")
+            connection_led.setStyleSheet("color: #16a34a; font-weight: bold; padding: 4px 10px;")
+            connection_led.setToolTip("ارتباط واقعی با سرور برقرار است.")
+        else:
+            connection_led.setText("● قطع")
+            connection_led.setStyleSheet("color: #dc2626; font-weight: bold; padding: 4px 10px;")
+            connection_led.setToolTip(detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید.")
+
+    def check_network_connection():
+        try:
+            response = requests.get(get_server_url().rstrip("/") + "/api/health", timeout=3)
+            response.raise_for_status()
+            ok = bool(response.json().get("success"))
+            set_connection_state(ok, "پاسخ سلامت سرور معتبر نیست." if not ok else "")
+        except Exception as exc:
+            set_connection_state(False, "سرور پاسخ نمی‌دهد: {}. IP، پورت 5000 و فایروال را بررسی کنید.".format(exc))
+
+    def connect_to_server():
+        current = get_server_url().rstrip("/")
+        address, accepted = QInputDialog.getText(
+            parent, "اتصال به سرور", "آدرس سرور (IP یا نام رایانه):",
+            QLineEdit.Normal, current
+        )
+        if not accepted:
+            return
+        address = address.strip()
+        if not address:
+            set_connection_state(False, "آدرس سرور وارد نشده است.")
+            return
+        if not address.startswith(("http://", "https://")):
+            address = "http://" + address
+        if address.rsplit(":", 1)[-1].isdigit() is False:
+            address += ":5000"
+        address = address.rstrip("/")
+        save_connection_setting("server_url", address)
+        save_connection_setting("sync_enabled", "1")
+        check_network_connection()
+
+    connection_button.clicked.connect(connect_to_server)
+    connection_menu.addAction("اتصال", connect_to_server)
+    connection_menu.addAction("بررسی وضعیت", check_network_connection)
+    connection_timer = QTimer(parent)
+    connection_timer.timeout.connect(check_network_connection)
+    connection_timer.start(5000)
+    set_connection_state(False, "برای شروع، آدرس IP رایانه سرور را با دکمه اتصال ثبت کنید.")
+
     child = MineralScaleWindow("scale")
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
