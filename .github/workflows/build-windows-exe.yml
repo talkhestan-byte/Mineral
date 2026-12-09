@@ -1,4 +1,4 @@
-name: Build MineralScale Windows Applications
+name: Build Mineral Server (Windows)
 
 on:
   workflow_dispatch:
@@ -6,22 +6,20 @@ on:
     branches:
       - main
     paths:
-      - "main.py"
       - "server_main.py"
-      - "icon.png"
-      - "نشان سیاه سازمان ملی استاندارد.png"
-      - "نشان-استاندارد-بدون-زمینه.svg"
-      - "modules/**"
-      - "client/**"
-      - "preview_print_layout.html"
-      - "requirements-screen.txt"
       - ".github/workflows/build-windows-exe.yml"
+
+# Keep only the newest server build active for this branch.
+concurrency:
+  group: mineral-server-build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  build-windows:
+  build-server:
+    name: Build lightweight server only
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -31,93 +29,40 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: requirements-screen.txt
 
-      - name: Install weighbridge and build dependencies
+      # The server uses Python's standard library; PyInstaller is the only build dependency.
+      - name: Install build tool
+        run: python -m pip install --disable-pip-version-check pyinstaller
+
+      - name: Validate server source
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements-screen.txt
-          python -m pip install pyinstaller pillow
-          python -m pip check
+          python -m compileall -q server_main.py
+          python -c "import server_main; print('Mineral Server source is valid')"
 
-      - name: Validate both applications
-        run: |
-          python -m compileall -q main.py server_main.py modules client
-          python -c "from PyQt5.QtCore import QT_VERSION_STR, PYQT_VERSION_STR; from PyQt5.QtWebEngineCore import PYQTWEBENGINE_VERSION_STR; print('Qt:', QT_VERSION_STR, 'PyQt:', PYQT_VERSION_STR, 'WebEngine:', PYQTWEBENGINE_VERSION_STR)"
-          python -c "import main; print('Baskol application imports successfully')"
-          python -c "import server_main; print('Server application imports successfully')"
+      - name: Build single-file server executable
+        run: pyinstaller --noconfirm --clean --onefile --windowed --noupx --name MineralServer server_main.py
 
-      - name: Prepare weighbridge icon
+      - name: Package server
         shell: pwsh
         run: |
-          python -c "from PIL import Image; Image.open('icon.png').convert('RGBA').resize((256,256)).save('icon.ico', format='ICO')"
-
-      # Keep the existing weighbridge build isolated and unchanged.
-      - name: Build weighbridge application
-        shell: pwsh
-        run: |
-          pyinstaller --noconfirm --clean --windowed --onedir --name "BaskolZarin" --icon icon.ico `
-            --collect-all PyQt5 `
-            --collect-all PyQtWebEngine `
-            --add-data "icon.png;." `
-            --add-data "نشان سیاه سازمان ملی استاندارد.png;." `
-            --add-data "نشان-استاندارد-بدون-زمینه.svg;." `
-            --add-data "preview_print_layout.html;." `
-            --hidden-import serial.tools.list_ports `
-            --hidden-import PyQt5.QtWebEngineWidgets `
-            --hidden-import PyQt5.QtWebEngineCore `
-            main.py
-
-      - name: Package weighbridge application
-        shell: pwsh
-        run: |
-          @'
-          @echo off
-          cd /d "%~dp0"
-          start "" "BaskolZarin.exe"
-          '@ | Set-Content -Encoding ASCII "dist/BaskolZarin/run.bat"
-
-          @'
-          BaskolZarin Windows application
-          Run run.bat to start the application.
-          Keep the complete BaskolZarin folder. The executable requires the _internal folder and bundled files.
-          The local database is stored in the data folder beside the executable.
-          The scale indicator and its COM port must be available on this computer.
-          '@ | Set-Content -Encoding UTF8 "dist/BaskolZarin/README-RUN.txt"
-
-      - name: Upload weighbridge application
-        uses: actions/upload-artifact@v4
-        with:
-          name: BaskolZarin-Windows
-          path: dist/BaskolZarin/**
-          if-no-files-found: error
-          compression-level: 9
-          retention-days: 14
-
-      # The server is a separate standard-library-only program; it does not bundle Qt or serial support.
-      - name: Build lightweight server application
-        shell: pwsh
-        run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name "MineralServer" server_main.py
           New-Item -ItemType Directory -Force "dist/MineralServer-Package" | Out-Null
           Copy-Item "dist/MineralServer.exe" "dist/MineralServer-Package/MineralServer.exe"
 
           @'
           MineralScale Server - Windows
-          Run MineralServer.exe on the accounting/server computer.
-          First launch: create the administrator username and password (minimum 10 characters).
+          Run MineralServer.exe on the server computer.
+          On first launch, create the administrator username and password (minimum 10 characters).
           The server listens on TCP port 5000. Allow this port through Windows Firewall on the private network.
-          Server database: data\mineral_server.db beside MineralServer.exe.
+          The data\mineral_server.db database is created automatically beside the executable.
           Keep the data folder to preserve server records and administrator credentials.
-          The server has no COM-port or weighing-scale reader.
+          This package does not include or build the weighbridge application and does not read a COM port.
           '@ | Set-Content -Encoding UTF8 "dist/MineralServer-Package/README-SERVER.txt"
 
-      - name: Upload server application
+      - name: Upload server artifact
         uses: actions/upload-artifact@v4
         with:
           name: MineralServer-Windows
-          path: dist/MineralServer-Package/**
+          path: dist/MineralServer-Package/*
           if-no-files-found: error
           compression-level: 9
           retention-days: 14
