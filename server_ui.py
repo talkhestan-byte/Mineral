@@ -308,9 +308,13 @@ class MineralScaleWindow(QMainWindow):
         if self.workstation_role == "server":
             # نسخه سرور همان API مرکزی را در کنار رابط اصلی PyQt اجرا می‌کند.
             server_backend.init_db()
-            self.server_httpd = ThreadingHTTPServer(("0.0.0.0", 5000), server_backend.APIHandler)
-            self.server_http_thread = threading.Thread(target=self.server_httpd.serve_forever, daemon=True)
-            self.server_http_thread.start()
+            try:
+                self.server_httpd = ThreadingHTTPServer(("0.0.0.0", 5000), server_backend.APIHandler)
+                self.server_http_thread = threading.Thread(target=self.server_httpd.serve_forever, daemon=True)
+                self.server_http_thread.start()
+            except OSError:
+                # اگر سرویس سرور از قبل روی پورت 5000 فعال است، همان سرویس استفاده می‌شود.
+                self.server_httpd = None
             self.save_button.setEnabled(False)
             self.save_button.setToolTip("صدور بارنامه فقط از رایانه باسکول مجاز است.")
             self.reset_button.setEnabled(False)
@@ -2939,7 +2943,7 @@ class MineralScaleWindow(QMainWindow):
         # آمار روز حتی هنگام مشاهده بارنامه‌های قبلی نیز باید در دسترس باشد.
         self.refresh_button.setEnabled(True)
         self.print_template_button.setEnabled(True)
-        self.print_button.setEnabled(bool(enabled and self.last_case_data))
+        self.print_button.setEnabled(bool(enabled and getattr(self, "last_case_data", None)))
 
     def navigate_invoice(self, direction):
         if not self.report_rows:
