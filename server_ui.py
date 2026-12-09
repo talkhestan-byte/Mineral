@@ -312,6 +312,7 @@ class MineralScaleWindow(QMainWindow):
             # و اصلاح بارنامه در پایگاه داده رابط اصلی در دسترس قرار می‌گیرد.
             try:
                 import_master_records(server_backend.read_master_records())
+                self.refresh_all()
             except Exception:
                 pass
             try:
