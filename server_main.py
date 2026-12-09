@@ -235,6 +235,7 @@ class APIHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        global LAST_CLIENT_SEEN, LAST_CLIENT_IP
         try:
             if self.path.startswith("/api/connection-status"):
                 return self.send_json(200, {
@@ -242,7 +243,6 @@ class APIHandler(BaseHTTPRequestHandler):
                     "client_ip": LAST_CLIENT_IP
                 })
             if self.path.startswith("/api/health"):
-                global LAST_CLIENT_SEEN, LAST_CLIENT_IP
                 LAST_CLIENT_SEEN = datetime.now().isoformat(timespec="seconds")
                 LAST_CLIENT_IP = self.client_address[0]
                 return self.send_json(200, {"success": True, "service": "MineralScale Server"})
