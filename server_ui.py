@@ -3039,8 +3039,12 @@ class MineralScaleWindow(QMainWindow):
         sale = payload.get("sale") or {}
         weighing = payload.get("weighing") or {}
 
-        def select_by_data(combo, value):
+        def select_by_data(combo, value, fallback_text=None):
+            # شناسه‌های داخلی در رایانه باسکول و سرور ممکن است متفاوت باشند؛
+            # در صورت عدم تطابق ID، رکورد با نام/پلاک طبیعی پیدا می‌شود.
             index = combo.findData(value)
+            if index < 0 and fallback_text:
+                index = combo.findText(str(fallback_text))
             if index >= 0:
                 previous = combo.blockSignals(True)
                 combo.setCurrentIndex(index)
@@ -3049,10 +3053,10 @@ class MineralScaleWindow(QMainWindow):
         customer_id = inputs.get("customer_id", customer.get("id"))
         vehicle_id = inputs.get("vehicle_id", vehicle.get("id"))
         product_id = inputs.get("product_id", product.get("id"))
-        select_by_data(self.customer_combo, customer_id)
-        select_by_data(self.vehicle_combo, vehicle_id)
-        select_by_data(self.product_combo, product_id)
-        self._last_vehicle_id = vehicle_id
+        select_by_data(self.customer_combo, customer_id, inputs.get("customer_name") or customer.get("name"))
+        select_by_data(self.vehicle_combo, vehicle_id, inputs.get("vehicle_plate") or vehicle.get("plate"))
+        select_by_data(self.product_combo, product_id, inputs.get("product_name") or product.get("name"))
+        self._last_vehicle_id = self.vehicle_combo.currentData()
 
         self.customer_code_input.setText(str(inputs.get("customer_code") or customer.get("code") or ""))
         self.vehicle_plate_input.setText(str(inputs.get("vehicle_plate") or vehicle.get("plate") or ""))
@@ -3221,13 +3225,17 @@ def main(workstation_role="scale"):
     connection_menu.addAction("بررسی وضعیت", check_network_connection)
     connection_timer = QTimer(parent)
     connection_timer.timeout.connect(check_network_connection)
-    connection_timer.start(5000)
-    if is_sync_enabled():
-        # IP ذخیره‌شده پس از هر بار اجرای برنامه خودکار بررسی و متصل می‌شود.
-        QTimer.singleShot(0, check_network_connection)
-        set_connection_state(False, "در حال برقراری خودکار ارتباط با IP ذخیره‌شده...")
+    if workstation_role == "scale":
+        connection_timer.start(5000)
+        if is_sync_enabled():
+            # IP ذخیره‌شده پس از هر بار اجرای برنامه خودکار بررسی و متصل می‌شود.
+            QTimer.singleShot(0, check_network_connection)
+            set_connection_state(False, "در حال برقراری خودکار ارتباط با IP ذخیره‌شده...")
+        else:
+            set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
     else:
-        set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
+        # رایانه سرور، کلاینت باسکول نیست و نباید چرخه اتصال/همگام‌سازی کلاینت را اجرا کند.
+        connection_timer.stop()
 
     child = MineralScaleWindow(workstation_role)
     if workstation_role == "server":
