@@ -1704,7 +1704,7 @@ class MineralScaleWindow(QMainWindow):
 
         page.loadFinished.connect(start_print)
         timeout_timer.timeout.connect(lambda: finish_print(False))
-        timeout_timer.start(20000)
+        timeout_timer.start(5000)
         base_url = QUrl.fromLocalFile(os.path.dirname(resource_path("preview_print_layout.html")) + os.sep)
         page.setHtml(html, base_url)
 
@@ -3222,6 +3222,9 @@ def main():
         set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
 
     child = MineralScaleWindow("scale")
+    # منوی عملیات باسکول هم‌ساختار با منوی نسخه مشترک سرور/باسکول است.
+    operation_menu = parent.menuBar().addMenu("عملیات")
+    operation_menu.addAction("ثبت", child.save_button.click)
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
