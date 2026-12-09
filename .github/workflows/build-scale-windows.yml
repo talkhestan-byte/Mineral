@@ -57,6 +57,7 @@ jobs:
           New-Item -ItemType Directory -Force $package | Out-Null
           Copy-Item "dist/BaskolZarin/*" $package -Recurse -Force
           New-Item -ItemType Directory -Force "$package/data" | Out-Null
+          New-Item -ItemType File -Force "$package/data/.keep" | Out-Null
           @'
           باسکول زرین - نسخه ویندوز
           برنامه را با اجرای BaskolZarin.exe باز کنید.
