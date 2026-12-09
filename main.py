@@ -38,6 +38,7 @@ from modules.master_data import (
 )
 from modules.settings import init_settings, get_setting, set_setting
 from modules.auth import authenticate_application
+from modules.jalali import JalaliDateInput, format_jalali_date, gregorian_to_jalali, jalali_to_gregorian
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
@@ -2533,14 +2534,12 @@ class MineralScaleWindow(QMainWindow):
         panel = QWidget()
         panel_layout = QVBoxLayout(panel)
         filter_row = QHBoxLayout()
-        self.report_from_date = QDateEdit()
-        self.report_from_date.setCalendarPopup(True)
-        self.report_from_date.setDisplayFormat("yyyy/MM/dd")
-        self.report_to_date = QDateEdit()
-        self.report_to_date.setCalendarPopup(True)
-        self.report_to_date.setDisplayFormat("yyyy/MM/dd")
+        self.report_from_date = JalaliDateInput()
+        self.report_to_date = JalaliDateInput()
         today = datetime.now().date()
-        self.report_from_date.setDate(QDate(today.year, today.month, 1))
+        jalali_year, jalali_month, _ = gregorian_to_jalali(today.year, today.month, today.day)
+        month_start = jalali_to_gregorian(jalali_year, jalali_month, 1)
+        self.report_from_date.setDate(QDate(month_start.year, month_start.month, month_start.day))
         self.report_to_date.setDate(QDate(today.year, today.month, today.day))
         self.report_customer_filter = QComboBox()
         self.report_customer_filter.addItem("همه مشتریان", "")
@@ -2658,7 +2657,7 @@ class MineralScaleWindow(QMainWindow):
             except (TypeError, ValueError):
                 gross, tare, net, amount = 0, 0, 0, 0
             records.append({
-                "date": created, "case": row.get("case_number", payload.get("case_number", "")),
+                "date": format_jalali_date(created), "case": row.get("case_number", payload.get("case_number", "")),
                 "customer": customer.get("name", ""), "vehicle": vehicle.get("plate", ""),
                 "driver": driver.get("name", ""), "product": product.get("name", ""),
                 "gross": gross, "tare": tare, "net": net, "amount": amount
@@ -2813,7 +2812,7 @@ class MineralScaleWindow(QMainWindow):
             weighing = payload.get("weighing") or {}
             sale = payload.get("sale") or {}
             values = [
-                row.get("case_number", ""), row.get("created_at", ""), customer, vehicle,
+                row.get("case_number", ""), format_jalali_date(row.get("created_at", ""), include_time=True), customer, vehicle,
                 weighing.get("net_weight_kg", row.get("net_weight", "")),
                 "{:,.0f}".format(float(sale.get("total_amount", row.get("total_amount", 0))))
             ]
@@ -2840,7 +2839,7 @@ class MineralScaleWindow(QMainWindow):
         dialog.setLayoutDirection(Qt.RightToLeft)
         dialog.resize(920, 520)
         layout = QVBoxLayout(dialog)
-        summary = QLabel("تاریخ: {}  |  تعداد فاکتور و بارنامه: {}".format(today, len(daily_rows)))
+        summary = QLabel("تاریخ: {}  |  تعداد فاکتور و بارنامه: {}".format(format_jalali_date(today), len(daily_rows)))
         layout.addWidget(summary)
 
         table = QTableWidget(len(daily_rows), 7)
@@ -2866,7 +2865,7 @@ class MineralScaleWindow(QMainWindow):
                 product.get("name") or "",
                 "{:,.0f}".format(float(weighing.get("net_weight_kg") or 0)),
                 "{:,.0f}".format(float(sale.get("total_amount") or row.get("total_amount") or 0)),
-                str(row.get("created_at") or payload.get("created_at") or "")[:19].replace("T", " ")
+                format_jalali_date(row.get("created_at") or payload.get("created_at") or "", include_time=True)
             ]
             for c, value in enumerate(values):
                 table.setItem(r, c, QTableWidgetItem(str(value)))
@@ -3036,7 +3035,7 @@ def main():
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
-    app.setApplicationName("باسکول زرین")
+    app.setApplicationName("معدن زرین ماسه")
     app.setWindowIcon(application_icon())
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
