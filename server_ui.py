@@ -12,6 +12,7 @@ import re
 import html as html_lib
 import tempfile
 import time
+from http.server import ThreadingHTTPServer
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
@@ -41,6 +42,7 @@ from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
 from client.sync import run_sync_loop, get_server_url, is_sync_enabled
+import server_main as server_backend
 
 
 APP_TITLE = "باسکول زرین | فروش و مدیریت باسکول"
@@ -302,8 +304,21 @@ class MineralScaleWindow(QMainWindow):
         self.refresh_all()
         if self.is_scale_station:
             self.start_scale_connection()
-        self.sync_thread = threading.Thread(target=run_sync_loop, daemon=True)
-        self.sync_thread.start()
+        self.server_httpd = None
+        if self.workstation_role == "server":
+            # نسخه سرور همان API مرکزی را در کنار رابط اصلی PyQt اجرا می‌کند.
+            server_backend.init_db()
+            self.server_httpd = ThreadingHTTPServer(("0.0.0.0", 5000), server_backend.APIHandler)
+            self.server_http_thread = threading.Thread(target=self.server_httpd.serve_forever, daemon=True)
+            self.server_http_thread.start()
+            self.save_button.setEnabled(False)
+            self.save_button.setToolTip("صدور بارنامه فقط از رایانه باسکول مجاز است.")
+            self.reset_button.setEnabled(False)
+            self._set_history_mode(True)
+            self.tabs.setCurrentWidget(self.reports_tab)
+        else:
+            self.sync_thread = threading.Thread(target=run_sync_loop, daemon=True)
+            self.sync_thread.start()
         self.master_refresh_timer = QTimer(self)
         self.master_refresh_timer.timeout.connect(self.refresh_master_views)
         self.master_refresh_timer.start(15000)
@@ -1767,9 +1782,10 @@ class MineralScaleWindow(QMainWindow):
             connection.close()
         # داده محلی اولویت دارد؛ نسخه تبدیل‌شده به ریال جای نسخه قدیمی سرور را می‌گیرد.
         cases = [dict(row) for row in rows]
-        if is_sync_enabled():
+        if self.workstation_role == "server" or is_sync_enabled():
             try:
-                response = requests.get(get_server_url() + "/api/cases?limit=500", timeout=1)
+                server_url = "http://127.0.0.1:5000" if self.workstation_role == "server" else get_server_url()
+                response = requests.get(server_url + "/api/cases?limit=500", timeout=3)
                 response.raise_for_status()
                 remote = response.json().get("cases", [])
                 cases.extend(remote)
@@ -3027,10 +3043,13 @@ class MineralScaleWindow(QMainWindow):
     def closeEvent(self, event):
         if hasattr(self, "scale_worker") and self.scale_worker.isRunning():
             self.scale_worker.stop()
+        if getattr(self, "server_httpd", None) is not None:
+            self.server_httpd.shutdown()
+            self.server_httpd.server_close()
         event.accept()
 
 
-def main():
+def main(workstation_role="scale"):
     # تنظیم لازم برای استفاده امن از Qt WebEngine در برنامه دسکتاپ.
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
@@ -3135,9 +3154,9 @@ def main():
     else:
         set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
 
-    child = MineralScaleWindow("scale")
+    child = MineralScaleWindow(workstation_role)
     subwindow = mdi.addSubWindow(child)
-    subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
+    subwindow.setWindowTitle("پنجره مدیریت و چاپ بارنامه‌ها" if workstation_role == "server" else "پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
     subwindow.resize(900, 620)
@@ -3149,4 +3168,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main("server" if "--server" in sys.argv else "scale")
