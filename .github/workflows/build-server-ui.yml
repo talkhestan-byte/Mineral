@@ -1,0 +1,82 @@
+name: Build Mineral Server UI (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - server-ui-from-main
+    paths:
+      - "server_ui.py"
+      - "server_ui_entry.py"
+      - "server_main.py"
+      - "modules/**"
+      - "client/**"
+      - "requirements-screen.txt"
+      - "preview_print_layout.html"
+      - "icon.ico"
+      - "نشان سیاه سازمان ملی استاندارد.png"
+      - ".github/workflows/build-server-ui.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mineral-server-ui-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: server-ui-from-main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-screen.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-screen.txt
+          python -m pip install pyinstaller
+
+      - name: Validate Python sources
+        run: python -m compileall -q server_ui.py server_ui_entry.py server_main.py modules client
+
+      - name: Build shared PyQt server application
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onedir --windowed --noupx --name MineralServer --icon icon.ico --hidden-import server_main --add-data "preview_print_layout.html;." --add-data "نشان سیاه سازمان ملی استاندارد.png;." server_ui_entry.py
+
+      - name: Package server application
+        shell: pwsh
+        run: |
+          $package = "dist/MineralServer-Package"
+          New-Item -ItemType Directory -Force $package | Out-Null
+          Copy-Item "dist/MineralServer/*" $package -Recurse -Force
+          New-Item -ItemType Directory -Force "$package/data" | Out-Null
+          New-Item -ItemType File -Force "$package/data/.keep" | Out-Null
+          @'
+          مینرال - نسخه سرور با رابط اصلی باسکول
+          برنامه را با اجرای MineralServer.exe باز کنید.
+          رابط کاربری از همان کد برنامه باسکول ساخته شده است.
+          این نسخه به پورت COM متصل نمی‌شود و صدور بارنامه جدید در آن غیرفعال است.
+          سرویس API روی پورت TCP 5000 اجرا می‌شود؛ در فایروال شبکه خصوصی اجازه دسترسی بدهید.
+          پوشه data را برای حفظ پایگاه داده و اطلاعات سرور نگه دارید.
+          پوشه _internal باید کنار فایل اجرایی باقی بماند.
+          '@ | Set-Content -Encoding UTF8 "$package/README-SERVER.txt"
+
+      - name: Upload executable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MineralServer-Shared-UI-Windows
+          path: dist/MineralServer-Package/**
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
