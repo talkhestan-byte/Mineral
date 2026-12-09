@@ -34,26 +34,64 @@ def _save_password(password):
 
 
 def authenticate_application(parent=None):
-    """Show one consistent login/recovery page in both desktop applications."""
+    """Compact, branded login and recovery dialog shared by both desktop apps."""
     stored_hash = get_setting("app_login_hash", "")
     dialog = QDialog(parent)
-    dialog.setWindowTitle("ورود و بازیابی رمز عبور | معدن زرین ماسه")
+    dialog.setWindowTitle("ورود امن | معدن زرین ماسه")
     dialog.setLayoutDirection(Qt.RightToLeft)
-    dialog.setMinimumWidth(440)
+    dialog.setFixedWidth(370)
+    dialog.setStyleSheet("""
+        QDialog {
+            background: #f1f5fb;
+            border: 1px solid #cbd8e8;
+            border-radius: 16px;
+        }
+        QLabel { color: #24364b; font-size: 9pt; }
+        QLabel#hero {
+            color: white; background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
+                stop:0 #123b67, stop:0.55 #1769aa, stop:1 #18a0a6);
+            border-radius: 12px; padding: 13px 12px;
+            font-size: 15pt; font-weight: 800;
+        }
+        QLabel#subtitle { color: #dceaf7; font-size: 8pt; }
+        QLabel#hint { color: #60748b; font-size: 8pt; }
+        QLineEdit {
+            background: white; color: #172b43; border: 1px solid #c8d5e4;
+            border-radius: 8px; padding: 7px 10px; min-height: 22px;
+            selection-background-color: #1769aa; font-size: 9pt;
+        }
+        QLineEdit:focus { border: 2px solid #2785c5; }
+        QPushButton {
+            color: #23415f; background: #e2eaf4; border: 1px solid #cad7e6;
+            border-radius: 8px; padding: 7px 10px; min-height: 25px;
+            font-size: 8pt; font-weight: 700;
+        }
+        QPushButton:hover { background: #d4e4f4; }
+        QPushButton#primary {
+            color: white; border: 0;
+            background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
+                stop:0 #1769aa, stop:1 #168b91);
+        }
+        QPushButton#primary:hover {
+            background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
+                stop:0 #12578f, stop:1 #11777d);
+        }
+        QStackedWidget { background: transparent; }
+    """)
     root = QVBoxLayout(dialog)
-    root.setContentsMargins(22, 18, 22, 18)
-    root.setSpacing(12)
+    root.setContentsMargins(14, 12, 14, 12)
+    root.setSpacing(8)
 
-    title = QLabel("ورود به برنامه")
-    title.setStyleSheet("font-size: 15pt; font-weight: 700;")
-    root.addWidget(title)
+    hero = QLabel("🔐  معدن زرین ماسه\nورود امن به نرم‌افزار")
+    hero.setObjectName("hero")
+    hero.setAlignment(Qt.AlignCenter)
+    root.addWidget(hero)
 
-    explanation = QLabel(
-        "رمز عبور برنامه را وارد کنید. در صورت فراموشی رمز، از گزینه بازیابی استفاده کنید. "
-        "کلید بازیابی ثابت در اختیار سازنده نرم‌افزار است."
-    )
-    explanation.setWordWrap(True)
-    root.addWidget(explanation)
+    subtitle = QLabel("برای ادامه، رمز عبور را وارد کنید یا از بازیابی رمز استفاده کنید.")
+    subtitle.setObjectName("hint")
+    subtitle.setWordWrap(True)
+    subtitle.setAlignment(Qt.AlignCenter)
+    root.addWidget(subtitle)
 
     pages = QStackedWidget()
     root.addWidget(pages)
@@ -62,49 +100,51 @@ def authenticate_application(parent=None):
         field = QLineEdit()
         field.setEchoMode(QLineEdit.Password)
         field.setMaxLength(32767)
-        field.setPlaceholderText(placeholder)
-        field.setMinimumHeight(34)
+        field.setPlaceholderText("🔑  " + placeholder)
         return field
 
-    # Login page
     login_page = QWidget()
     login_layout = QVBoxLayout(login_page)
-    login_layout.setContentsMargins(0, 4, 0, 0)
+    login_layout.setContentsMargins(2, 3, 2, 2)
+    login_layout.setSpacing(8)
     login_input = password_field("رمز عبور")
     login_layout.addWidget(login_input)
     login_buttons = QHBoxLayout()
-    login_button = QPushButton("ورود")
+    login_button = QPushButton("✓  ورود")
+    login_button.setObjectName("primary")
     login_button.setDefault(True)
-    forgot_button = QPushButton("فراموشی رمز عبور")
-    login_buttons.addWidget(login_button)
-    login_buttons.addWidget(forgot_button)
+    forgot_button = QPushButton("؟  فراموشی رمز")
+    login_buttons.addWidget(login_button, 1)
+    login_buttons.addWidget(forgot_button, 1)
     login_layout.addLayout(login_buttons)
     pages.addWidget(login_page)
 
-    # First-run password setup page
     setup_page = QWidget()
     setup_layout = QVBoxLayout(setup_page)
-    setup_layout.setContentsMargins(0, 4, 0, 0)
-    setup_layout.addWidget(QLabel("برای اولین اجرا، یک رمز دلخواه تعریف کنید. محدودیت حداقل یا حداکثر طول اختصاصی وجود ندارد."))
+    setup_layout.setContentsMargins(2, 3, 2, 2)
+    setup_layout.setSpacing(7)
+    setup_help = QLabel("برای نخستین اجرا، رمز دلخواه خود را تعیین کنید.")
+    setup_help.setWordWrap(True)
+    setup_layout.addWidget(setup_help)
     setup_password = password_field("رمز عبور جدید")
     setup_confirm = password_field("تکرار رمز عبور جدید")
     setup_layout.addWidget(setup_password)
     setup_layout.addWidget(setup_confirm)
     setup_buttons = QHBoxLayout()
-    setup_save = QPushButton("ثبت رمز و ورود")
+    setup_save = QPushButton("✓  ثبت رمز و ورود")
+    setup_save.setObjectName("primary")
     setup_cancel = QPushButton("انصراف")
-    setup_buttons.addWidget(setup_save)
-    setup_buttons.addWidget(setup_cancel)
+    setup_buttons.addWidget(setup_save, 1)
+    setup_buttons.addWidget(setup_cancel, 1)
     setup_layout.addLayout(setup_buttons)
     pages.addWidget(setup_page)
 
-    # Recovery page
     recovery_page = QWidget()
     recovery_layout = QVBoxLayout(recovery_page)
-    recovery_layout.setContentsMargins(0, 4, 0, 0)
+    recovery_layout.setContentsMargins(2, 3, 2, 2)
+    recovery_layout.setSpacing(7)
     recovery_help = QLabel(
-        "اگر رمز محلی را فراموش کرده‌اید، کلید یکتای بازیابی سازنده را وارد کنید؛ "
-        "پس از تأیید، می‌توانید رمز محلی جدیدی تعیین کنید."
+        "🔐 کلید یکتای بازیابی سازنده را وارد کنید؛ سپس رمز محلی جدید را تعیین کنید."
     )
     recovery_help.setWordWrap(True)
     recovery_layout.addWidget(recovery_help)
@@ -115,10 +155,11 @@ def authenticate_application(parent=None):
     recovery_layout.addWidget(recovery_new)
     recovery_layout.addWidget(recovery_confirm)
     recovery_buttons = QHBoxLayout()
-    recovery_save = QPushButton("تأیید و ذخیره رمز جدید")
-    recovery_back = QPushButton("بازگشت به ورود")
-    recovery_buttons.addWidget(recovery_save)
-    recovery_buttons.addWidget(recovery_back)
+    recovery_save = QPushButton("✓  ذخیره رمز جدید")
+    recovery_save.setObjectName("primary")
+    recovery_back = QPushButton("بازگشت")
+    recovery_buttons.addWidget(recovery_save, 1)
+    recovery_buttons.addWidget(recovery_back, 1)
     recovery_layout.addLayout(recovery_buttons)
     pages.addWidget(recovery_page)
 
@@ -141,7 +182,7 @@ def authenticate_application(parent=None):
         if valid:
             dialog.accept()
         else:
-            show_error("ورود ناموفق", "رمز عبور صحیح نیست. در صورت فراموشی، گزینه بازیابی رمز عبور را انتخاب کنید.")
+            show_error("ورود ناموفق", "رمز عبور صحیح نیست. در صورت فراموشی، بازیابی رمز را انتخاب کنید.")
             login_input.selectAll()
             login_input.setFocus()
 
@@ -185,7 +226,7 @@ def authenticate_application(parent=None):
         pages.setCurrentWidget(login_page)
         login_input.setFocus()
     else:
-        title.setText("تعریف رمز عبور اولیه")
+        hero.setText("🔐  معدن زرین ماسه\nتعریف رمز اولیه")
         pages.setCurrentWidget(setup_page)
         setup_password.setFocus()
 
