@@ -97,6 +97,30 @@ def get_validated_text(parent, title, label, pattern, max_length=80, initial="")
     return dialog.textValue(), accepted
 
 
+class NetworkCheckWorker(QThread):
+    """بررسی اتصال شبکه خارج از نخ رابط کاربری."""
+    result_ready = pyqtSignal(bool, str)
+
+    def __init__(self, server_url, parent=None):
+        super().__init__(parent)
+        self.server_url = str(server_url or "").rstrip("/")
+
+    def run(self):
+        try:
+            response = requests.get(self.server_url + "/api/health", timeout=3)
+            response.raise_for_status()
+            valid = bool(response.json().get("success"))
+            self.result_ready.emit(
+                valid,
+                "" if valid else "پاسخ سلامت سرور معتبر نیست."
+            )
+        except Exception as exc:
+            self.result_ready.emit(
+                False,
+                "سرور پاسخ نمی‌دهد: {}. IP، پورت 5000 و فایروال را بررسی کنید.".format(exc)
+            )
+
+
 class ScaleWorker(QThread):
     weight_changed = pyqtSignal(int)
     status_changed = pyqtSignal(str)
@@ -3028,11 +3052,14 @@ def main():
     # پنل اتصال شبکه در پنجره والد؛ چراغ فقط پس از پاسخ واقعی API سبز می‌شود.
     connection_menu = parent.menuBar().addMenu("اتصال")
     connection_toolbar = parent.addToolBar("وضعیت اتصال")
-    connection_led = QLabel("● قطع")
-    connection_led.setStyleSheet("color: #dc2626; font-weight: bold; padding: 4px 10px;")
-    connection_button = QPushButton("اتصال")
+    connection_led = QLabel("● قطع ارتباط")
+    connection_led.setMinimumWidth(110)
+    connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
+    connection_status = QLabel("وضعیت سرور: قطع")
+    connection_button = QPushButton("ثبت IP / اتصال")
     connection_toolbar.addWidget(connection_led)
     connection_toolbar.addWidget(connection_button)
+    parent.statusBar().addPermanentWidget(connection_status)
 
     def save_connection_setting(key, value):
         connection = get_connection()
@@ -3049,26 +3076,35 @@ def main():
     def set_connection_state(connected, detail=""):
         if connected:
             connection_led.setText("● متصل")
-            connection_led.setStyleSheet("color: #16a34a; font-weight: bold; padding: 4px 10px;")
+            connection_led.setStyleSheet("color: #16a34a; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
+            connection_status.setText("وضعیت سرور: متصل")
+            connection_status.setStyleSheet("color: #16a34a; font-weight: bold;")
             connection_led.setToolTip("ارتباط واقعی با سرور برقرار است.")
+            connection_status.setToolTip("ارتباط واقعی با سرور برقرار است.")
         else:
-            connection_led.setText("● قطع")
-            connection_led.setStyleSheet("color: #dc2626; font-weight: bold; padding: 4px 10px;")
-            connection_led.setToolTip(detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید.")
+            connection_led.setText("● قطع ارتباط")
+            connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
+            connection_status.setText("وضعیت سرور: قطع")
+            connection_status.setStyleSheet("color: #dc2626; font-weight: bold;")
+            help_text = detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید."
+            connection_led.setToolTip(help_text)
+            connection_status.setToolTip(help_text)
 
     def check_network_connection():
-        try:
-            response = requests.get(get_server_url().rstrip("/") + "/api/health", timeout=3)
-            response.raise_for_status()
-            ok = bool(response.json().get("success"))
-            set_connection_state(ok, "پاسخ سلامت سرور معتبر نیست." if not ok else "")
-        except Exception as exc:
-            set_connection_state(False, "سرور پاسخ نمی‌دهد: {}. IP، پورت 5000 و فایروال را بررسی کنید.".format(exc))
+        # تا زمانی که IP یک‌بار ذخیره نشده، هیچ آدرس پیش‌فرضی امتحان نمی‌شود.
+        if not is_sync_enabled():
+            set_connection_state(False, "برای شروع، IP سرور را یک‌بار از دکمه «ثبت IP / اتصال» وارد کنید.")
+            return
+        if hasattr(parent, "_connection_worker") and parent._connection_worker.isRunning():
+            return
+        parent._connection_worker = NetworkCheckWorker(get_server_url(), parent)
+        parent._connection_worker.result_ready.connect(set_connection_state)
+        parent._connection_worker.start()
 
     def connect_to_server():
-        current = get_server_url().rstrip("/")
+        current = get_server_url().rstrip("/") if is_sync_enabled() else ""
         address, accepted = QInputDialog.getText(
-            parent, "اتصال به سرور", "آدرس سرور (IP یا نام رایانه):",
+            parent, "اتصال به سرور", "IP رایانه سرور (پورت 5000 به‌صورت خودکار اضافه می‌شود):",
             QLineEdit.Normal, current
         )
         if not accepted:
@@ -3092,7 +3128,12 @@ def main():
     connection_timer = QTimer(parent)
     connection_timer.timeout.connect(check_network_connection)
     connection_timer.start(5000)
-    set_connection_state(False, "برای شروع، آدرس IP رایانه سرور را با دکمه اتصال ثبت کنید.")
+    if is_sync_enabled():
+        # IP ذخیره‌شده پس از هر بار اجرای برنامه خودکار بررسی و متصل می‌شود.
+        QTimer.singleShot(0, check_network_connection)
+        set_connection_state(False, "در حال برقراری خودکار ارتباط با IP ذخیره‌شده...")
+    else:
+        set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
 
     child = MineralScaleWindow("scale")
     subwindow = mdi.addSubWindow(child)
