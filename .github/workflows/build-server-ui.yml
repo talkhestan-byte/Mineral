@@ -15,6 +15,7 @@ on:
       - "preview_print_layout.html"
       - "icon.ico"
       - "نشان سیاه سازمان ملی استاندارد.png"
+      - "نشان-استاندارد-بدون-زمینه.svg"
       - ".github/workflows/build-server-ui.yml"
 
 permissions:
@@ -53,7 +54,7 @@ jobs:
       - name: Build shared PyQt server application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --noupx --name MineralServer --icon icon.ico --hidden-import server_main --add-data "preview_print_layout.html;." --add-data "نشان سیاه سازمان ملی استاندارد.png;." --add-data "icon.ico;." server_ui_entry.py
+          pyinstaller --noconfirm --clean --onedir --windowed --noupx --name MineralServer --icon icon.ico --hidden-import server_main --add-data "preview_print_layout.html;." --add-data "نشان سیاه سازمان ملی استاندارد.png;." --add-data "نشان-استاندارد-بدون-زمینه.svg;." --add-data "icon.ico;." server_ui_entry.py
 
       - name: Package server application
         shell: pwsh
@@ -77,16 +78,24 @@ jobs:
         shell: pwsh
         run: |
           $exe = Join-Path (Get-Location) "dist/MineralServer-Package/MineralServer.exe"
-          $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
-          try {
-            Start-Sleep -Seconds 8
-            if ($process.HasExited) {
-              throw "MineralServer.exe exited during startup."
+          $working = Split-Path $exe
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            Write-Host "Server startup smoke test $attempt of 3"
+            $process = Start-Process -FilePath $exe -WorkingDirectory $working -PassThru
+            try {
+              Start-Sleep -Seconds 8
+              $process.Refresh()
+              if ($process.HasExited) {
+                throw "MineralServer.exe exited during startup attempt $attempt."
+              }
+              Write-Host "MineralServer.exe stayed running on startup attempt $attempt."
+            } finally {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+              Wait-Process -Id $process.Id -Timeout 10 -ErrorAction SilentlyContinue
             }
-            Write-Host "Packaged MineralServer.exe stayed running and reached the login gate."
-          } finally {
-            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
           }
+          Write-Host "Packaged MineralServer.exe passed three consecutive startup checks."
 
       - name: Upload executable package
         uses: actions/upload-artifact@v4
