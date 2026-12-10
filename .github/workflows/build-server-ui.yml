@@ -15,7 +15,6 @@ on:
       - "preview_print_layout.html"
       - "icon.ico"
       - "INSO.svg"
-      - "INSO.svg"
       - ".github/workflows/build-server-ui.yml"
 
 permissions:
@@ -54,7 +53,7 @@ jobs:
       - name: Build shared PyQt server application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --noupx --name MineralServer --icon icon.ico --hidden-import server_main --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --add-data "INSO.svg;." --add-data "icon.ico;." server_ui_entry.py
+          pyinstaller --noconfirm --clean --onedir --windowed --noupx --name MineralServer --icon icon.ico --hidden-import server_main --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --add-data "icon.ico;." server_ui_entry.py
 
       - name: Package server application
         shell: pwsh
