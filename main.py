@@ -3225,8 +3225,8 @@ def main():
         check_network_connection()
 
     connection_button.clicked.connect(connect_to_server)
-    connection_menu.addAction("🔗 اتصال به سرور", connect_to_server)
-    connection_menu.addAction("● بررسی وضعیت اتصال", check_network_connection)
+    connection_menu.addAction("اتصال", connect_to_server)
+    connection_menu.addAction("بررسی وضعیت", check_network_connection)
     connection_timer = QTimer(parent)
     connection_timer.timeout.connect(check_network_connection)
     connection_timer.start(5000)
@@ -3238,6 +3238,8 @@ def main():
         set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
 
     child = MineralScaleWindow("scale")
+    operation_menu = parent.menuBar().addMenu("عملیات")
+    operation_menu.addAction("ثبت", child.save_button.click)
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
