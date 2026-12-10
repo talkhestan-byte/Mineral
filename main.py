@@ -1364,6 +1364,7 @@ class MineralScaleWindow(QMainWindow):
             case_data["case_date"] = "{}T{}".format(
                 selected_date, datetime.now().strftime("%H:%M:%S")
             )
+            case_data["case_date_jalali"] = self.app_date_input.text().strip()
             case_data["sale"]["freight_amount"] = self.freight.value()
             case_data["sale"]["discount_amount"] = self.discount.value()
             case_data["sale"]["goods_amount_with_vat"] = (
