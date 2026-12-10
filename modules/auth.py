@@ -9,7 +9,7 @@ from PyQt5.QtWidgets import (
     QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QHBoxLayout,
     QWidget, QStackedWidget, QMessageBox
 )
-from modules.settings import get_setting, set_setting
+from modules.settings import get_setting, get_connection
 
 # The creator's fixed recovery key is stored as a PBKDF2 digest, never plaintext.
 _RECOVERY_SALT = bytes.fromhex("9f2b1c7d4a6e8f013579bdf02468ace0")
@@ -29,9 +29,21 @@ def _is_recovery_key(password):
 
 def _save_password(password):
     salt = secrets.token_bytes(16)
-    set_setting("app_login_salt", salt.hex())
-    set_setting("app_login_hash", _digest(password, salt))
-
+    password_hash = _digest(password, salt)
+    # Store salt and hash in one transaction so another app instance can
+    # never observe a mismatched pair while a password is being changed.
+    connection = get_connection()
+    try:
+        now = __import__("datetime").datetime.now().isoformat(timespec="seconds")
+        for key, value in (("app_login_salt", salt.hex()), ("app_login_hash", password_hash)):
+            connection.execute(
+                "INSERT INTO app_settings(setting_key, setting_value, updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value, updated_at=excluded.updated_at",
+                (key, value, now),
+            )
+        connection.commit()
+    finally:
+        connection.close()
 
 def authenticate_application(parent=None):
     """Compact, branded login and recovery dialog shared by both desktop apps."""
@@ -218,7 +230,7 @@ def authenticate_application(parent=None):
         pages.setCurrentWidget(login_page)
         login_input.setFocus()
     else:
-        hero.setText("🔐  معدن زرین ماسه\nتعریف رمز اولیه")
+        hero.setText("🔐  تعریف رمز اولیه")
         pages.setCurrentWidget(setup_page)
         setup_password.setFocus()
 
