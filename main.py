@@ -1484,7 +1484,7 @@ class MineralScaleWindow(QMainWindow):
         embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
         if not embedded_png:
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
-        logo_png_base64 = re.sub(rb"\\s+", b"", embedded_png.group(1)).decode("ascii")
+        logo_png_base64 = embedded_png.group(1).decode("ascii")
         logo_data_uri = "data:image/png;base64," + logo_png_base64
         image_tag = 'src="{}" width="76" height="76" style="width:76px;height:76px;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
