@@ -3463,18 +3463,13 @@ def main(workstation_role="scale"):
     main_menu = parent.menuBar().addMenu("منو")
     connection_menu = main_menu.addMenu("اتصال")
     connection_toolbar = parent.addToolBar("وضعیت اتصال")
-    connection_led = QLabel("● قطع ارتباط")
-    connection_led.setMinimumWidth(110)
-    connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
-    connection_status = QLabel("وضعیت سرور: قطع")
-    if workstation_role == "server":
-        connection_toolbar.hide()
-        connection_led.setText("●")
-        parent.statusBar().addPermanentWidget(connection_led)
-        connection_status.hide()
-    else:
-        connection_toolbar.addWidget(connection_led)
-        parent.statusBar().addPermanentWidget(connection_status)
+    connection_toolbar.setMovable(False)
+    connection_toolbar.setFloatable(False)
+    connection_led = QLabel("●")
+    connection_led.setMinimumWidth(24)
+    connection_led.setAlignment(Qt.AlignCenter)
+    connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 15pt; padding: 0 6px;")
+    connection_toolbar.addWidget(connection_led)
 
     def save_connection_setting(key, value):
         connection = get_connection()
@@ -3489,21 +3484,13 @@ def main(workstation_role="scale"):
             connection.close()
 
     def set_connection_state(connected, detail=""):
+        connection_led.setText("●")
         if connected:
-            connection_led.setText("●")
-            connection_led.setStyleSheet("color: #16a34a; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
-            connection_status.setText("وضعیت سرور: متصل")
-            connection_status.setStyleSheet("color: #16a34a; font-weight: bold;")
+            connection_led.setStyleSheet("color: #16a34a; font-weight: bold; font-size: 15pt; padding: 0 6px;")
             connection_led.setToolTip("ارتباط واقعی با سرور برقرار است.")
-            connection_status.setToolTip("ارتباط واقعی با سرور برقرار است.")
         else:
-            connection_led.setText("●")
-            connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
-            connection_status.setText("وضعیت سرور: قطع")
-            connection_status.setStyleSheet("color: #dc2626; font-weight: bold;")
-            help_text = detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید."
-            connection_led.setToolTip(help_text)
-            connection_status.setToolTip(help_text)
+            connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 15pt; padding: 0 6px;")
+            connection_led.setToolTip(detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید.")
 
     def check_network_connection():
         if workstation_role == "server":
@@ -3515,10 +3502,10 @@ def main(workstation_role="scale"):
                 except Exception:
                     age = 9999
             if age <= 20:
-                connection_led.setStyleSheet("color: #16a34a; font-size: 15pt; padding: 0 8px;")
+                connection_led.setStyleSheet("color: #16a34a; font-size: 15pt; padding: 0 6px;")
                 connection_led.setToolTip("ارتباط باسکول برقرار است؛ آخرین ارتباط: {}".format(seen))
             else:
-                connection_led.setStyleSheet("color: #dc2626; font-size: 15pt; padding: 0 8px;")
+                connection_led.setStyleSheet("color: #dc2626; font-size: 15pt; padding: 0 6px;")
                 connection_led.setToolTip("در ۲۰ ثانیه اخیر ارتباطی از باسکول دریافت نشده است.")
             return
         # تا زمانی که IP یک‌بار ذخیره نشده، هیچ آدرس پیش‌فرضی امتحان نمی‌شود.
@@ -3582,8 +3569,6 @@ def main(workstation_role="scale"):
     share_menu = main_menu.addMenu("ارسال فاکتور")
     share_menu.addAction("مشتری‌ها", lambda: child.open_invoice_sharing("customer"))
     share_menu.addAction("خودروها", lambda: child.open_invoice_sharing("vehicle"))
-    if workstation_role == "server":
-        connection_status.hide()
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره مدیریت و چاپ بارنامه‌ها" if workstation_role == "server" else "پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
