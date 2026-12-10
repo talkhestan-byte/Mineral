@@ -81,16 +81,10 @@ def authenticate_application(parent=None):
     root.setContentsMargins(10, 9, 10, 9)
     root.setSpacing(5)
 
-    hero = QLabel("🔐  معدن زرین ماسه\nورود امن به نرم‌افزار")
+    hero = QLabel("🔐  معدن زرین ماسه | ورود")
     hero.setObjectName("hero")
     hero.setAlignment(Qt.AlignCenter)
     root.addWidget(hero)
-
-    subtitle = QLabel("برای ادامه، رمز عبور را وارد کنید یا از بازیابی رمز استفاده کنید.")
-    subtitle.setObjectName("hint")
-    subtitle.setWordWrap(True)
-    subtitle.setAlignment(Qt.AlignCenter)
-    root.addWidget(subtitle)
 
     pages = QStackedWidget()
     root.addWidget(pages)
@@ -105,7 +99,7 @@ def authenticate_application(parent=None):
     login_page = QWidget()
     login_layout = QVBoxLayout(login_page)
     login_layout.setContentsMargins(2, 3, 2, 2)
-    login_layout.setSpacing(8)
+    login_layout.setSpacing(5)
     login_input = password_field("رمز عبور")
     login_layout.addWidget(login_input)
     login_buttons = QHBoxLayout()
@@ -121,10 +115,7 @@ def authenticate_application(parent=None):
     setup_page = QWidget()
     setup_layout = QVBoxLayout(setup_page)
     setup_layout.setContentsMargins(2, 3, 2, 2)
-    setup_layout.setSpacing(7)
-    setup_help = QLabel("برای نخستین اجرا، رمز دلخواه خود را تعیین کنید.")
-    setup_help.setWordWrap(True)
-    setup_layout.addWidget(setup_help)
+    setup_layout.setSpacing(5)
     setup_password = password_field("رمز عبور جدید")
     setup_confirm = password_field("تکرار رمز عبور جدید")
     setup_layout.addWidget(setup_password)
@@ -141,12 +132,7 @@ def authenticate_application(parent=None):
     recovery_page = QWidget()
     recovery_layout = QVBoxLayout(recovery_page)
     recovery_layout.setContentsMargins(2, 3, 2, 2)
-    recovery_layout.setSpacing(7)
-    recovery_help = QLabel(
-        "🔐 کلید یکتای بازیابی سازنده را وارد کنید؛ سپس رمز محلی جدید را تعیین کنید."
-    )
-    recovery_help.setWordWrap(True)
-    recovery_layout.addWidget(recovery_help)
+    recovery_layout.setSpacing(5)
     recovery_input = password_field("کلید بازیابی سازنده")
     recovery_new = password_field("رمز عبور جدید")
     recovery_confirm = password_field("تکرار رمز عبور جدید")
@@ -174,9 +160,16 @@ def authenticate_application(parent=None):
             dialog.accept()
             return
         try:
-            salt = bytes.fromhex(get_setting("app_login_salt", ""))
-            valid = bool(stored_hash) and hmac.compare_digest(_digest(password, salt), stored_hash)
-        except (ValueError, TypeError):
+            # Reload credentials on every attempt to avoid stale values across app instances.
+            current_hash = str(get_setting("app_login_hash", "") or "")
+            salt_text = str(get_setting("app_login_salt", "") or "")
+            salt = bytes.fromhex(salt_text)
+            valid = (
+                len(salt) == 16
+                and len(current_hash) == 64
+                and hmac.compare_digest(_digest(password, salt), current_hash)
+            )
+        except (ValueError, TypeError, UnicodeError):
             valid = False
         if valid:
             dialog.accept()
