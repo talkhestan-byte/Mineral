@@ -3380,21 +3380,13 @@ def main():
     main_menu = parent.menuBar().addMenu("منو")
     connection_menu = main_menu.addMenu("اتصال")
     connection_toolbar = parent.addToolBar("وضعیت اتصال")
-    connection_led = QLabel("● قطع ارتباط")
-    connection_led.setMinimumWidth(110)
-    connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
-    connection_status = QLabel("وضعیت سرور: قطع")
-    connection_button = QPushButton("🔗 اتصال به سرور")
-    connection_button.setToolTip("ثبت یا تغییر IP رایانه سرور و برقراری ارتباط")
-    connection_button.setMinimumHeight(30)
-    connection_button.setStyleSheet(
-        "QPushButton { background:#1769aa; color:white; border:0; border-radius:7px; "
-        "padding:5px 12px; font-weight:700; } "
-        "QPushButton:hover { background:#12578f; }"
-    )
+    connection_toolbar.setMovable(False)
+    connection_toolbar.setFloatable(False)
+    connection_led = QLabel("●")
+    connection_led.setMinimumWidth(24)
+    connection_led.setAlignment(Qt.AlignCenter)
+    connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 15pt; padding: 0 6px;")
     connection_toolbar.addWidget(connection_led)
-    connection_toolbar.addWidget(connection_button)
-    parent.statusBar().addPermanentWidget(connection_status)
 
     def save_connection_setting(key, value):
         connection = get_connection()
@@ -3409,21 +3401,13 @@ def main():
             connection.close()
 
     def set_connection_state(connected, detail=""):
+        connection_led.setText("●")
         if connected:
-            connection_led.setText("●")
-            connection_led.setStyleSheet("color: #16a34a; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
-            connection_status.setText("وضعیت سرور: متصل")
-            connection_status.setStyleSheet("color: #16a34a; font-weight: bold;")
+            connection_led.setStyleSheet("color: #16a34a; font-weight: bold; font-size: 15pt; padding: 0 6px;")
             connection_led.setToolTip("ارتباط واقعی با سرور برقرار است.")
-            connection_status.setToolTip("ارتباط واقعی با سرور برقرار است.")
         else:
-            connection_led.setText("●")
-            connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 11pt; padding: 5px 12px;")
-            connection_status.setText("وضعیت سرور: قطع")
-            connection_status.setStyleSheet("color: #dc2626; font-weight: bold;")
-            help_text = detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید."
-            connection_led.setToolTip(help_text)
-            connection_status.setToolTip(help_text)
+            connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 15pt; padding: 0 6px;")
+            connection_led.setToolTip(detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید.")
 
     def check_network_connection():
         # تا زمانی که IP یک‌بار ذخیره نشده، هیچ آدرس پیش‌فرضی امتحان نمی‌شود.
@@ -3457,7 +3441,6 @@ def main():
         save_connection_setting("sync_enabled", "1")
         check_network_connection()
 
-    connection_button.clicked.connect(connect_to_server)
     connection_menu.addAction("اتصال", connect_to_server)
     connection_menu.addAction("بررسی وضعیت", check_network_connection)
     connection_timer = QTimer(parent)
