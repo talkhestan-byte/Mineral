@@ -2965,6 +2965,12 @@ class MineralScaleWindow(QMainWindow):
         item = tree.currentItem()
         key = item.data(0, Qt.UserRole) if item else None
         if not key:
+            self.report_window_title.setText("یک گزارش از زیرشاخه‌های درختواره انتخاب کنید")
+            self.report_window_table.setRowCount(0)
+            self.report_window_table.setColumnCount(0)
+            self.report_summary_label.setText("تعداد بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows)))
+            self.current_report_headers = []
+            self.current_report_rows = []
             return
 
         start_date = self.report_from_date.date().toString("yyyy-MM-dd")
@@ -3130,7 +3136,7 @@ class MineralScaleWindow(QMainWindow):
         if self.workstation_role == "server" or is_sync_enabled():
             try:
                 cases_url = "http://127.0.0.1:5000" if self.workstation_role == "server" else get_server_url()
-                response = requests.get(cases_url + "/api/cases?limit=500", timeout=3)
+                response = requests.get(cases_url + "/api/cases?limit=5000", timeout=3)
                 response.raise_for_status()
                 result = response.json()
                 if result.get("success"):
@@ -3142,7 +3148,7 @@ class MineralScaleWindow(QMainWindow):
         connection = get_connection()
         try:
             local_rows = [dict(row) for row in connection.execute(
-                "SELECT case_number, created_at, payload_json FROM local_cases ORDER BY id DESC LIMIT 500"
+                "SELECT case_uuid, case_number, created_at, payload_json FROM local_cases ORDER BY id DESC"
             ).fetchall()]
         finally:
             connection.close()
@@ -3193,6 +3199,8 @@ class MineralScaleWindow(QMainWindow):
         for row in self.report_rows:
             payload = self.report_payload(row)
             created = self.case_business_timestamp(row, payload)[:10]
+            if not created:
+                created = self.case_business_timestamp({"created_at": row.get("created_at")}, {})[:10]
             if created == today:
                 daily_rows.append(row)
 
@@ -3204,7 +3212,7 @@ class MineralScaleWindow(QMainWindow):
         summary = QLabel("تاریخ انتخابی: {}  |  تعداد فاکتور و بارنامه: {}".format(format_jalali_date(today), len(daily_rows)))
         layout.addWidget(summary)
 
-        table = QTableWidget(len(daily_rows), 7)
+        table = QTableWidget(max(1, len(daily_rows)), 7)
         table.setHorizontalHeaderLabels([
             "شماره بارنامه", "مشتری", "پلاک خودرو", "مصالح",
             "وزن خالص (کیلوگرم)", "مبلغ کل (ریال)", "تاریخ ثبت"
@@ -3232,6 +3240,9 @@ class MineralScaleWindow(QMainWindow):
             for c, value in enumerate(values):
                 table.setItem(r, c, QTableWidgetItem(str(value)))
             table.item(r, 0).setData(Qt.UserRole, r)
+        if not daily_rows:
+            table.setSpan(0, 0, 1, 7)
+            table.setItem(0, 0, QTableWidgetItem("برای تاریخ انتخاب‌شده بارنامه‌ای پیدا نشد. تعداد کل بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows))))
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(table)
@@ -3307,7 +3318,7 @@ class MineralScaleWindow(QMainWindow):
         if not payload and row.get("case_uuid") and (self.workstation_role == "server" or is_sync_enabled()):
             try:
                 cases_url = "http://127.0.0.1:5000" if self.workstation_role == "server" else get_server_url()
-                response = requests.get(cases_url + "/api/cases?limit=500", timeout=3)
+                response = requests.get(cases_url + "/api/cases?limit=5000", timeout=3)
                 response.raise_for_status()
                 for item in response.json().get("cases", []):
                     if item.get("case_uuid") == row.get("case_uuid") or item.get("case_number") == row.get("case_number"):
