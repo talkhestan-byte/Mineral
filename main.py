@@ -1730,6 +1730,7 @@ class MineralScaleWindow(QMainWindow):
             )[:10]
             if business_date == selected_date:
                 self.report_index = index
+                self.last_case_data = None
                 self.navigate_invoice(0)
                 case_data = getattr(self, "last_case_data", None)
                 if isinstance(case_data, dict) and case_data:
@@ -2918,11 +2919,11 @@ class MineralScaleWindow(QMainWindow):
                 daily_rows.append(row)
 
         dialog = QDialog(self)
-        dialog.setWindowTitle("آمار روز | فاکتورها و بارنامه‌های امروز")
+        dialog.setWindowTitle("آمار روز | فاکتورها و بارنامه‌های تاریخ انتخاب‌شده")
         dialog.setLayoutDirection(Qt.RightToLeft)
         dialog.resize(920, 520)
         layout = QVBoxLayout(dialog)
-        summary = QLabel("تاریخ: {}  |  تعداد فاکتور و بارنامه: {}".format(format_jalali_date(today), len(daily_rows)))
+        summary = QLabel("تاریخ انتخابی: {}  |  تعداد فاکتور و بارنامه: {}".format(format_jalali_date(today), len(daily_rows)))
         layout.addWidget(summary)
 
         table = QTableWidget(len(daily_rows), 7)
