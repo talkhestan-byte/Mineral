@@ -64,8 +64,6 @@ def authenticate_application(parent=None):
             border-radius: 12px; padding: 8px 8px;
             font-size: 12pt; font-weight: 800;
         }
-        QLabel#subtitle { color: #dceaf7; font-size: 8pt; }
-        QLabel#hint { color: #60748b; font-size: 8pt; }
         QLineEdit {
             background: white; color: #172b43; border: 1px solid #c8d5e4;
             border-radius: 8px; padding: 5px 8px; min-height: 19px;
@@ -186,7 +184,7 @@ def authenticate_application(parent=None):
         if valid:
             dialog.accept()
         else:
-            show_error("ورود ناموفق", "رمز عبور صحیح نیست. در صورت فراموشی، بازیابی رمز را انتخاب کنید.")
+            show_error("ورود ناموفق", "رمز نادرست است.")
             login_input.selectAll()
             login_input.setFocus()
 
