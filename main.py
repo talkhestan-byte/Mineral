@@ -2610,7 +2610,7 @@ class MineralScaleWindow(QMainWindow):
         filter_row = QHBoxLayout()
         self.report_from_date = JalaliDateInput()
         self.report_to_date = JalaliDateInput()
-        today = datetime.now().date()
+        today = self.app_date_input.date().toPyDate()
         jalali_year, jalali_month, _ = gregorian_to_jalali(today.year, today.month, today.day)
         month_start = jalali_to_gregorian(jalali_year, jalali_month, 1)
         self.report_from_date.setDate(QDate(month_start.year, month_start.month, month_start.day))
