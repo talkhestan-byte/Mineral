@@ -417,6 +417,14 @@ class MineralScaleWindow(QMainWindow):
         # عنوان اصلی
         root.addWidget(create_section_title("📄  صدور فاکتور فروش مصالح", "pageTitle"))
 
+        app_date_row = QHBoxLayout()
+        app_date_row.addWidget(QLabel("تاریخ کاری برنامه:"))
+        self.app_date_input = JalaliDateInput()
+        self.app_date_input.setMaximumWidth(118)
+        self.app_date_input.setToolTip("این تاریخ مبنای شماره حواله و آمار روز خواهد بود.")
+        app_date_row.addWidget(self.app_date_input)
+        app_date_row.addStretch(1)
+        root.addLayout(app_date_row)
 
         # --- بخش بالایی (اطلاعات مشتری و خودرو) ---
         top_widget = QWidget()
@@ -1359,6 +1367,10 @@ class MineralScaleWindow(QMainWindow):
                     self.destination_label.text().strip()
                 )
             )
+            selected_date = self.app_date_input.date().toString("yyyy-MM-dd")
+            case_data["case_date"] = "{}T{}".format(
+                selected_date, datetime.now().strftime("%H:%M:%S")
+            )
             case_data["sale"]["freight_amount"] = self.freight.value()
             case_data["sale"]["discount_amount"] = self.discount.value()
             case_data["sale"]["goods_amount_with_vat"] = (
@@ -1701,11 +1713,32 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در چاپ بارنامه", str(exc))
     def print_last_invoice(self):
-        case_data = getattr(self, "last_case_data", None)
-        if not case_data:
-            QMessageBox.information(self, "چاپ بارنامه", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
-            return
-        self.ask_print_mode_and_print(case_data)
+        # اگر بارنامه‌ای در حالت مشاهده روی صفحه باز است، همان نسخه چاپ می‌شود.
+        if getattr(self, "_history_mode", False):
+            case_data = getattr(self, "last_case_data", None)
+            if isinstance(case_data, dict) and case_data:
+                self.ask_print_mode_and_print(case_data)
+                return
+
+        selected_date = self.app_date_input.date().toString("yyyy-MM-dd")
+        self.refresh_reports()
+        for index, row in enumerate(self.report_rows):
+            payload = self.report_payload(row)
+            business_date = str(
+                payload.get("case_date") or row.get("case_date")
+                or payload.get("created_at") or row.get("created_at") or ""
+            )[:10]
+            if business_date == selected_date:
+                self.report_index = index
+                self.navigate_invoice(0)
+                case_data = getattr(self, "last_case_data", None)
+                if isinstance(case_data, dict) and case_data:
+                    self.ask_print_mode_and_print(case_data)
+                return
+        QMessageBox.information(
+            self, "چاپ بارنامه",
+            "برای تاریخ انتخاب‌شده بارنامه‌ای ثبت نشده است."
+        )
 
     def refresh_all(self):
         self.load_combos()
@@ -2569,6 +2602,7 @@ class MineralScaleWindow(QMainWindow):
                 item.setData(0, Qt.UserRole, key)
                 group.addChild(item)
         tree.expandAll()
+        first_report_item = tree.topLevelItem(0).child(0).child(0)
         splitter.addWidget(tree)
 
         panel = QWidget()
@@ -2637,7 +2671,11 @@ class MineralScaleWindow(QMainWindow):
         buttons.addWidget(close_btn)
         panel_layout.addLayout(buttons)
 
+        self.current_report_headers = []
+        self.current_report_rows = []
+        tree.itemClicked.connect(lambda item, col: self.render_selected_report(tree))
         tree.itemDoubleClicked.connect(lambda item, col: self.render_selected_report(tree))
+        tree.itemActivated.connect(lambda item, col: self.render_selected_report(tree))
         tree.currentItemChanged.connect(lambda current, previous: self.render_selected_report(tree))
         self.report_from_date.dateChanged.connect(lambda value: self.render_selected_report(tree))
         self.report_to_date.dateChanged.connect(lambda value: self.render_selected_report(tree))
@@ -2648,6 +2686,8 @@ class MineralScaleWindow(QMainWindow):
         splitter.addWidget(panel)
         splitter.setStretchFactor(1, 1)
         outer.addWidget(splitter)
+        tree.setCurrentItem(first_report_item)
+        self.render_selected_report(tree)
         dialog.exec_()
 
     def report_payload(self, row):
@@ -2674,7 +2714,7 @@ class MineralScaleWindow(QMainWindow):
 
         for row in self.report_rows:
             payload = self.report_payload(row)
-            created = str(row.get("created_at") or payload.get("created_at") or payload.get("case_date") or "")[:10]
+            created = str(payload.get("case_date") or row.get("case_date") or payload.get("created_at") or row.get("created_at") or "")[:10]
             if created and (created < start_date or created > end_date):
                 continue
             customer = payload.get("customer") or {}
@@ -2866,11 +2906,11 @@ class MineralScaleWindow(QMainWindow):
     def open_daily_stats(self):
         """نمایش فاکتورها و بارنامه‌های امروز؛ انتخاب هر ردیف فقط برای مشاهده و چاپ است."""
         self.refresh_reports()
-        today = datetime.now().strftime("%Y-%m-%d")
+        today = self.app_date_input.date().toString("yyyy-MM-dd")
         daily_rows = []
         for row in self.report_rows:
             payload = self.report_payload(row)
-            created = str(row.get("created_at") or payload.get("created_at") or payload.get("case_date") or "")[:10]
+            created = str(payload.get("case_date") or row.get("case_date") or payload.get("created_at") or row.get("created_at") or "")[:10]
             if created == today:
                 daily_rows.append(row)
 
@@ -2994,6 +3034,13 @@ class MineralScaleWindow(QMainWindow):
             return
 
         self.last_case_data = payload
+        business_date = str(payload.get("case_date") or payload.get("created_at") or "")[:10]
+        if business_date:
+            try:
+                parsed_date = datetime.strptime(business_date, "%Y-%m-%d").date()
+                self.app_date_input.setDate(QDate(parsed_date.year, parsed_date.month, parsed_date.day))
+            except ValueError:
+                pass
         self._set_history_mode(True)
         inputs = payload.get("invoice_inputs") or {}
         customer = payload.get("customer") or {}
