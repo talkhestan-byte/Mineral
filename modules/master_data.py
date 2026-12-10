@@ -262,7 +262,7 @@ def list_customers(search=""):
         query = """
             SELECT * FROM customers
             WHERE name LIKE ? OR code LIKE ?
-            ORDER BY name
+            ORDER BY created_at ASC, id ASC
         """
 
         term = "%{}%".format(search)
@@ -492,7 +492,7 @@ def list_vehicles(search=""):
         rows = connection.execute("""
             SELECT * FROM vehicles
             WHERE is_active=1 AND plate LIKE ?
-            ORDER BY plate
+            ORDER BY created_at ASC, id ASC
         """, (term,)).fetchall()
         return [dict(row) for row in rows]
     finally:
