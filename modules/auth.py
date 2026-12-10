@@ -35,11 +35,10 @@ def _save_password(password):
 
 def authenticate_application(parent=None):
     """Compact, branded login and recovery dialog shared by both desktop apps."""
-    stored_hash = get_setting("app_login_hash", "")
     dialog = QDialog(parent)
     dialog.setWindowTitle("ورود امن | معدن زرین ماسه")
     dialog.setLayoutDirection(Qt.RightToLeft)
-    dialog.setFixedWidth(370)
+    dialog.setFixedWidth(300)
     dialog.setStyleSheet("""
         QDialog {
             background: #f1f5fb;
@@ -50,20 +49,20 @@ def authenticate_application(parent=None):
         QLabel#hero {
             color: white; background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
                 stop:0 #123b67, stop:0.55 #1769aa, stop:1 #18a0a6);
-            border-radius: 12px; padding: 13px 12px;
-            font-size: 15pt; font-weight: 800;
+            border-radius: 12px; padding: 8px 8px;
+            font-size: 12pt; font-weight: 800;
         }
         QLabel#subtitle { color: #dceaf7; font-size: 8pt; }
         QLabel#hint { color: #60748b; font-size: 8pt; }
         QLineEdit {
             background: white; color: #172b43; border: 1px solid #c8d5e4;
-            border-radius: 8px; padding: 7px 10px; min-height: 22px;
+            border-radius: 8px; padding: 5px 8px; min-height: 19px;
             selection-background-color: #1769aa; font-size: 9pt;
         }
         QLineEdit:focus { border: 2px solid #2785c5; }
         QPushButton {
             color: #23415f; background: #e2eaf4; border: 1px solid #cad7e6;
-            border-radius: 8px; padding: 7px 10px; min-height: 25px;
+            border-radius: 8px; padding: 5px 8px; min-height: 22px;
             font-size: 8pt; font-weight: 700;
         }
         QPushButton:hover { background: #d4e4f4; }
@@ -79,8 +78,8 @@ def authenticate_application(parent=None):
         QStackedWidget { background: transparent; }
     """)
     root = QVBoxLayout(dialog)
-    root.setContentsMargins(14, 12, 14, 12)
-    root.setSpacing(8)
+    root.setContentsMargins(10, 9, 10, 9)
+    root.setSpacing(5)
 
     hero = QLabel("🔐  معدن زرین ماسه\nورود امن به نرم‌افزار")
     hero.setObjectName("hero")
@@ -222,7 +221,7 @@ def authenticate_application(parent=None):
     recovery_save.clicked.connect(save_recovery)
     recovery_back.clicked.connect(lambda: pages.setCurrentWidget(login_page))
 
-    if stored_hash:
+    if get_setting("app_login_hash", ""):
         pages.setCurrentWidget(login_page)
         login_input.setFocus()
     else:
