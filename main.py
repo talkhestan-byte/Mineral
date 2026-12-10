@@ -3286,7 +3286,7 @@ def main():
     app = QApplication([sys.argv[0]])
     app.setApplicationName("معدن زرین ماسه")
     app.setWindowIcon(application_icon())
-    app.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
+    QLocale.setDefault(QLocale(QLocale.Persian, QLocale.Iran))
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     init_settings()
