@@ -3040,8 +3040,15 @@ class MineralScaleWindow(QMainWindow):
                 bucket["count"] += 1
                 for field in ("gross", "tare", "net", "amount"):
                     bucket[field] += x[field]
-            headers = ["عنوان", "تعداد حواله", "وزن پر (kg)", "وزن خالی (kg)",
-                       "وزن خالص (kg)", "مبلغ کل (ریال)"]
+            group_header = {
+                "daily": "تاریخ",
+                "monthly": "ماه",
+                "customer": "مشتری",
+                "product": "مصالح",
+                "vehicle": "خودرو",
+            }.get(key, "عنوان")
+            headers = [group_header, "تعداد حواله", "وزن پر (کیلوگرم)", "وزن خالی (کیلوگرم)",
+                       "وزن خالص (کیلوگرم)", "مبلغ کل (ریال)"]
             output = [[label, data["count"], int(data["gross"]), int(data["tare"]),
                        int(data["net"]), int(data["amount"])]
                       for label, data in sorted(grouped.items(), reverse=(key in ("daily", "monthly")))]
