@@ -45,6 +45,7 @@ jobs:
           python -m pip install -r requirements-screen.txt
           python -m pip install pyinstaller
 
+      # Build includes the Qt-compatible three-copy print layout and Jalali report fixes.
       - name: Validate Python sources
         run: |
           python -m compileall -q server_ui.py server_ui_entry.py server_main.py modules client
