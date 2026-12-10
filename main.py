@@ -2681,12 +2681,12 @@ class MineralScaleWindow(QMainWindow):
         safe_name = html_lib.escape(selected_name)
         html = (
             '<html><head><meta charset="utf-8"><style>'
-            '@page { size:A4; margin:12mm; } body { direction:rtl; font-family:Tahoma; color:#172033; }'
-            'h1 { text-align:center; color:#174a72; font-size:18pt; } h2 { color:#174a72; font-size:13pt; margin-top:22px; }'
-            '.meta { background:#eef4f8; padding:10px; border-radius:6px; }'
-            'table { width:100%; border-collapse:collapse; font-size:8pt; }'
-            'th { background:#174a72; color:white; padding:6px 3px; } td { border:1px solid #cbd5e1; padding:5px 3px; text-align:center; }'
-            'tr:nth-child(even) { background:#f4f7fa; } .foot { margin-top:18px; font-size:8pt; color:#64748b; }'
+            '@page {{ size:A4; margin:12mm; }} body {{ direction:rtl; font-family:Tahoma; color:#172033; }}'
+            'h1 {{ text-align:center; color:#174a72; font-size:18pt; }} h2 {{ color:#174a72; font-size:13pt; margin-top:22px; }}'
+            '.meta {{ background:#eef4f8; padding:10px; border-radius:6px; }}'
+            'table {{ width:100%; border-collapse:collapse; font-size:8pt; }}'
+            'th {{ background:#174a72; color:white; padding:6px 3px; }} td {{ border:1px solid #cbd5e1; padding:5px 3px; text-align:center; }}'
+            'tr:nth-child(even) {{ background:#f4f7fa; }} .foot {{ margin-top:18px; font-size:8pt; color:#64748b; }}'
             '</style></head><body>'
             '<h1>گزارش سوابق فاکتور و بارنامه</h1>'
             '<div class="meta">{}: <b>{}</b><br>تاریخ تهیه: {}<br>گزارش شامل سوابق روز جاری و ماه جاری است.</div>'
