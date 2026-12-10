@@ -134,7 +134,7 @@ def store_case(payload):
               str(payload.get("created_at") or now), now))
 
 
-def get_cases(limit=1000):
+def get_cases(limit=5000):
     with connect() as db:
         rows = db.execute("SELECT * FROM cases WHERE is_deleted=0 ORDER BY created_at DESC LIMIT ?",
                           (max(1, min(int(limit), 5000)),)).fetchall()
@@ -249,7 +249,14 @@ class APIHandler(BaseHTTPRequestHandler):
             if self.path.startswith("/api/master-data"):
                 return self.send_json(200, {"success": True, "records": read_master_records()})
             if self.path.startswith("/api/cases"):
-                return self.send_json(200, {"success": True, "cases": get_cases()})
+                try:
+                    query = __import__("urllib.parse", fromlist=["parse_qs"]).parse_qs(
+                        __import__("urllib.parse", fromlist=["urlsplit"]).urlsplit(self.path).query
+                    )
+                    limit = int(query.get("limit", [5000])[0])
+                except (TypeError, ValueError):
+                    limit = 5000
+                return self.send_json(200, {"success": True, "cases": get_cases(limit)})
             return self.send_json(404, {"success": False, "message": "مسیر پیدا نشد."})
         except Exception as exc:
             return self.send_json(500, {"success": False, "message": str(exc)})
