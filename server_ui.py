@@ -2471,6 +2471,10 @@ class MineralScaleWindow(QMainWindow):
         form.setVerticalSpacing(4)
 
         plate_input = PlateInput((vehicle or {}).get("plate", ""))
+        tractor_number_input = configure_line_input(
+            QLineEdit(str((vehicle or {}).get("plate") or "")), r"[0-9۰-۹]{0,12}", 12
+        )
+        tractor_number_input.setPlaceholderText("شماره عددی تراکتور")
         tare_input = QSpinBox()
         tare_input.setRange(0, 1000000)
         tare_input.setSingleStep(100)
@@ -2511,7 +2515,19 @@ class MineralScaleWindow(QMainWindow):
             "در غیر این صورت وزن ذخیره‌شده باقی می‌ماند و قابل ویرایش دستی است."
         )
         scale_hint.setWordWrap(True)
-        form.addRow("شماره پلاک:", plate_input)
+        plate_row_label = QLabel("شماره پلاک:")
+        tractor_row_label = QLabel("شماره تراکتور:")
+        form.addRow(plate_row_label, plate_input)
+        form.addRow(tractor_row_label, tractor_number_input)
+        def update_vehicle_number_field(_value=None):
+            selected_type = type_input.currentText().replace(" ", "").replace("‌", "")
+            tractor_mode = selected_type in ("تراکتور", "تراکتورباکشنده")
+            plate_row_label.setVisible(not tractor_mode)
+            plate_input.setVisible(not tractor_mode)
+            tractor_row_label.setVisible(tractor_mode)
+            tractor_number_input.setVisible(tractor_mode)
+        type_input.currentTextChanged.connect(update_vehicle_number_field)
+        update_vehicle_number_field()
         form.addRow("نام راننده:", driver_name_input)
         form.addRow("شماره موبایل:", driver_phone_input)
         form.addRow("نوع خودرو:", type_input)
@@ -2564,9 +2580,16 @@ class MineralScaleWindow(QMainWindow):
         tare_timer.stop()
         if dialog_result != QDialog.Accepted:
             return
-        plate = plate_input.text()
-        if not plate:
+        selected_type = type_input.currentText().replace(" ", "").replace("‌", "")
+        tractor_mode = selected_type in ("تراکتور", "تراکتورباکشنده")
+        plate = tractor_number_input.text().strip() if tractor_mode else plate_input.text()
+        if tractor_mode and not re.fullmatch(r"[0-9۰-۹]{1,12}", plate):
+            QMessageBox.warning(self, "شماره تراکتور", "شماره تراکتور را فقط با رقم وارد کنید.")
+            tractor_number_input.setFocus()
+            return
+        if not tractor_mode and not plate:
             QMessageBox.warning(self, "پلاک نامعتبر", "هر چهار قسمت پلاک را کامل کنید؛ نمونه: 18 34پ543")
+            plate_input.setFocus()
             return
         if driver_name_input.text().strip() and not re.fullmatch(r"[\w\s.'’-]+", driver_name_input.text().strip(), re.UNICODE):
             QMessageBox.warning(self, "نام راننده", "نام راننده فقط می‌تواند شامل حروف و فاصله باشد.")
