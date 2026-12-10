@@ -2836,10 +2836,19 @@ class MineralScaleWindow(QMainWindow):
         filter_row = QHBoxLayout()
         self.report_from_date = JalaliDateInput()
         self.report_to_date = JalaliDateInput()
-        today = datetime.now().date()
-        jalali_year, jalali_month, _ = gregorian_to_jalali(today.year, today.month, today.day)
-        month_start = jalali_to_gregorian(jalali_year, jalali_month, 1)
-        self.report_from_date.setDate(QDate(month_start.year, month_start.month, month_start.day))
+        today = self.app_date_input.date().toPyDate()
+        existing_dates = []
+        for saved_row in self.report_rows:
+            saved_payload = self.report_payload(saved_row)
+            saved_date = self.case_business_timestamp(saved_row, saved_payload)[:10]
+            try:
+                existing_dates.append(datetime.strptime(saved_date, "%Y-%m-%d").date())
+            except ValueError:
+                continue
+        first_saved_date = min(existing_dates) if existing_dates else today
+        self.report_from_date.setDate(QDate(
+            first_saved_date.year, first_saved_date.month, first_saved_date.day
+        ))
         self.report_to_date.setDate(QDate(today.year, today.month, today.day))
         self.report_customer_filter = QComboBox()
         self.report_customer_filter.addItem("همه مشتریان", "")
@@ -3035,14 +3044,21 @@ class MineralScaleWindow(QMainWindow):
         self.report_window_table.clear()
         self.report_window_table.setColumnCount(len(headers))
         self.report_window_table.setHorizontalHeaderLabels(headers)
-        self.report_window_table.setRowCount(len(output))
-        for r, values in enumerate(output):
-            for col, value in enumerate(values):
-                if isinstance(value, (int, float)):
-                    shown = "{:,}".format(value)
-                else:
-                    shown = str(value)
-                self.report_window_table.setItem(r, col, QTableWidgetItem(to_persian_digits(shown)))
+        if output:
+            self.report_window_table.setRowCount(len(output))
+            for r, values in enumerate(output):
+                for col, value in enumerate(values):
+                    if isinstance(value, (int, float)):
+                        shown = "{:,}".format(value)
+                    else:
+                        shown = str(value)
+                    self.report_window_table.setItem(r, col, QTableWidgetItem(to_persian_digits(shown)))
+        else:
+            self.report_window_table.setRowCount(1)
+            empty_item = QTableWidgetItem("در بازه انتخابی برای این گزارش داده‌ای ثبت نشده است")
+            empty_item.setTextAlignment(Qt.AlignCenter)
+            self.report_window_table.setItem(0, 0, empty_item)
+            self.report_window_table.setSpan(0, 0, 1, len(headers))
         self.report_window_table.resizeColumnsToContents()
         total_net = sum(x["net"] for x in records)
         total_amount = sum(x["amount"] for x in records)
