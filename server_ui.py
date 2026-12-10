@@ -1698,77 +1698,43 @@ class MineralScaleWindow(QMainWindow):
         return template
 
     def _print_html_directly(self, html):
-        """ارسال به پرینتر پیش‌فرض ویندوز، بدون وابستگی به مدل یا نوع پرینتر."""
-        def make_printer():
+        """موتور چاپ عمومی: فقط محتوای آماده چاپ را می‌گیرد؛ هیچ شناختی از بارنامه ندارد.
+
+        از چاپگر پیش‌فرض ویندوز استفاده می‌کند و WebEngine را وارد مسیر چاپ
+        نمی‌کند تا خرابی native درایور/WebEngine باعث بسته‌شدن برنامه نشود.
+        """
+        try:
             printer = QPrinter(QPrinter.HighResolution)
-            try:
-                info = QPrinterInfo.defaultPrinter()
-                if not info.isNull() and info.printerName().strip():
-                    printer.setPrinterName(info.printerName())
-            except Exception:
-                logging.exception("Could not resolve Windows default printer; using QPrinter default")
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
             printer.setFullPage(False)
             printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
-            return printer
 
-        def fallback_print(reason):
-            fallback_printer = make_printer()
+            # نام چاپگر را تعیین نمی‌کنیم؛ QPrinter از پیش‌فرض ویندوز استفاده می‌کند.
+            default_info = QPrinterInfo.defaultPrinter()
+            if default_info.isNull():
+                logging.warning("Windows reports no default printer; attempting native default anyway")
+            else:
+                logging.info("Submitting generic print job to Windows default printer")
+
             document = QTextDocument()
-            document.setHtml(html)
-            try:
-                document.print_(fallback_printer)
-                logging.info("Print job submitted through QTextDocument fallback; reason=%s", reason)
-                return True
-            except Exception:
-                logging.exception("QTextDocument fallback printing failed; reason=%s", reason)
-                return False
+            document.setHtml(str(html or ""))
+            document.print_(printer)
 
-        printer = make_printer()
-        self._active_print_printer = printer
-        page = QWebEnginePage(self)
-        self._active_print_page = page
-        state = {"finished": False}
-        timeout_timer = QTimer(self)
-        timeout_timer.setSingleShot(True)
-        self._active_print_timeout = timeout_timer
-
-        def finish_print(success):
-            if state["finished"]:
-                return
-            state["finished"] = True
-            timeout_timer.stop()
-            self._active_print_timeout = None
-            self._active_print_page = None
-            self._active_print_printer = None
-            page.deleteLater()
-            if success:
-                logging.info("Print job submitted through Qt WebEngine")
-                return
-            logging.warning("Qt WebEngine print did not complete; trying QTextDocument fallback")
-            if not fallback_print("WebEngine failure or short timeout"):
-                QMessageBox.warning(
-                    self, "چاپ بارنامه",
-                    "ارسال چاپ از دو مسیر ناموفق بود. وضعیت پرینتر پیش‌فرض ویندوز و صف چاپ را بررسی کنید."
-                )
-
-        def start_print(ok):
-            if not ok:
-                finish_print(False)
-                return
-            try:
-                page.print(printer, finish_print)
-            except Exception:
-                logging.exception("Qt WebEngine print raised an exception")
-                finish_print(False)
-
-        page.loadFinished.connect(start_print)
-        timeout_timer.timeout.connect(lambda: finish_print(False))
-        timeout_timer.start(5000)
-        base_url = QUrl.fromLocalFile(os.path.dirname(resource_path("preview_print_layout.html")) + os.sep)
-        page.setHtml(html, base_url)
+            if printer.printerState() == QPrinter.Error:
+                raise RuntimeError("Windows print subsystem reported a printer error")
+            logging.info("Generic print job submitted")
+            return True
+        except Exception as exc:
+            logging.exception("Generic printing failed")
+            QMessageBox.warning(
+                self,
+                "چاپ",
+                "ارسال فرمان چاپ به چاپگر پیش‌فرض ویندوز ناموفق بود. "
+                "برنامه باز می‌ماند. جزئیات خطا در گزارش برنامه ثبت شد.\\n{}".format(exc)
+            )
+            return False
 
     def open_print_sheet(self):
         """ارسال مستقیم برگه چاپ به پرینتر پیش‌فرض؛ بدون باز کردن صفحه HTML."""
