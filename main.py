@@ -71,7 +71,7 @@ from modules.master_data import (
 )
 from modules.settings import init_settings, get_setting, set_setting
 from modules.auth import authenticate_application
-from modules.jalali import JalaliDateInput, format_jalali_date, gregorian_to_jalali, jalali_to_gregorian
+from modules.jalali import JalaliDateInput, format_jalali_date, gregorian_to_jalali, jalali_to_gregorian, to_persian_digits
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
@@ -2794,15 +2794,15 @@ class MineralScaleWindow(QMainWindow):
                     shown = "{:,}".format(value)
                 else:
                     shown = str(value)
-                self.report_window_table.setItem(r, col, QTableWidgetItem(shown))
+                self.report_window_table.setItem(r, col, QTableWidgetItem(to_persian_digits(shown)))
         self.report_window_table.resizeColumnsToContents()
         total_net = sum(x["net"] for x in records)
         total_amount = sum(x["amount"] for x in records)
-        self.report_summary_label.setText(
-            "تعداد حواله: {} | وزن خالص: {:,} kg | مبلغ کل: {:,.0f} ریال".format(
+        self.report_summary_label.setText(to_persian_digits(
+            "تعداد حواله: {} | وزن خالص: {:,} کیلوگرم | مبلغ کل: {:,.0f} ریال".format(
                 len(records), int(total_net), total_amount
             )
-        )
+        ))
         self.current_report_headers = headers
         self.current_report_rows = output
 
@@ -2897,7 +2897,7 @@ class MineralScaleWindow(QMainWindow):
                 "{:,.0f}".format(float(sale.get("total_amount", row.get("total_amount", 0))))
             ]
             for col, value in enumerate(values):
-                self.report_table.setItem(r, col, QTableWidgetItem(str(value)))
+                self.report_table.setItem(r, col, QTableWidgetItem(to_persian_digits(value)))
         if self.report_rows and self.report_index < 0:
             self.report_index = 0
         self.previous_invoice_button.setEnabled(bool(self.report_rows) and self.report_index < len(self.report_rows) - 1)
@@ -2948,7 +2948,7 @@ class MineralScaleWindow(QMainWindow):
                 format_jalali_date(row.get("created_at") or payload.get("created_at") or "", include_time=True)
             ]
             for c, value in enumerate(values):
-                table.setItem(r, c, QTableWidgetItem(str(value)))
+                table.setItem(r, c, QTableWidgetItem(to_persian_digits(value)))
             table.item(r, 0).setData(Qt.UserRole, r)
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         table.horizontalHeader().setStretchLastSection(True)
@@ -3126,6 +3126,7 @@ def main():
     app = QApplication([sys.argv[0]])
     app.setApplicationName("معدن زرین ماسه")
     app.setWindowIcon(application_icon())
+    app.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     init_settings()
