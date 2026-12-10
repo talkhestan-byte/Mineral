@@ -2837,20 +2837,13 @@ class MineralScaleWindow(QMainWindow):
         filter_row = QHBoxLayout()
         self.report_from_date = JalaliDateInput()
         self.report_to_date = JalaliDateInput()
-        today = self.app_date_input.date().toPyDate()
-        existing_dates = []
-        for saved_row in self.report_rows:
-            saved_payload = self.report_payload(saved_row)
-            saved_date = self.case_business_timestamp(saved_row, saved_payload)[:10]
-            try:
-                existing_dates.append(datetime.strptime(saved_date, "%Y-%m-%d").date())
-            except ValueError:
-                continue
-        first_saved_date = min(existing_dates) if existing_dates else today
-        self.report_from_date.setDate(QDate(
-            first_saved_date.year, first_saved_date.month, first_saved_date.day
-        ))
-        self.report_to_date.setDate(QDate(today.year, today.month, today.day))
+        today_text = self.app_date_input.text().strip()
+        today_parts = tuple(int(x) for x in today_text.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace("-", "/").split("/"))
+        existing_dates = [self.case_business_jalali_date(row, self.report_payload(row)) for row in self.report_rows]
+        existing_dates = [value for value in existing_dates if value]
+        first_saved_date = min(existing_dates) if existing_dates else today_parts
+        self.report_from_date.setText(to_persian_digits("{:04d}/{:02d}/{:02d}".format(*first_saved_date)))
+        self.report_to_date.setText(to_persian_digits(today_text))
         self.report_customer_filter = QComboBox()
         self.report_customer_filter.addItem("همه مشتریان", "")
         for customer in list_customers():
@@ -2933,33 +2926,37 @@ class MineralScaleWindow(QMainWindow):
             payload = {}
         return payload
 
-    def case_business_timestamp(self, row, payload=None):
-        """تاریخ کاری بارنامه را با اولویت تاریخ انتخاب‌شده و سازگاری با داده‌های قدیمی برمی‌گرداند."""
+    def case_business_jalali_date(self, row, payload=None):
+        """تاریخ کاری را مستقیم به تقویم شمسی نرمال می‌کند؛ بدون تبدیل رفت‌وبرگشت."""
         payload = payload if isinstance(payload, dict) else self.report_payload(row)
         candidates = (
-            payload.get("case_date"),
-            row.get("case_date"),
-            payload.get("created_at"),
-            row.get("created_at"),
+            payload.get("case_date_jalali"), payload.get("case_date"),
+            row.get("case_date"), payload.get("created_at"), row.get("created_at"),
         )
         persian_digits = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
         for candidate in candidates:
             raw = str(candidate or "").strip().translate(persian_digits)
             if len(raw) < 10:
                 continue
-            date_part = raw[:10].replace("/", "-")
-            parts = date_part.split("-")
+            parts = raw[:10].replace("/", "-").split("-")
             if len(parts) != 3:
                 continue
             try:
                 year, month, day = (int(part) for part in parts)
                 if 1200 <= year <= 1600:
-                    return jalali_to_gregorian(year, month, day).isoformat() + raw[10:]
+                    if 1 <= month <= 12 and 1 <= day <= (31 if month <= 6 else 30):
+                        return (year, month, day)
+                    continue
                 if 1601 <= year <= 2500:
-                    return "{:04d}-{:02d}-{:02d}".format(year, month, day) + raw[10:]
+                    return gregorian_to_jalali(year, month, day)
             except (TypeError, ValueError):
                 continue
-        return ""
+        return None
+
+    def case_business_timestamp(self, row, payload=None):
+        payload = payload if isinstance(payload, dict) else self.report_payload(row)
+        return str(payload.get("case_date") or row.get("case_date")
+                   or payload.get("created_at") or row.get("created_at") or "")
 
     def render_selected_report(self, tree):
         item = tree.currentItem()
@@ -2973,8 +2970,16 @@ class MineralScaleWindow(QMainWindow):
             self.current_report_rows = []
             return
 
-        start_date = self.report_from_date.date().toString("yyyy-MM-dd")
-        end_date = self.report_to_date.date().toString("yyyy-MM-dd")
+        def parse_report_date(widget):
+            raw = widget.text().strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace("-", "/")
+            parts = tuple(int(x) for x in raw.split("/"))
+            if len(parts) != 3:
+                raise ValueError("تاریخ گزارش باید به صورت سال/ماه/روز باشد.")
+            return parts
+        start_date = parse_report_date(self.report_from_date)
+        end_date = parse_report_date(self.report_to_date)
+        if start_date > end_date:
+            start_date, end_date = end_date, start_date
         customer_filter = self.report_customer_filter.currentData() or ""
         vehicle_filter = self.report_vehicle_filter.currentData() or ""
         product_filter = self.report_product_filter.currentData() or ""
@@ -2982,9 +2987,10 @@ class MineralScaleWindow(QMainWindow):
 
         for row in self.report_rows:
             payload = self.report_payload(row)
-            created = self.case_business_timestamp(row, payload)[:10]
-            if created and (created < start_date or created > end_date):
+            created_jalali = self.case_business_jalali_date(row, payload)
+            if created_jalali and (created_jalali < start_date or created_jalali > end_date):
                 continue
+            created = self.case_business_timestamp(row, payload)[:10]
             customer = payload.get("customer") or {}
             vehicle = payload.get("vehicle") or {}
             driver = payload.get("driver") or {}
@@ -3005,7 +3011,7 @@ class MineralScaleWindow(QMainWindow):
             except (TypeError, ValueError):
                 gross, tare, net, amount = 0, 0, 0, 0
             records.append({
-                "date": format_jalali_date(created), "case": row.get("case_number", payload.get("case_number", "")),
+                "date": to_persian_digits("{:04d}/{:02d}/{:02d}".format(*(created_jalali or start_date))), "case": row.get("case_number", payload.get("case_number", "")),
                 "customer": customer.get("name", ""), "vehicle": vehicle.get("plate", ""),
                 "driver": driver.get("name", ""), "product": product.get("name", ""),
                 "gross": gross, "tare": tare, "net": net, "amount": amount
@@ -3194,14 +3200,12 @@ class MineralScaleWindow(QMainWindow):
     def open_daily_stats(self):
         """نمایش فاکتورها و بارنامه‌های امروز؛ انتخاب هر ردیف فقط برای مشاهده و چاپ است."""
         self.refresh_reports()
-        today = self.app_date_input.date().toString("yyyy-MM-dd")
+        today_raw = self.app_date_input.text().strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace("-", "/")
+        today_parts = tuple(int(x) for x in today_raw.split("/"))
         daily_rows = []
         for row in self.report_rows:
             payload = self.report_payload(row)
-            created = self.case_business_timestamp(row, payload)[:10]
-            if not created:
-                created = self.case_business_timestamp({"created_at": row.get("created_at")}, {})[:10]
-            if created == today:
+            if self.case_business_jalali_date(row, payload) == today_parts:
                 daily_rows.append(row)
 
         dialog = QDialog(self)
@@ -3209,7 +3213,7 @@ class MineralScaleWindow(QMainWindow):
         dialog.setLayoutDirection(Qt.RightToLeft)
         dialog.resize(920, 520)
         layout = QVBoxLayout(dialog)
-        summary = QLabel("تاریخ انتخابی: {}  |  تعداد فاکتور و بارنامه: {}".format(format_jalali_date(today), len(daily_rows)))
+        summary = QLabel("تاریخ انتخابی: {}  |  تعداد فاکتور و بارنامه: {}".format(to_persian_digits(today_raw), len(daily_rows)))
         layout.addWidget(summary)
 
         table = QTableWidget(max(1, len(daily_rows)), 7)
@@ -3235,7 +3239,7 @@ class MineralScaleWindow(QMainWindow):
                 product.get("name") or "",
                 "{:,.0f}".format(float(weighing.get("net_weight_kg") or 0)),
                 "{:,.0f}".format(float(sale.get("total_amount") or row.get("total_amount") or 0)),
-                format_jalali_date(self.case_business_timestamp(row, payload), include_time=True)
+                to_persian_digits("{:04d}/{:02d}/{:02d}".format(*(self.case_business_jalali_date(row, payload) or today_parts))) + " " + str(self.case_business_timestamp(row, payload))[11:19]
             ]
             for c, value in enumerate(values):
                 table.setItem(r, c, QTableWidgetItem(str(value)))
