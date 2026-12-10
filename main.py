@@ -112,13 +112,6 @@ def company_logo_data():
     return "iVBORw0KGgoAAAANSUhEUgAAAJsAAAB1AQAAAABxVK7TAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAABuUlEQVR42t2WPZLTQBCFvx4P6wmoWp0AJiT0AahCR/FRhhNwJWWkHEFUEWyozeytkZpAlvUzza4pR9Dhq/6b1/1aEqWwnw7DrmBvgTkZoLc8lyZ/X/3/AlWiTBYAdMvIF21LcKdtmbM3C0ULfLqMRoYrdA4ZD6xK7RlwIOvoVhHFDevq/liCiFU94TZ1gBpU0bV1VniwQG/0ibM8zZZIFlgbfdrTjP/6Ksod4ajKcmrfVdfaBzjLKznfJjne+8y9JZnbw19KsEKNpW15LAt94FTmlPRi7HzHUXR7GHsfF2D2m03+1T6H3tPLcyDhRjr7T2Qgj+Kaqw8MPJEyhz+Ja9oFBVqAh8IzTdXns998JK2pS5CQ2hJXHMWVTB01r4yjeXNwtTnN9ta5x2652JPnyfCs8vI9xxEM83fs0q0DBoDKzW048OM03zVMPTtwC0rSps/AVaYOhAZIh9nFAakFqL07fCb4UZva7LXbf1usqAdi5vG0JaTqTZbqEgz8KMGHLU8OEM5GzmZU9PKGqHasxDDq6P2S1CncXRZ7BUqizKktuyInlfXMrgC/isTij0UAdvmGP5Z0x1H9DfSX37CTbWFMAAAAAElFTkSuQmCC"
 
 
-def standard_logo_data():
-    logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "نشان سیاه سازمان ملی استاندارد.png")
-    with open(logo_path, "rb") as logo_file:
-        import base64
-        return base64.b64encode(logo_file.read()).decode("ascii")
-
-
 def get_validated_text(parent, title, label, pattern, max_length=80, initial=""):
     dialog = QInputDialog(parent)
     dialog.setInputMode(QInputDialog.TextInput)
@@ -1481,23 +1474,14 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        # نشان استاندارد به‌صورت SVG و PNG جاسازی می‌شود؛ هیچ فایل موقتی در پوشه نصب نوشته نمی‌شود.
+        # نشان INSO از فایل مستقل SVG خوانده و داخل HTML جاسازی می‌شود.
+        # چاپ به PNG یا فایل جانبی دیگری وابسته نیست.
         import base64
-        logo_png_path = resource_path("نشان سیاه سازمان ملی استاندارد.png")
-        logo_svg_path = resource_path("نشان-استاندارد-بدون-زمینه.svg")
-        with open(logo_png_path, "rb") as logo_file:
-            logo_png_data = base64.b64encode(logo_file.read()).decode("ascii")
-        with open(logo_svg_path, "r", encoding="utf-8") as logo_file:
-            logo_svg = logo_file.read()
-        logo_svg = re.sub(
-            r'xlink:href="[^"]+"',
-            'xlink:href="data:image/png;base64,{}"'.format(logo_png_data),
-            logo_svg,
-            count=1,
-        )
-        logo_svg_data = base64.b64encode(logo_svg.encode("utf-8")).decode("ascii")
+        logo_svg_path = resource_path("INSO.svg")
+        with open(logo_svg_path, "rb") as logo_file:
+            logo_svg_data = base64.b64encode(logo_file.read()).decode("ascii")
         logo_data_uri = "data:image/svg+xml;base64," + logo_svg_data
-        template = template.replace("نشان-استاندارد-بدون-زمینه.svg", logo_data_uri)
+        template = template.replace("INSO.svg", logo_data_uri)
 
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
