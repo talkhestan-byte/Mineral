@@ -2829,6 +2829,7 @@ class MineralScaleWindow(QMainWindow):
                 item.setData(0, Qt.UserRole, key)
                 group.addChild(item)
         tree.expandAll()
+        first_report_item = tree.topLevelItem(0).child(0).child(0)
         splitter.addWidget(tree)
 
         panel = QWidget()
@@ -2906,7 +2907,9 @@ class MineralScaleWindow(QMainWindow):
         buttons.addWidget(close_btn)
         panel_layout.addLayout(buttons)
 
+        tree.itemClicked.connect(lambda item, col: self.render_selected_report(tree))
         tree.itemDoubleClicked.connect(lambda item, col: self.render_selected_report(tree))
+        tree.itemActivated.connect(lambda item, col: self.render_selected_report(tree))
         tree.currentItemChanged.connect(lambda current, previous: self.render_selected_report(tree))
         self.report_from_date.dateChanged.connect(lambda value: self.render_selected_report(tree))
         self.report_to_date.dateChanged.connect(lambda value: self.render_selected_report(tree))
@@ -2917,6 +2920,8 @@ class MineralScaleWindow(QMainWindow):
         splitter.addWidget(panel)
         splitter.setStretchFactor(1, 1)
         outer.addWidget(splitter)
+        tree.setCurrentItem(first_report_item)
+        self.render_selected_report(tree)
         dialog.exec_()
 
     def report_payload(self, row):
