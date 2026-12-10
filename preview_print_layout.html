@@ -10,7 +10,7 @@
 html,body{margin:0;padding:0;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#111}
 body{font-size:9.46pt;background:#eee}
 .sheet{width:770px;margin:0 auto;background:#fff;padding:0;box-shadow:none}
-.ticket{direction:rtl;unicode-bidi:normal;width:100%;height:355px;padding:4px 5px;margin:0;border:1px solid #222;overflow:hidden;page-break-inside:avoid;break-inside:avoid;background:#fff;table-layout:fixed}
+.ticket{display:block;direction:rtl;unicode-bidi:normal;width:100%;min-height:355px;height:auto;padding:4px 5px;margin:0;border:1px solid #222;overflow:visible;page-break-inside:avoid;break-inside:avoid;background:#fff}
 .ticket:last-child{margin-bottom:0}.ticket>tbody>tr>td{vertical-align:top;padding:4px 5px}
 table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 .header{width:100%;height:76px;direction:ltr;table-layout:fixed}
@@ -48,14 +48,14 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
   html,body{width:770px;margin:0;padding:0;background:#fff}
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .sheet{width:770px;margin:0;padding:0;box-shadow:none}
-  .ticket{width:100%;height:355px;margin:0;transform:none}
+  .ticket{display:block;width:100%;min-height:355px;height:auto;margin:0;transform:none;overflow:visible}
 }
 
 </style>
 </head>
 <body>
 <div class="sheet">
-<table class="ticket" width="100%" height="355" cellpadding="0" cellspacing="0"><tr><td valign="top">
+<div class="ticket">
 <table class="header" width="100%"><tr>
 <td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
 <td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td>
@@ -77,8 +77,8 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
 <span class="copy-label">نسخه 1</span>
-</td></tr></table>
-<table class="ticket" width="100%" height="355" cellpadding="0" cellspacing="0"><tr><td valign="top">
+</div>
+<div class="ticket">
 <table class="header" width="100%"><tr>
 <td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
 <td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td>
@@ -100,8 +100,8 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
 <span class="copy-label">نسخه 2</span>
-</td></tr></table>
-<table class="ticket" width="100%" height="355" cellpadding="0" cellspacing="0"><tr><td valign="top">
+</div>
+<div class="ticket">
 <table class="header" width="100%"><tr>
 <td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
 <td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td>
@@ -123,6 +123,6 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
 <span class="copy-label">نسخه 3</span>
-</td></tr></table>
+</div>
 </div>
 </body></html>
