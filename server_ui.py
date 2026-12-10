@@ -1390,6 +1390,10 @@ class MineralScaleWindow(QMainWindow):
                     self.destination_label.text().strip()
                 )
             )
+            selected_date = self.app_date_input.date().toString("yyyy-MM-dd")
+            case_data["case_date"] = "{}T{}".format(
+                selected_date, datetime.now().strftime("%H:%M:%S")
+            )
             case_data["sale"]["freight_amount"] = self.freight.value()
             case_data["sale"]["discount_amount"] = self.discount.value()
             case_data["sale"]["goods_amount_with_vat"] = (
@@ -1529,14 +1533,20 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        # نشان INSO از فایل مستقل SVG خوانده و داخل HTML جاسازی می‌شود.
-        # چاپ به PNG یا فایل جانبی دیگری وابسته نیست.
+        # Qt QTextDocument اندازه‌های CSS مربوط به SVG را در چاپ قابل اتکا اعمال نمی‌کند.
+        # INSO.svg در این مخزن یک PNG توکار دارد؛ همان تصویر را با اندازه صریح 76×76 پیکسل
+        # (حدود 2 سانتی‌متر) به موتور چاپ می‌دهیم تا اندازه طبیعی 1254 پیکسلی آن صفحه را نپوشاند.
         import base64
         logo_svg_path = resource_path("INSO.svg")
         with open(logo_svg_path, "rb") as logo_file:
-            logo_svg_data = base64.b64encode(logo_file.read()).decode("ascii")
-        logo_data_uri = "data:image/svg+xml;base64," + logo_svg_data
-        template = template.replace("INSO.svg", logo_data_uri)
+            logo_svg_data = logo_file.read()
+        embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
+        if not embedded_png:
+            raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
+        logo_png_base64 = embedded_png.group(1).decode("ascii")
+        logo_data_uri = "data:image/png;base64," + logo_png_base64
+        image_tag = 'src="{}" width="76" height="76" style="width:76px;height:76px;"'.format(logo_data_uri)
+        template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
@@ -2909,6 +2919,34 @@ class MineralScaleWindow(QMainWindow):
             payload = {}
         return payload
 
+    def case_business_timestamp(self, row, payload=None):
+        """تاریخ کاری بارنامه را با اولویت تاریخ انتخاب‌شده و سازگاری با داده‌های قدیمی برمی‌گرداند."""
+        payload = payload if isinstance(payload, dict) else self.report_payload(row)
+        candidates = (
+            payload.get("case_date"),
+            row.get("case_date"),
+            payload.get("created_at"),
+            row.get("created_at"),
+        )
+        persian_digits = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
+        for candidate in candidates:
+            raw = str(candidate or "").strip().translate(persian_digits)
+            if len(raw) < 10:
+                continue
+            date_part = raw[:10].replace("/", "-")
+            parts = date_part.split("-")
+            if len(parts) != 3:
+                continue
+            try:
+                year, month, day = (int(part) for part in parts)
+                if 1200 <= year <= 1600:
+                    return jalali_to_gregorian(year, month, day).isoformat() + raw[10:]
+                if 1601 <= year <= 2500:
+                    return "{:04d}-{:02d}-{:02d}".format(year, month, day) + raw[10:]
+            except (TypeError, ValueError):
+                continue
+        return ""
+
     def render_selected_report(self, tree):
         item = tree.currentItem()
         key = item.data(0, Qt.UserRole) if item else None
@@ -2924,7 +2962,7 @@ class MineralScaleWindow(QMainWindow):
 
         for row in self.report_rows:
             payload = self.report_payload(row)
-            created = str(row.get("created_at") or payload.get("created_at") or payload.get("case_date") or "")[:10]
+            created = self.case_business_timestamp(row, payload)[:10]
             if created and (created < start_date or created > end_date):
                 continue
             customer = payload.get("customer") or {}
@@ -3008,11 +3046,13 @@ class MineralScaleWindow(QMainWindow):
         self.report_window_table.resizeColumnsToContents()
         total_net = sum(x["net"] for x in records)
         total_amount = sum(x["amount"] for x in records)
-        self.report_summary_label.setText(
-            "تعداد حواله: {} | وزن خالص: {:,} kg | مبلغ کل: {:,.0f} ریال".format(
-                len(records), int(total_net), total_amount
-            )
+        date_range = "{} تا {}".format(format_jalali_date(start_date), format_jalali_date(end_date))
+        summary_text = "بازه گزارش: {} | تعداد حواله: {} | وزن خالص: {:,} کیلوگرم | مبلغ کل: {:,.0f} ریال".format(
+            date_range, len(records), int(total_net), total_amount
         )
+        if not records:
+            summary_text += " | در این بازه رکوردی ثبت نشده است"
+        self.report_summary_label.setText(to_persian_digits(summary_text))
         self.current_report_headers = headers
         self.current_report_rows = output
 
@@ -3106,7 +3146,7 @@ class MineralScaleWindow(QMainWindow):
             weighing = payload.get("weighing") or {}
             sale = payload.get("sale") or {}
             values = [
-                row.get("case_number", ""), format_jalali_date(row.get("created_at", ""), include_time=True), customer, vehicle,
+                row.get("case_number", ""), format_jalali_date(self.case_business_timestamp(row, payload), include_time=True), customer, vehicle,
                 weighing.get("net_weight_kg", row.get("net_weight", "")),
                 "{:,.0f}".format(float(sale.get("total_amount", row.get("total_amount", 0))))
             ]
@@ -3120,11 +3160,11 @@ class MineralScaleWindow(QMainWindow):
     def open_daily_stats(self):
         """نمایش فاکتورها و بارنامه‌های امروز؛ انتخاب هر ردیف فقط برای مشاهده و چاپ است."""
         self.refresh_reports()
-        today = datetime.now().strftime("%Y-%m-%d")
+        today = self.app_date_input.date().toString("yyyy-MM-dd")
         daily_rows = []
         for row in self.report_rows:
             payload = self.report_payload(row)
-            created = str(row.get("created_at") or payload.get("created_at") or payload.get("case_date") or "")[:10]
+            created = self.case_business_timestamp(row, payload)[:10]
             if created == today:
                 daily_rows.append(row)
 
@@ -3159,7 +3199,7 @@ class MineralScaleWindow(QMainWindow):
                 product.get("name") or "",
                 "{:,.0f}".format(float(weighing.get("net_weight_kg") or 0)),
                 "{:,.0f}".format(float(sale.get("total_amount") or row.get("total_amount") or 0)),
-                format_jalali_date(row.get("created_at") or payload.get("created_at") or "", include_time=True)
+                format_jalali_date(self.case_business_timestamp(row, payload), include_time=True)
             ]
             for c, value in enumerate(values):
                 table.setItem(r, c, QTableWidgetItem(str(value)))
