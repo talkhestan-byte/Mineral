@@ -5,6 +5,10 @@ from PyQt5.QtCore import QDate, pyqtSignal
 from PyQt5.QtWidgets import QLineEdit
 
 
+def to_persian_digits(value):
+    return str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+
 def gregorian_to_jalali(gy, gm, gd):
     g_days = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
     gy, gm, gd = int(gy) - 1600, int(gm), int(gd)
@@ -73,9 +77,9 @@ def format_jalali_date(value, include_time=False):
             gy, gm, gd = (int(x) for x in parts[:3])
             time_text = ""
         except (TypeError, ValueError):
-            return raw
+            return to_persian_digits(raw)
     jy, jm, jd = gregorian_to_jalali(gy, gm, gd)
-    return "{:04d}/{:02d}/{:02d}{}".format(jy, jm, jd, time_text)
+    return to_persian_digits("{:04d}/{:02d}/{:02d}{}".format(jy, jm, jd, time_text))
 
 
 class JalaliDateInput(QLineEdit):
@@ -93,7 +97,7 @@ class JalaliDateInput(QLineEdit):
         self._date = QDate(value)
         pydate = self._date.toPyDate()
         jy, jm, jd = gregorian_to_jalali(pydate.year, pydate.month, pydate.day)
-        self.setText("{:04d}/{:02d}/{:02d}".format(jy, jm, jd))
+        self.setText(to_persian_digits("{:04d}/{:02d}/{:02d}".format(jy, jm, jd)))
 
     def date(self):
         return QDate(self._date)
