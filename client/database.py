@@ -199,9 +199,21 @@ def save_case(case_data):
         case_number = case_data.get("case_number")
 
         if not case_number:
+            number_date = now
+            raw_case_date = case_data.get("case_date")
+            if raw_case_date:
+                try:
+                    number_date = datetime.fromisoformat(
+                        str(raw_case_date).replace("Z", "+00:00")
+                    ).replace(tzinfo=None)
+                except (TypeError, ValueError):
+                    try:
+                        number_date = datetime.strptime(str(raw_case_date)[:10], "%Y-%m-%d")
+                    except (TypeError, ValueError):
+                        number_date = now
             case_number = generate_case_number(
                 connection,
-                now
+                number_date
             )
 
         case_data["case_uuid"] = case_uuid
