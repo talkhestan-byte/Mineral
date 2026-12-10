@@ -72,7 +72,7 @@ from modules.master_data import (
 )
 from modules.settings import init_settings, get_setting, set_setting
 from modules.auth import authenticate_application
-from modules.jalali import JalaliDateInput, format_jalali_date, gregorian_to_jalali, jalali_to_gregorian
+from modules.jalali import JalaliDateInput, format_jalali_date, gregorian_to_jalali, jalali_to_gregorian, to_persian_digits
 from modules.sales import build_sale_case, save_sale_case
 from client.database import init_db, get_connection
 from client.scale_reader import ScaleReader
@@ -828,7 +828,7 @@ class MineralScaleWindow(QMainWindow):
                 row = table.rowCount()
                 table.insertRow(row)
                 for col, value in enumerate(values):
-                    table.setItem(row, col, QTableWidgetItem(value))
+                    table.setItem(row, col, QTableWidgetItem(to_persian_digits(value)))
                 table.item(row, 0).setData(Qt.UserRole, customer)
 
         def choose_customer():
@@ -2290,7 +2290,7 @@ class MineralScaleWindow(QMainWindow):
         table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         controls = []
         for row, product in enumerate(products):
-            table.setItem(row, 0, QTableWidgetItem(product.get("name", "")))
+            table.setItem(row, 0, QTableWidgetItem(to_persian_digits(product.get("name", ""))))
             current = get_customer_price(customer["id"], product["id"])
             enabled = QCheckBox()
             enabled.setChecked(bool(current and int(current.get("is_active", 0)) == 1))
@@ -2355,7 +2355,7 @@ class MineralScaleWindow(QMainWindow):
             else:
                 values = [item.get("id"), item.get("plate"), item.get("current_tare_weight"), item.get("description")]
             for c, value in enumerate(values):
-                table.setItem(r, c, QTableWidgetItem(str(value or "")))
+                table.setItem(r, c, QTableWidgetItem(to_persian_digits(value or "")))
             if kind == "customers":
                 private_toggle = QCheckBox()
                 private_toggle.setChecked(self.customer_has_private_prices(item.get("id")))
@@ -2848,7 +2848,7 @@ class MineralScaleWindow(QMainWindow):
                     shown = "{:,}".format(value)
                 else:
                     shown = str(value)
-                self.report_window_table.setItem(r, col, QTableWidgetItem(shown))
+                self.report_window_table.setItem(r, col, QTableWidgetItem(to_persian_digits(shown)))
         self.report_window_table.resizeColumnsToContents()
         total_net = sum(x["net"] for x in records)
         total_amount = sum(x["amount"] for x in records)
@@ -2873,8 +2873,11 @@ class MineralScaleWindow(QMainWindow):
             import csv
             with open(path, "w", newline="", encoding="utf-8-sig") as handle:
                 writer = csv.writer(handle)
-                writer.writerow(self.current_report_headers)
-                writer.writerows(self.current_report_rows)
+                writer.writerow([to_persian_digits(value) for value in self.current_report_headers])
+                writer.writerows([
+                    [to_persian_digits(value) for value in row]
+                    for row in self.current_report_rows
+                ])
             QMessageBox.information(self, "خروجی گزارش", "فایل گزارش ذخیره شد.")
         except Exception as exc:
             QMessageBox.critical(self, "خطا در خروجی", str(exc))
@@ -2890,9 +2893,9 @@ class MineralScaleWindow(QMainWindow):
         headers = self.current_report_headers
         rows = self.current_report_rows
         html = ['<html><meta charset="utf-8"><body dir="rtl"><h3>{}</h3><table border="1" cellspacing="0" cellpadding="4">'.format(self.report_window_title.text())]
-        html.append("<tr>" + "".join("<th>{}</th>".format(str(x)) for x in headers) + "</tr>")
+        html.append("<tr>" + "".join("<th>{}</th>".format(to_persian_digits(x)) for x in headers) + "</tr>")
         for row in rows:
-            html.append("<tr>" + "".join("<td>{}</td>".format(str(x)) for x in row) + "</tr>")
+            html.append("<tr>" + "".join("<td>{}</td>".format(to_persian_digits(x)) for x in row) + "</tr>")
         html.append("</table></body></html>")
         document = QTextDocument()
         document.setHtml("".join(html))
@@ -2952,7 +2955,7 @@ class MineralScaleWindow(QMainWindow):
                 "{:,.0f}".format(float(sale.get("total_amount", row.get("total_amount", 0))))
             ]
             for col, value in enumerate(values):
-                self.report_table.setItem(r, col, QTableWidgetItem(str(value)))
+                self.report_table.setItem(r, col, QTableWidgetItem(to_persian_digits(value)))
         if self.report_rows and self.report_index < 0:
             self.report_index = 0
         self.previous_invoice_button.setEnabled(bool(self.report_rows) and self.report_index < len(self.report_rows) - 1)
@@ -3201,6 +3204,7 @@ def main(workstation_role="scale"):
     app = QApplication([sys.argv[0]])
     app.setApplicationName("معدن زرین ماسه")
     app.setWindowIcon(application_icon())
+    app.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
     app.setLayoutDirection(Qt.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     logging.info("Initializing application settings")
