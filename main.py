@@ -1808,10 +1808,11 @@ class MineralScaleWindow(QMainWindow):
             self.sale_type.addItem("نقدی", "cash")
         self.sale_type.setCurrentIndex(0)
         self.sale_type.setVisible(True)
+        self.sale_type.setEnabled(False)
         label = self.invoice_tab.findChildren(QLabel)
         for item in label:
             if item.text().strip() == "💳 نوع فروش:":
-                item.setVisible(credit_enabled)
+                item.setVisible(True)
                 break
         self.sale_type.blockSignals(False)
 
@@ -2564,6 +2565,154 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در حذف خودرو", str(exc))
 
+
+    def open_invoice_sharing(self, entity_kind):
+        """ساخت گزارش تاریخچه روزانه و ماهانه در قالب PDF استاندارد A4."""
+        self.refresh_reports()
+        field = "customer" if entity_kind == "customer" else "vehicle"
+        title = "مشتری" if entity_kind == "customer" else "خودرو"
+        names = set()
+        for row in self.report_rows:
+            payload = self.report_payload(row)
+            entity = payload.get(field) or {}
+            value = str(entity.get("name" if field == "customer" else "plate") or "").strip()
+            if value:
+                names.add(value)
+        if not names:
+            QMessageBox.information(self, "ارسال فاکتور", "برای این بخش هنوز سابقه‌ای ثبت نشده است.")
+            return
+
+        picker = QDialog(self)
+        picker.setWindowTitle("انتخاب " + title + " برای ارسال گزارش")
+        picker.setLayoutDirection(Qt.RightToLeft)
+        picker.resize(420, 480)
+        picker_layout = QVBoxLayout(picker)
+        picker_layout.addWidget(QLabel("نام " + title + " را جست‌وجو و انتخاب کنید:"))
+        search_input = QLineEdit()
+        search_input.setPlaceholderText("جست‌وجو...")
+        picker_layout.addWidget(search_input)
+        choices = QListWidget()
+        choices.addItems(sorted(names))
+        picker_layout.addWidget(choices)
+        def filter_choices(text):
+            needle = text.strip().casefold()
+            for index in range(choices.count()):
+                item = choices.item(index)
+                item.setHidden(needle not in item.text().casefold())
+        search_input.textChanged.connect(filter_choices)
+        picker_buttons = QHBoxLayout()
+        choose_button = QPushButton("انتخاب")
+        cancel_button = QPushButton("انصراف")
+        choose_button.clicked.connect(picker.accept)
+        cancel_button.clicked.connect(picker.reject)
+        choices.itemDoubleClicked.connect(lambda _item: picker.accept())
+        picker_buttons.addWidget(choose_button)
+        picker_buttons.addWidget(cancel_button)
+        picker_layout.addLayout(picker_buttons)
+        if picker.exec_() != QDialog.Accepted or not choices.currentItem():
+            return
+        selected_name = choices.currentItem().text()
+
+        today = datetime.now().strftime("%Y-%m-%d")
+        month = today[:7]
+        daily = []
+        monthly = []
+        for row in self.report_rows:
+            payload = self.report_payload(row)
+            entity = payload.get(field) or {}
+            value = str(entity.get("name" if field == "customer" else "plate") or "").strip()
+            if value != selected_name:
+                continue
+            case_date = str(payload.get("case_date") or row.get("case_date") or payload.get("created_at") or row.get("created_at") or "")[:10]
+            if not case_date:
+                continue
+            record = {
+                "case": row.get("case_number") or payload.get("case_number") or "",
+                "date": format_jalali_date(case_date, include_time=True),
+                "product": (payload.get("product") or {}).get("name") or "",
+                "gross": (payload.get("weighing") or {}).get("gross_weight_kg") or 0,
+                "tare": (payload.get("weighing") or {}).get("tare_weight_kg") or 0,
+                "net": (payload.get("weighing") or {}).get("net_weight_kg") or 0,
+                "amount": (payload.get("sale") or {}).get("total_amount") or row.get("total_amount") or 0
+            }
+            if case_date == today:
+                daily.append(record)
+            if case_date.startswith(month):
+                monthly.append(record)
+
+        def table_html(records):
+            rows_html = []
+            for item in records:
+                cells = [item["case"], item["date"], item["product"],
+                         "{:,.0f}".format(float(item["gross"] or 0)),
+                         "{:,.0f}".format(float(item["tare"] or 0)),
+                         "{:,.0f}".format(float(item["net"] or 0)),
+                         "{:,.0f}".format(float(item["amount"] or 0))]
+                rows_html.append("<tr>" + "".join("<td>{}</td>".format(html_lib.escape(to_persian_digits(str(v)))) for v in cells) + "</tr>")
+            if not rows_html:
+                rows_html.append('<tr><td colspan="7">موردی برای این بازه ثبت نشده است.</td></tr>')
+            return ("<table><thead><tr><th>شماره</th><th>تاریخ</th><th>مصالح</th>"
+                    "<th>وزن پر</th><th>وزن خالی</th><th>وزن خالص</th><th>مبلغ (ریال)</th>"
+                    "</tr></thead><tbody>" + "".join(rows_html) + "</tbody></table>")
+
+        safe_name = html_lib.escape(selected_name)
+        html = (
+            '<html><head><meta charset="utf-8"><style>'
+            '@page { size:A4; margin:12mm; } body { direction:rtl; font-family:Tahoma; color:#172033; }'
+            'h1 { text-align:center; color:#174a72; font-size:18pt; } h2 { color:#174a72; font-size:13pt; margin-top:22px; }'
+            '.meta { background:#eef4f8; padding:10px; border-radius:6px; }'
+            'table { width:100%; border-collapse:collapse; font-size:8pt; }'
+            'th { background:#174a72; color:white; padding:6px 3px; } td { border:1px solid #cbd5e1; padding:5px 3px; text-align:center; }'
+            'tr:nth-child(even) { background:#f4f7fa; } .foot { margin-top:18px; font-size:8pt; color:#64748b; }'
+            '</style></head><body>'
+            '<h1>گزارش سوابق فاکتور و بارنامه</h1>'
+            '<div class="meta">{}: <b>{}</b><br>تاریخ تهیه: {}<br>گزارش شامل سوابق روز جاری و ماه جاری است.</div>'
+            '<h2>سوابق روزانه</h2>{}<h2>سوابق ماهانه</h2>{}'
+            '<div class="foot">سامانه معدن زرین ماسه</div></body></html>'
+        ).format(title, safe_name, to_persian_digits(format_jalali_date(today)), table_html(daily), table_html(monthly))
+
+        default_name = "گزارش_{}_{}.pdf".format("مشتری" if field == "customer" else "خودرو", re.sub(r"[^0-9A-Za-zآ-ی_-]+", "_", selected_name))
+        output_path, _ = QFileDialog.getSaveFileName(self, "ذخیره گزارش A4", default_name, "PDF (*.pdf)")
+        if not output_path:
+            return
+        if not output_path.lower().endswith(".pdf"):
+            output_path += ".pdf"
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setOutputFormat(QPrinter.PdfFormat)
+        printer.setPageSize(QPrinter.A4)
+        printer.setOrientation(QPrinter.Portrait)
+        printer.setOutputFileName(output_path)
+        document = QTextDocument()
+        document.setDefaultFont(QFont("Tahoma", 9))
+        document.setHtml(html)
+        document.print_(printer)
+        QMessageBox.information(
+            self, "گزارش آماده شد",
+            "گزارش A4 با موفقیت ساخته شد. برای ارسال، شبکه اجتماعی را باز کنید و فایل PDF را به پیام پیوست کنید.\n\n{}".format(output_path)
+        )
+
+        share_dialog = QDialog(self)
+        share_dialog.setWindowTitle("ارسال گزارش PDF")
+        share_dialog.setLayoutDirection(Qt.RightToLeft)
+        share_dialog.resize(380, 300)
+        share_layout = QVBoxLayout(share_dialog)
+        share_layout.addWidget(QLabel("شبکه اجتماعی را انتخاب کنید؛ سپس فایل PDF را در آن پیوست کنید:"))
+        platforms = [
+            ("واتساپ", "https://web.whatsapp.com/"),
+            ("تلگرام", "https://web.telegram.org/"),
+            ("ایتا", "https://eitaa.com/"),
+            ("بله", "https://web.bale.ai/"),
+            ("روبیکا", "https://web.rubika.ir/")
+        ]
+        for label, url in platforms:
+            button = QPushButton(label + "  |  باز کردن")
+            button.clicked.connect(lambda _checked=False, target=url: QDesktopServices.openUrl(QUrl(target)))
+            share_layout.addWidget(button)
+        close_button = QPushButton("بستن")
+        close_button.clicked.connect(share_dialog.accept)
+        share_layout.addWidget(close_button)
+        share_dialog.exec_()
+
     def open_reports_window(self):
         self.refresh_reports()
         dialog = QDialog(self)
@@ -3150,7 +3299,8 @@ def main():
     parent.setCentralWidget(mdi)
 
     # پنل اتصال شبکه در پنجره والد؛ چراغ فقط پس از پاسخ واقعی API سبز می‌شود.
-    connection_menu = parent.menuBar().addMenu("اتصال")
+    main_menu = parent.menuBar().addMenu("منو")
+    connection_menu = main_menu.addMenu("اتصال")
     connection_toolbar = parent.addToolBar("وضعیت اتصال")
     connection_led = QLabel("● قطع ارتباط")
     connection_led.setMinimumWidth(110)
@@ -3243,8 +3393,10 @@ def main():
         set_connection_state(False, "IP سرور را فقط یک‌بار با دکمه «ثبت IP / اتصال» وارد کنید.")
 
     child = MineralScaleWindow("scale")
-    operation_menu = parent.menuBar().addMenu("عملیات")
-    operation_menu.addAction("ثبت", child.save_button.click)
+    main_menu.addAction("ثبت", child.save_button.click)
+    share_menu = main_menu.addMenu("ارسال فاکتور")
+    share_menu.addAction("مشتری‌ها", lambda: child.open_invoice_sharing("customer"))
+    share_menu.addAction("خودروها", lambda: child.open_invoice_sharing("vehicle"))
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.SubWindow | Qt.CustomizeWindowHint | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
