@@ -1606,7 +1606,7 @@ class MineralScaleWindow(QMainWindow):
 
         raw_case = str(case_data.get("case_number", "") or "").strip()
         # شماره بارنامه فقط از ارقام تشکیل شود؛ تاریخ، خط تیره و حروف حذف شوند.
-        digits_only = re.sub(r"\\D", "", raw_case)
+        digits_only = re.sub(r"\D", "", raw_case)
         case_number_fa = fa_digits(digits_only) if digits_only else "۱"
 
         values = {
