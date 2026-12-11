@@ -254,7 +254,7 @@ class PlateInput(QWidget):
                      letters[0] if letters else "",
                      digits[2] if len(digits) > 2 else "")
         for field, part in zip((self.left, self.middle, self.letter, self.right), parts):
-            field.setText(part)
+            field.setText(to_persian_digits(part))
 
     def text(self):
         parts = [self.left.text().strip(), self.middle.text().strip(),
@@ -547,6 +547,7 @@ class MineralScaleWindow(QMainWindow):
         self.net_value.setStyleSheet("font-size: 13pt; font-weight: 700; color: #176b45;")
         
         self.manual_tare = QSpinBox()
+        self.manual_tare.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
         self.manual_tare.setRange(0, 1000000)
         self.manual_tare.setSpecialValueText(" ")
         self.manual_tare.setSuffix("")
@@ -560,6 +561,7 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.valueChanged.connect(self.update_totals)
         
         self.gross_weight_input = QSpinBox()
+        self.gross_weight_input.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
         self.gross_weight_input.setRange(0, 1000000)
         self.gross_weight_input.setSpecialValueText(" ")
         self.gross_weight_input.setSuffix("")
@@ -639,6 +641,7 @@ class MineralScaleWindow(QMainWindow):
         self.goods_amount_with_vat.setButtonSymbols(QDoubleSpinBox.NoButtons)
 
         self.vat_rate = QDoubleSpinBox()
+        self.vat_rate.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
         self.vat_rate.setRange(0, 100)
         self.vat_rate.setSpecialValueText(" ")
         self.vat_rate.setDecimals(2)
