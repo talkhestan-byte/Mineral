@@ -2947,7 +2947,10 @@ class MineralScaleWindow(QMainWindow):
         for row in self.report_rows:
             payload = self.report_payload(row)
             created_jalali = self.case_business_jalali_date(row, payload)
-            if created_jalali and (created_jalali < start_date or created_jalali > end_date):
+            if key == "daily":
+                if created_jalali != selected_date:
+                    continue
+            elif created_jalali and (created_jalali < start_date or created_jalali > end_date):
                 continue
             created = self.case_business_timestamp(row, payload)[:10]
             customer = payload.get("customer") or {}
@@ -3044,7 +3047,7 @@ class MineralScaleWindow(QMainWindow):
                     self.report_window_table.setItem(r, col, QTableWidgetItem(to_persian_digits(shown)))
         else:
             self.report_window_table.setRowCount(1)
-            empty_item = QTableWidgetItem("در بازه انتخابی برای این گزارش داده‌ای ثبت نشده است")
+            empty_item = QTableWidgetItem("در تاریخ انتخابی فاکتوری ثبت نشده است" if key == "daily" else "در بازه انتخابی برای این گزارش داده‌ای ثبت نشده است")
             empty_item.setTextAlignment(Qt.AlignCenter)
             self.report_window_table.setItem(0, 0, empty_item)
             self.report_window_table.setSpan(0, 0, 1, len(headers))
