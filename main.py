@@ -1461,11 +1461,8 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.critical(self, "خطا در ثبت فاکتور", str(exc))
 
     def render_preview_layout(self, case_data, include_prices=True):
-        """پر کردن همان قالب سه‌نسخه‌ای HTML با اطلاعات بارنامه ثبت‌شده."""
-        # این تابع از صفحه اصلی و ابزار پیش‌نمایش مستقل نیز فراخوانی می‌شود؛
-        # جدول تنظیمات را همین‌جا تضمین می‌کنیم تا به ترتیب راه‌اندازی وابسته نباشد.
+        """پر کردن قالب سه‌نسخه‌ای HTML با اطلاعات بارنامه (نسخه اصلاح‌شده)."""
         init_settings()
-        # PyInstaller onedir stores bundled resources under its runtime resource directory.
         page_path = resource_path("preview_print_layout.html")
         if not os.path.isfile(page_path):
             raise FileNotFoundError("فایل preview_print_layout.html در بسته برنامه پیدا نشد.")
@@ -1473,18 +1470,13 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        # Qt QTextDocument اندازه‌های CSS مربوط به SVG را در چاپ قابل اتکا اعمال نمی‌کند.
-        # INSO.svg در این مخزن یک PNG توکار دارد؛ همان تصویر را با اندازه صریح 100×100 پیکسل
-        # (حدود 2.6 سانتی‌متر) به موتور چاپ می‌دهیم تا اندازه طبیعی 1254 پیکسلی آن صفحه را نپوشاند.
-        import base64
         logo_svg_path = resource_path("INSO.svg")
         with open(logo_svg_path, "rb") as logo_file:
             logo_svg_data = logo_file.read()
         embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
         if not embedded_png:
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
-        logo_png_base64 = embedded_png.group(1).decode("ascii")
-        logo_data_uri = "data:image/png;base64," + logo_png_base64
+        logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
         image_tag = 'src="{}" width="100" height="100" style="width:100px;height:100px;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
@@ -1500,7 +1492,6 @@ class MineralScaleWindow(QMainWindow):
 
         def gregorian_to_jalali(year, month, day):
             g_days = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
-            # الگوریتم جلالی باید سال میلادی را نسبت به مبدأ ۱۶۰۰ محاسبه کند.
             gy, gm, gd = int(year) - 1600, int(month), int(day)
             gy2 = gy + 1 if gm > 2 else gy
             day_no = (365 * gy + (gy2 + 3) // 4 - (gy2 + 99) // 100
@@ -1529,21 +1520,13 @@ class MineralScaleWindow(QMainWindow):
         case_date = case_data.get("case_date") or case_data.get("created_at") or ""
         try:
             created = datetime.fromisoformat(str(case_date).replace("Z", "+00:00"))
-            jalali_year, jalali_month, jalali_day = gregorian_to_jalali(
-                created.year, created.month, created.day
-            )
-            date_text = "{:04d}/{:02d}/{:02d}".format(
-                jalali_year, jalali_month, jalali_day
-            )
+            jy, jm, jd = gregorian_to_jalali(created.year, created.month, created.day)
+            date_text = "{:04d}/{:02d}/{:02d}".format(jy, jm, jd)
             time_text = created.strftime("%H:%M:%S")
         except (TypeError, ValueError):
             current = datetime.now()
-            jalali_year, jalali_month, jalali_day = gregorian_to_jalali(
-                current.year, current.month, current.day
-            )
-            date_text = "{:04d}/{:02d}/{:02d}".format(
-                jalali_year, jalali_month, jalali_day
-            )
+            jy, jm, jd = gregorian_to_jalali(current.year, current.month, current.day)
+            date_text = "{:04d}/{:02d}/{:02d}".format(jy, jm, jd)
             time_text = current.strftime("%H:%M:%S")
 
         description = str(sale.get("description", "") or "")
@@ -1561,8 +1544,11 @@ class MineralScaleWindow(QMainWindow):
                 if "مقصد:" in part:
                     destination = part.split("مقصد:", 1)[1].strip()
 
+        raw_case = str(case_data.get("case_number", "") or "").strip()
+        case_number_fa = fa_digits(raw_case) if re.search(r"(\d+)$", raw_case) else "۱"
+
         values = {
-            "case_number": fa_digits(str(int(re.search(r"(\d+)$", str(case_data.get("case_number", ""))).group(1))) if re.search(r"(\d+)$", str(case_data.get("case_number", ""))) else "1"),
+            "case_number": case_number_fa,
             "date": fa_digits(date_text),
             "time": fa_digits(time_text),
             "company_phone": fa_digits(get_setting("company_phone", "")),
@@ -1580,38 +1566,97 @@ class MineralScaleWindow(QMainWindow):
             "unit_price": number(sale.get("unit_price", 0)),
             "amount": number(sale.get("amount_without_vat", 0)),
             "vat": number(sale.get("vat_amount", 0)),
-            "vat_rate": fa_digits("{:g}".format(float(sale.get("vat_rate", 0) or 0))),
             "weighing_fee": number(sale.get("weighing_fee", 0)),
             "freight": number(sale.get("freight_amount", 0)),
             "total": number(sale.get("total_amount", 0)),
         }
 
-        replacements = {
-            "۱۴۰۵-۰۰۱۲۵": values["case_number"],
-            "۱۴۰۵/۰۹/۱۵": values["date"],
-            "۰۸:۳۵:۲۰": values["time"],
-            "۰۸۱-۳۲۵۰۰۰۰۰": values["company_phone"],
-            "نام مشتری": values["customer"],
-            "۱۸ ۳۴ پ ۵۴۳": values["plate"],
-            "{{DRIVER_NAME}}": values["driver"],
-            "۰۹۱۲۱۲۳۴۵۶۷": values["driver_phone"],
-            "نقدی": values["sale_type"],
-            "محل تخلیه بار": values["destination"],
-            "شن کوهی بادامی": values["product"],
-            "۴۸٬۵۰۰": values["gross"],
-            "۱۵٬۲۰۰": values["tare"],
-            "۳۳٬۳۰۰": values["net"],
-            "۱٬۲۰۰٬۰۰۰": values["unit_price"],
-            "۳۹٬۹۶۰٬۰۰۰": values["amount"],
-            "۳٬۹۹۶٬۰۰۰": values["vat"],
-            "۱۰۰٬۰۰۰": values["weighing_fee"],
-            "۴۴٬۰۵۶٬۰۰۰": values["total"],
-            "اپراتور باسکول": values["operator"],
-        }
-        for old, new in replacements.items():
-            template = template.replace(old, html_lib.escape(str(new)))
+        # ---- پردازش هر ticket جداگانه ----
+        ticket_pattern = re.compile(
+            r'(<div class="ticket">.*?</div>\s*(?=<div class="ticket">|</div>\s*</body>))',
+            re.S,
+        )
+        tickets = ticket_pattern.findall(template)
+        if not tickets:
+            tickets = [template]
 
-        template = template.replace("<!--TECHNICAL_DETAILS-->", technical_html)
+        rendered_tickets = []
+        for idx, ticket in enumerate(tickets):
+            is_first = (idx == 0)
+            include_price_this = include_prices and not is_first
+            t = ticket
+
+            t = t.replace("۱۴۰۵-۰۰۱۲۵", "@@CASE@@")
+            t = t.replace("۱۴۰۵/۰۹/۱۵", "@@DATE@@")
+            t = t.replace("۰۸:۳۵:۲۰", "@@TIME@@")
+            t = t.replace("۰۸۱-۳۲۵۰۰۰۰۰", "@@PHONE@@")
+            t = t.replace("نام مشتری", "@@CUSTOMER@@")
+            t = t.replace("۱۸ ۳۴ پ ۵۴۳", "@@PLATE@@")
+            t = t.replace("{{DRIVER_NAME}}", "@@DRIVER@@")
+            t = t.replace("۰۹۱۲۱۲۳۴۵۶۷", "@@DRIVERPHONE@@")
+            t = t.replace("نقدی", "@@SALETYPE@@")
+            t = t.replace("محل تخلیه بار", "@@DEST@@")
+            t = t.replace("شن کوهی بادامی", "@@PRODUCT@@")
+            t = t.replace("۴۸٬۵۰۰", "@@GROSS@@")
+            t = t.replace("۱۵٬۲۰۰", "@@TARE@@")
+            t = t.replace("۳۳٬۳۰۰", "@@NET@@")
+            t = t.replace("کاربر باسکول: الیاسی", "کاربر باسکول: @@OPERATOR@@")
+
+            if include_price_this:
+                t = t.replace("۱٬۲۰۰٬۰۰۰", "@@UNITPRICE@@")
+                t = t.replace("۳۹٬۹۶۰٬۰۰۰", "@@AMOUNT@@")
+                t = t.replace("۳٬۹۹۶٬۰۰۰", "@@VAT@@")
+                t = t.replace("۱۰۰٬۰۰۰", "@@WEIGHFEE@@")
+                t = t.replace("۴۴٬۰۵۶٬۰۰۰", "@@TOTAL@@")
+                # هزینه حمل: در قالب مقدار ۰ است، در مالی اول
+                t = t.replace('<td class="value">۰</td><td class="label">هزینه حمل:</td>',
+                              '<td class="value">@@FREIGHT@@</td><td class="label">هزینه حمل:</td>')
+            else:
+                t = t.replace("۱٬۲۰۰٬۰۰۰", "")
+                t = t.replace("۳۹٬۹۶۰٬۰۰۰", "")
+                t = t.replace("۳٬۹۹۶٬۰۰۰", "")
+                t = t.replace("۱۰۰٬۰۰۰", "")
+                t = t.replace("۴۴٬۰۵۶٬۰۰۰", "")
+
+            final_map = {
+                "@@CASE@@": values["case_number"],
+                "@@DATE@@": values["date"],
+                "@@TIME@@": values["time"],
+                "@@PHONE@@": values["company_phone"],
+                "@@CUSTOMER@@": values["customer"],
+                "@@PLATE@@": values["plate"],
+                "@@DRIVER@@": values["driver"],
+                "@@DRIVERPHONE@@": values["driver_phone"],
+                "@@SALETYPE@@": values["sale_type"],
+                "@@DEST@@": values["destination"],
+                "@@PRODUCT@@": values["product"],
+                "@@GROSS@@": values["gross"],
+                "@@TARE@@": values["tare"],
+                "@@NET@@": values["net"],
+                "@@OPERATOR@@": values["operator"],
+            }
+            if include_price_this:
+                final_map.update({
+                    "@@UNITPRICE@@": values["unit_price"],
+                    "@@AMOUNT@@": values["amount"],
+                    "@@VAT@@": values["vat"],
+                    "@@WEIGHFEE@@": values["weighing_fee"],
+                    "@@TOTAL@@": values["total"],
+                    "@@FREIGHT@@": values["freight"],
+                })
+            for ph, val in final_map.items():
+                t = t.replace(ph, html_lib.escape(str(val)))
+
+            t = t.replace("<!--TECHNICAL_DETAILS-->", technical_html)
+            rendered_tickets.append(t)
+
+        if len(tickets) > 1:
+            result = template
+            for original, rendered in zip(tickets, rendered_tickets):
+                result = result.replace(original, rendered, 1)
+            template = result
+        else:
+            template = rendered_tickets[0]
 
         if not include_prices:
             template = template.replace("<body>", '<body class="without-prices">')
@@ -1623,14 +1668,7 @@ class MineralScaleWindow(QMainWindow):
 """
             template = template.replace("</style>", no_price_css + "\n</style>")
 
-        template = re.sub(
-            r'(<td class="value">)۰(</td>)',
-            lambda match: match.group(1) + html_lib.escape(values["freight"]) + match.group(2),
-            template,
-            count=2,
-        )
         return template
-
     def _print_html_directly(self, html):
         """چاپ کل قالب سه‌نسخه‌ای در یک صفحه A4 با حفظ تناسب ابعاد."""
         try:
