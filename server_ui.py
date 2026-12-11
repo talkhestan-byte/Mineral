@@ -458,8 +458,7 @@ class MineralScaleWindow(QMainWindow):
         self.sale_type = QComboBox()
         self.sale_type.addItem("نقدی", "cash")
         self.sale_type.addItem("اعتباری", "credit")
-        self.invoice_type = QComboBox()
-        self.invoice_type.addItems(["عادی", "پیش‌فاکتور"])
+        self.sale_type.setStyleSheet("QComboBox::down-arrow { image: none; }")
         self.customer_combo.hide()
 
 
@@ -482,7 +481,7 @@ class MineralScaleWindow(QMainWindow):
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
         
         for widget in (self.customer_code_input, self.vehicle_combo, self.driver_name_input,
-                       self.driver_phone_input, self.sale_type, self.invoice_type):
+                       self.driver_phone_input, self.sale_type):
             widget.setMinimumWidth(165)
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -507,8 +506,6 @@ class MineralScaleWindow(QMainWindow):
         # ردیف سوم
         top.addWidget(QLabel("💳 نوع فروش:"), 2, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
         top.addWidget(self.sale_type, 2, 2)
-        top.addWidget(QLabel("📝 نوع صدور:"), 2, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
-        top.addWidget(self.invoice_type, 2, 0)
 
 
         # ردیف چهارم (مقصد و نام مشتری) - اصلاح‌شده
@@ -1148,7 +1145,6 @@ class MineralScaleWindow(QMainWindow):
         self.freight_type.setCurrentIndex(0)
         self.freight.setValue(0)
         self.discount.setValue(0)
-        self.invoice_type.setCurrentIndex(0)
 
         # وزن پر و نمایشگر دیجیتال از آخرین نمونه تازه باسکول پیروی می‌کنند.
         if self.last_scale_weight_at and (datetime.now() - self.last_scale_weight_at).total_seconds() <= 3:
@@ -1383,9 +1379,8 @@ class MineralScaleWindow(QMainWindow):
                 vat_rate=self.vat_rate.value(),
                 price_includes_vat=False,
                 sale_type=self.sale_type.currentData(),
-                description="کد مشتری: {} | نوع صدور: {} | حمل: {} | مقصد: {}".format(
+                description="کد مشتری: {} | حمل: {} | مقصد: {}".format(
                     customer.get("code", ""),
-                    self.invoice_type.currentText(),
                     self.freight_type.currentText(),
                     self.destination_label.text().strip()
                 )
@@ -1401,7 +1396,7 @@ class MineralScaleWindow(QMainWindow):
                 case_data["sale"].get("amount_without_vat", 0) + case_data["sale"].get("vat_amount", 0)
             )
             case_data["sale"]["freight_type"] = self.freight_type.currentText()
-            case_data["sale"]["invoice_type"] = self.invoice_type.currentText()
+            case_data["sale"]["invoice_type"] = "عادی"
             case_data["sale"]["vat_rate"] = self.vat_rate.value()
             case_data["sale"]["total_amount"] = max(
                 0,
@@ -1418,7 +1413,7 @@ class MineralScaleWindow(QMainWindow):
                 "vehicle_id": vehicle.get("id"),
                 "vehicle_plate": vehicle.get("plate", ""),
                 "destination": self.destination_label.text().strip(),
-                "invoice_type": self.invoice_type.currentText(),
+                "invoice_type": "عادی",
                 "sale_type": self.sale_type.currentData(),
                 "product_id": product.get("id"),
                 "product_name": product_for_sale.get("name", ""),
@@ -1535,8 +1530,8 @@ class MineralScaleWindow(QMainWindow):
             template = handle.read()
 
         # Qt QTextDocument اندازه‌های CSS مربوط به SVG را در چاپ قابل اتکا اعمال نمی‌کند.
-        # INSO.svg در این مخزن یک PNG توکار دارد؛ همان تصویر را با اندازه صریح 76×76 پیکسل
-        # (حدود 2 سانتی‌متر) به موتور چاپ می‌دهیم تا اندازه طبیعی 1254 پیکسلی آن صفحه را نپوشاند.
+        # INSO.svg در این مخزن یک PNG توکار دارد؛ همان تصویر را با اندازه صریح 100×100 پیکسل
+        # (حدود 2.6 سانتی‌متر) به موتور چاپ می‌دهیم تا اندازه طبیعی 1254 پیکسلی آن صفحه را نپوشاند.
         import base64
         logo_svg_path = resource_path("INSO.svg")
         with open(logo_svg_path, "rb") as logo_file:
@@ -1546,7 +1541,7 @@ class MineralScaleWindow(QMainWindow):
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
         logo_png_base64 = embedded_png.group(1).decode("ascii")
         logo_data_uri = "data:image/png;base64," + logo_png_base64
-        image_tag = 'src="{}" width="76" height="76" style="width:76px;height:76px;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="100" height="100" style="width:100px;height:100px;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1704,7 +1699,7 @@ class MineralScaleWindow(QMainWindow):
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
             printer.setFullPage(False)
-            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
+            printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
 
             # نام چاپگر را تعیین نمی‌کنیم؛ QPrinter از پیش‌فرض ویندوز استفاده می‌کند.
             default_info = QPrinterInfo.defaultPrinter()
@@ -1714,6 +1709,7 @@ class MineralScaleWindow(QMainWindow):
                 logging.info("Submitting generic print job to Windows default printer")
 
             document = QTextDocument()
+            document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
             document.print_(printer)
 
@@ -3285,7 +3281,7 @@ class MineralScaleWindow(QMainWindow):
         self._history_mode = bool(enabled)
         for widget in (
             self.customer_code_input, self.vehicle_combo, self.vehicle_plate_input, self.driver_name_input,
-            self.driver_phone_input, self.sale_type, self.invoice_type,
+            self.driver_phone_input, self.sale_type,
             self.manual_tare, self.gross_weight_input, self.product_combo,
             self.unit_price, self.goods_amount_with_vat, self.vat_rate,
             self.freight_type, self.freight, self.discount
@@ -3375,9 +3371,6 @@ class MineralScaleWindow(QMainWindow):
         self.driver_phone_input.setText(str(inputs.get("driver_phone") or driver.get("phone") or ""))
         self.destination_label.setText(str(inputs.get("destination") or customer.get("destination") or vehicle.get("destination") or "—"))
 
-        invoice_type = inputs.get("invoice_type") or sale.get("invoice_type") or "عادی"
-        idx = self.invoice_type.findText(str(invoice_type))
-        self.invoice_type.setCurrentIndex(idx if idx >= 0 else 0)
         sale_type = inputs.get("sale_type") or sale.get("sale_type")
         idx = self.sale_type.findData(sale_type)
         if idx >= 0:
