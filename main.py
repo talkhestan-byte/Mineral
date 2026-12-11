@@ -1477,7 +1477,7 @@ class MineralScaleWindow(QMainWindow):
         if not embedded_png:
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
         logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
-        image_tag = 'src="{}" width="100" height="100" style="width:100px;height:100px;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="57" height="57" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;object-fit:contain;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1545,7 +1545,9 @@ class MineralScaleWindow(QMainWindow):
                     destination = part.split("مقصد:", 1)[1].strip()
 
         raw_case = str(case_data.get("case_number", "") or "").strip()
-        case_number_fa = fa_digits(raw_case) if re.search(r"(\d+)$", raw_case) else "۱"
+        # شماره بارنامه فقط از ارقام تشکیل شود؛ تاریخ، خط تیره و حروف حذف شوند.
+        digits_only = re.sub(r"\\D", "", raw_case)
+        case_number_fa = fa_digits(digits_only) if digits_only else "۱"
 
         values = {
             "case_number": case_number_fa,
