@@ -2793,9 +2793,11 @@ class MineralScaleWindow(QMainWindow):
         for product in list_products():
             self.report_product_filter.addItem(product.get("name", ""), product.get("name", ""))
 
-        filter_row.addWidget(QLabel("از تاریخ:"))
+        self.report_from_label = QLabel("از تاریخ:")
+        self.report_to_label = QLabel("تا تاریخ:")
+        filter_row.addWidget(self.report_from_label)
         filter_row.addWidget(self.report_from_date)
-        filter_row.addWidget(QLabel("تا تاریخ:"))
+        filter_row.addWidget(self.report_to_label)
         filter_row.addWidget(self.report_to_date)
         panel_layout.addLayout(filter_row)
 
@@ -2918,10 +2920,25 @@ class MineralScaleWindow(QMainWindow):
             if len(parts) != 3:
                 raise ValueError("تاریخ گزارش باید به صورت سال/ماه/روز باشد.")
             return parts
-        start_date = parse_report_date(self.report_from_date)
-        end_date = parse_report_date(self.report_to_date)
-        if start_date > end_date:
-            start_date, end_date = end_date, start_date
+        selected_date = parse_report_date(self.report_to_date)
+        if key == "daily":
+            start_date = end_date = selected_date
+            self.report_from_label.hide()
+            self.report_from_date.hide()
+            self.report_to_label.setText("تاریخ:")
+            self.report_to_label.show()
+            self.report_to_date.show()
+        else:
+            start_date = parse_report_date(self.report_from_date)
+            end_date = selected_date
+            if start_date > end_date:
+                start_date, end_date = end_date, start_date
+            self.report_from_label.setText("از تاریخ:")
+            self.report_to_label.setText("تا تاریخ:")
+            self.report_from_label.show()
+            self.report_from_date.show()
+            self.report_to_label.show()
+            self.report_to_date.show()
         customer_filter = self.report_customer_filter.currentData() or ""
         vehicle_filter = self.report_vehicle_filter.currentData() or ""
         product_filter = self.report_product_filter.currentData() or ""
@@ -2984,8 +3001,14 @@ class MineralScaleWindow(QMainWindow):
                            "وزن پر (kg)", "وزن خالی (kg)", "وزن خالص (kg)"]
                 output = [[x["date"], x["case"], x["customer"], x["vehicle"],
                            int(x["gross"]), int(x["tare"]), int(x["net"])] for x in records]
+        elif key == "daily":
+            headers = ["تاریخ", "شماره فاکتور", "مشتری", "خودرو", "راننده", "مصالح",
+                       "وزن پر (کیلوگرم)", "وزن خالی (کیلوگرم)", "وزن خالص (کیلوگرم)", "مبلغ (ریال)"]
+            output = [[x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
+                       x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
+                       int(x["amount"])] for x in records]
         else:
-            group_field = {"daily": "date", "monthly": "date", "customer": "customer",
+            group_field = {"monthly": "date", "customer": "customer",
                            "product": "product", "vehicle": "vehicle"}[key]
             grouped = {}
             for x in records:
@@ -3028,10 +3051,16 @@ class MineralScaleWindow(QMainWindow):
         self.report_window_table.resizeColumnsToContents()
         total_net = sum(x["net"] for x in records)
         total_amount = sum(x["amount"] for x in records)
-        date_range = "{} تا {}".format(format_jalali_date(start_date), format_jalali_date(end_date))
-        summary_text = "بازه گزارش: {} | تعداد حواله: {} | وزن خالص: {:,} کیلوگرم | مبلغ کل: {:,.0f} ریال".format(
-            date_range, len(records), int(total_net), total_amount
-        )
+        if key == "daily":
+            date_range = format_jalali_date(selected_date)
+            summary_text = "تاریخ گزارش: {} | تعداد فاکتور: {} | وزن خالص: {:,} کیلوگرم | مبلغ کل: {:,.0f} ریال".format(
+                date_range, len(records), int(total_net), total_amount
+            )
+        else:
+            date_range = "{} تا {}".format(format_jalali_date(start_date), format_jalali_date(end_date))
+            summary_text = "بازه گزارش: {} | تعداد حواله: {} | وزن خالص: {:,} کیلوگرم | مبلغ کل: {:,.0f} ریال".format(
+                date_range, len(records), int(total_net), total_amount
+            )
         if not records:
             summary_text += " | در این بازه رکوردی ثبت نشده است"
         self.report_summary_label.setText(to_persian_digits(summary_text))
@@ -3383,14 +3412,11 @@ def main():
     # پنل اتصال شبکه در پنجره والد؛ چراغ فقط پس از پاسخ واقعی API سبز می‌شود.
     main_menu = parent.menuBar().addMenu("منو")
     connection_menu = main_menu.addMenu("اتصال")
-    connection_toolbar = parent.addToolBar("وضعیت اتصال")
-    connection_toolbar.setMovable(False)
-    connection_toolbar.setFloatable(False)
     connection_led = QLabel("●")
     connection_led.setMinimumWidth(24)
     connection_led.setAlignment(Qt.AlignCenter)
     connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 15pt; padding: 0 6px;")
-    connection_toolbar.addWidget(connection_led)
+    parent.menuBar().setCornerWidget(connection_led, Qt.TopLeftCorner)
 
     def save_connection_setting(key, value):
         connection = get_connection()
