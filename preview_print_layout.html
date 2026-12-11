@@ -16,14 +16,14 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed;direction:ltr
 .header{width:100%;height:19mm;direction:ltr!important;table-layout:fixed}
 .header td{vertical-align:middle;border-bottom:1px solid #222}
 .header-logo{width:18%;text-align:left;direction:ltr!important;padding:0 1mm}
-.header-logo img{display:block;width:18mm;height:18mm;max-width:18mm;max-height:18mm;object-fit:contain;object-position:left center;margin:0}
+.header-logo img{display:block;width:15mm;height:15mm;max-width:15mm;max-height:15mm;object-fit:contain;object-position:left center;margin:0}
 .header-title{width:48%;text-align:center;direction:rtl;unicode-bidi:embed}
 .header-title-inner{position:static;display:block;text-align:center;direction:rtl;unicode-bidi:plaintext;padding:3px 2px}
-.company-name{font-size:14pt;font-weight:bold;line-height:1.5;text-align:center;white-space:nowrap;direction:rtl!important;unicode-bidi:embed}
-.standard-inquiry{display:block;margin:3mm 0 0!important;font-size:8pt;font-weight:400;line-height:1.5;text-align:center;white-space:nowrap}
-.header-meta{width:34%;text-align:right;direction:rtl;unicode-bidi:embed;font-size:9pt;line-height:1.55;padding-right:1mm}
+.company-name{font-size:11pt;font-weight:bold;line-height:1.25;text-align:center;white-space:nowrap;direction:rtl!important;unicode-bidi:embed}
+.standard-inquiry{display:block;margin:1mm 0 0!important;font-size:6.5pt;font-weight:400;line-height:1.25;text-align:center;white-space:nowrap}
+.header-meta{width:34%;text-align:right;direction:rtl!important;unicode-bidi:embed;font-size:8.2pt;line-height:1.35;padding-right:1mm;vertical-align:top!important}.header-meta .meta-line{display:block;text-align:right;white-space:nowrap}.header-meta .meta-line:first-child{margin-top:0}
 .info{width:100%;height:9mm;direction:ltr!important}
-.info td{width:33.3333%;border:1px solid #222;padding:.5mm 1mm;font-size:9.1pt;line-height:1.65;vertical-align:middle;text-align:right;direction:rtl;unicode-bidi:plaintext}
+.info td{width:33.3333%;border:1px solid #222;padding:.5mm 1mm;font-size:9.1pt;line-height:1.65;vertical-align:middle;text-align:right!important;direction:rtl!important;unicode-bidi:plaintext}.info td b{direction:rtl!important;unicode-bidi:plaintext;text-align:right!important}
 
 .goods{width:100%;direction:ltr!important;table-layout:fixed;margin:0}
 .goods th,.goods td{border:1px solid #222;text-align:center;direction:rtl;unicode-bidi:isolate;padding:.5mm .25mm}
@@ -36,10 +36,10 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed;direction:ltr
 .financial-area{width:27%;direction:rtl}
 .financial{width:100%;direction:ltr!important;table-layout:fixed}
 .financial td{border:1px solid #222;height:4.7mm;padding:.2mm .7mm;font-size:9pt;vertical-align:middle;direction:rtl;unicode-bidi:plaintext}
-.financial .label{width:50%;text-align:right}.financial .value{width:50%;text-align:center}
-.notes-area{width:73%;height:19mm;direction:rtl!important;text-align:right;padding:0 1mm;font-size:9.2pt;line-height:1.9;unicode-bidi:embed;vertical-align:bottom}
+.financial .label{width:50%;text-align:right!important}.financial .value{width:50%;text-align:right!important;direction:rtl!important;unicode-bidi:plaintext}
+.notes-area{position:relative;width:73%;height:19mm;direction:rtl!important;text-align:right;padding:0 1mm;font-size:9.2pt;line-height:1.9;unicode-bidi:embed;vertical-align:bottom}
 .notes-area div{white-space:nowrap}
-.notes-area .address-line{position:static;display:block;margin:0;padding-top:12mm;text-align:right;font-size:9.2pt;font-weight:600;direction:rtl!important;unicode-bidi:embed}
+.notes-area .address-line{position:absolute;display:block;right:1mm;left:1mm;bottom:0;margin:0;padding:0;text-align:right!important;font-size:9.2pt;font-weight:600;direction:rtl!important;unicode-bidi:embed}
 .signature{width:100%;height:5mm;direction:ltr!important}
 .signature td{border-top:1px solid #222;text-align:center;vertical-align:middle;font-size:9.35pt;direction:rtl;unicode-bidi:plaintext}
 .copy-label{float:left;font-size:8.3pt;color:#555}
@@ -57,7 +57,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed;direction:ltr
 <div class="sheet">
 <div class="ticket">
 <table class="header" width="100%"><tr>
-<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td>
+<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-meta"><div class="meta-line">شماره بارنامه: <b>@@CASE@@</b></div><div class="meta-line">تاریخ: <b>۱۴۰۵/۰۹/۱۵</b></div><div class="meta-line">نوع فروش: <b>نقدی</b></div><div class="meta-line">تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></div></td>
 </tr></table>
 <table class="info" width="100%"><tr>
 <td>ساعت صدور: <b>۰۸:۳۵:۲۰</b><br>مقصد: <b>محل تخلیه بار</b></td>
@@ -77,7 +77,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed;direction:ltr
 </div>
 <div class="ticket">
 <table class="header" width="100%"><tr>
-<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td>
+<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-meta"><div class="meta-line">شماره بارنامه: <b>@@CASE@@</b></div><div class="meta-line">تاریخ: <b>۱۴۰۵/۰۹/۱۵</b></div><div class="meta-line">نوع فروش: <b>نقدی</b></div><div class="meta-line">تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></div></td>
 </tr></table>
 <table class="info" width="100%"><tr>
 <td>ساعت صدور: <b>۰۸:۳۵:۲۰</b><br>مقصد: <b>محل تخلیه بار</b></td>
@@ -97,7 +97,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed;direction:ltr
 </div>
 <div class="ticket">
 <table class="header" width="100%"><tr>
-<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td>
+<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-meta"><div class="meta-line">شماره بارنامه: <b>@@CASE@@</b></div><div class="meta-line">تاریخ: <b>۱۴۰۵/۰۹/۱۵</b></div><div class="meta-line">نوع فروش: <b>نقدی</b></div><div class="meta-line">تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></div></td>
 </tr></table>
 <table class="info" width="100%"><tr>
 <td>ساعت صدور: <b>۰۸:۳۵:۲۰</b><br>مقصد: <b>محل تخلیه بار</b></td>
