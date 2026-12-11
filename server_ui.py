@@ -1714,6 +1714,8 @@ class MineralScaleWindow(QMainWindow):
             document = QTextDocument()
             document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
+            # اندازه سند را دقیقاً برابر ناحیه قابل چاپ A4 (پس از حاشیه ۱۰ میلی‌متری) می‌کنیم.
+            document.setPageSize(printer.pageRect(QPrinter.Point).size())
             document.print_(printer)
 
             if printer.printerState() == QPrinter.Error:
