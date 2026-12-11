@@ -7,19 +7,19 @@
 <style>
 @page{size:A4 portrait;margin:10mm}
 *{box-sizing:border-box}
-html,body{margin:0;padding:0;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#111}
+html,body{margin:0;padding:0;direction:rtl!important;unicode-bidi:embed;font-family:Tahoma,Arial,sans-serif;color:#111}
 body{font-size:9.46pt;background:#eee}
 .sheet{width:190mm;margin:0 auto;background:#fff;padding:0;box-shadow:none}
-.ticket{display:block;direction:rtl;unicode-bidi:normal;width:100%;min-height:90mm;height:auto;padding:1mm 1.2mm;margin:0;border:1px solid #222;overflow:visible;page-break-inside:avoid;break-inside:avoid;background:#fff}
+.ticket{display:block;direction:rtl!important;unicode-bidi:embed;width:100%;min-height:90mm;height:auto;padding:1mm 1.2mm;margin:0;border:1px solid #222;overflow:visible;page-break-inside:avoid;break-inside:avoid;background:#fff}
 .ticket:last-child{margin-bottom:0}.ticket>tbody>tr>td{vertical-align:top;padding:4px 5px}
-table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
+table{border-collapse:collapse;border-spacing:0;table-layout:fixed;direction:rtl!important;unicode-bidi:embed}tr{direction:rtl!important;unicode-bidi:embed}th,td{direction:rtl!important;unicode-bidi:plaintext;text-align:right}
 .header{width:100%;height:27mm;direction:rtl;table-layout:fixed}
 .header td{vertical-align:middle;border-bottom:1px solid #222}
 .header-logo{width:18%;text-align:center;direction:rtl;padding:0 1mm}
 .header-logo img{display:block;width:100px;height:100px;max-width:100px;max-height:100px;object-fit:contain;object-position:center center;margin:0 auto}
 .header-title{width:48%;text-align:center;direction:rtl;unicode-bidi:embed}
 .header-title-inner{position:static;display:block;text-align:center;direction:rtl;unicode-bidi:plaintext;padding:3px 2px}
-.company-name{font-size:13pt;font-weight:bold;line-height:1.45;text-align:center}
+.company-name{font-size:12pt;font-weight:bold;line-height:1.35;text-align:center;white-space:nowrap;direction:rtl!important;unicode-bidi:embed}
 .standard-inquiry{display:block;margin:4px 0 0!important;font-size:7.8pt;font-weight:400;line-height:1.35;text-align:center;white-space:normal}
 .header-meta{width:34%;text-align:right;direction:rtl;unicode-bidi:embed;font-size:9.46pt;line-height:1.65;padding-right:1mm}
 .info{width:100%;height:13mm;direction:rtl}
@@ -37,9 +37,9 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 .financial{width:100%;direction:rtl;table-layout:fixed}
 .financial td{border:1px solid #222;height:7mm;padding:.35mm .55mm;font-size:9.46pt;vertical-align:middle;direction:rtl;unicode-bidi:plaintext}
 .financial .label{width:50%;text-align:right}.financial .value{width:50%;text-align:center}
-.notes-area{width:74%;direction:rtl;text-align:right;padding:.4mm 1.2mm 0 .8mm;font-size:9.46pt;line-height:1.9;unicode-bidi:plaintext}
+.notes-area{width:74%;direction:rtl!important;text-align:right;padding:.4mm 1.2mm 0 .8mm;font-size:9.46pt;line-height:1.9;unicode-bidi:embed;position:relative;height:26mm;vertical-align:bottom}
 .notes-area div{white-space:nowrap}
-.notes-area .address-line{position:static;display:block;margin:4px 0 0;text-align:right;font-size:9.2pt;font-weight:600}
+.notes-area .address-line{position:absolute;right:1.2mm;bottom:0;left:.8mm;display:block;margin:0;text-align:right;font-size:9.2pt;font-weight:600;direction:rtl!important;unicode-bidi:embed}
 .signature{width:100%;height:7mm;direction:rtl}
 .signature td{border-top:1px solid #222;text-align:center;vertical-align:middle;font-size:9.35pt;direction:rtl;unicode-bidi:plaintext}
 .copy-label{float:left;font-size:8.3pt;color:#555}
@@ -73,7 +73,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 <div class="address-line">نشانی: کیلومتر ۵۰ جاده همدان رزن</div>
 </td><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr></table></td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
-<span class="copy-label">نسخه 1</span>
+
 </div>
 <div class="ticket">
 <table class="header" width="100%"><tr>
@@ -93,7 +93,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 <div class="address-line">نشانی: کیلومتر ۵۰ جاده همدان رزن</div>
 </td><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">ارزش افزوده:</td><td class="value">۳٬۹۹۶٬۰۰۰</td></tr><tr><td class="label">هزینه توزین:</td><td class="value">۱۰۰٬۰۰۰</td></tr><tr><td class="label">هزینه حمل:</td><td class="value">۰</td></tr><tr><td class="label">مبلغ کل:</td><td class="value">۴۴٬۰۵۶٬۰۰۰</td></tr></table></td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
-<span class="copy-label">نسخه 2</span>
+
 </div>
 <div class="ticket">
 <table class="header" width="100%"><tr>
@@ -113,7 +113,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 <div class="address-line">نشانی: کیلومتر ۵۰ جاده همدان رزن</div>
 </td><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">ارزش افزوده:</td><td class="value">۳٬۹۹۶٬۰۰۰</td></tr><tr><td class="label">هزینه توزین:</td><td class="value">۱۰۰٬۰۰۰</td></tr><tr><td class="label">هزینه حمل:</td><td class="value">۰</td></tr><tr><td class="label">مبلغ کل:</td><td class="value">۴۴٬۰۵۶٬۰۰۰</td></tr></table></td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
-<span class="copy-label">نسخه 3</span>
+
 </div>
 </div>
 </body></html>
