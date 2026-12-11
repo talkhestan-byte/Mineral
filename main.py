@@ -48,7 +48,7 @@ def _configure_startup_logging():
 _configure_startup_logging()
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
-from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices
+from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from PyQt5.QtWebEngineWidgets import QWebEnginePage
 from PyQt5.QtWidgets import (
@@ -1632,39 +1632,55 @@ class MineralScaleWindow(QMainWindow):
         return template
 
     def _print_html_directly(self, html):
-        """موتور چاپ عمومی: فقط محتوای آماده چاپ را می‌گیرد؛ هیچ شناختی از بارنامه ندارد.
-
-        از چاپگر پیش‌فرض ویندوز استفاده می‌کند و WebEngine را وارد مسیر چاپ
-        نمی‌کند تا خرابی native درایور/WebEngine باعث بسته‌شدن برنامه نشود.
-        """
+        """چاپ کل قالب سه‌نسخه‌ای در یک صفحه A4 با حفظ تناسب ابعاد."""
         try:
             printer = QPrinter(QPrinter.HighResolution)
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
             printer.setFullPage(False)
-            printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
+            # حاشیه افقی ۱۰ میلی‌متر و بدون حاشیه عمودی؛ مطابق فرم خام.
+            printer.setPageMargins(10, 0, 10, 0, QPrinter.Millimeter)
 
-            # نام چاپگر را تعیین نمی‌کنیم؛ QPrinter از پیش‌فرض ویندوز استفاده می‌کند.
             default_info = QPrinterInfo.defaultPrinter()
             if default_info.isNull():
                 logging.warning("Windows reports no default printer; attempting native default anyway")
             else:
-                logging.info("Submitting generic print job to Windows default printer")
+                logging.info("Submitting one-page A4 print job to Windows default printer")
 
             document = QTextDocument()
             document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
-            # اندازه سند را دقیقاً برابر ناحیه قابل چاپ A4 (پس از حاشیه ۱۰ میلی‌متری) می‌کنیم.
-            document.setPageSize(printer.pageRect(QPrinter.Point).size())
-            document.print_(printer)
+            page_rect = printer.pageRect(QPrinter.Point)
+            # ارتفاع کل HTML را بدون صفحه‌بندی محاسبه می‌کنیم؛ QTextDocument به‌تنهایی
+            # CSS مربوط به @page و ارتفاع میلی‌متری div را مانند مرورگر اجرا نمی‌کند.
+            document.setTextWidth(page_rect.width())
+            document.adjustSize()
+            content_height = document.documentLayout().documentSize().height()
+            if content_height <= 0:
+                raise RuntimeError("محتوای بارنامه برای چاپ خالی است.")
+
+            scale = min(1.0, page_rect.height() / content_height)
+            painter = QPainter()
+            if not painter.begin(printer):
+                raise RuntimeError("شروع موتور چاپگر ویندوز ناموفق بود.")
+            try:
+                painter.setClipRect(page_rect)
+                painter.translate(page_rect.left(), page_rect.top())
+                painter.scale(scale, scale)
+                document.drawContents(painter)
+            finally:
+                painter.end()
 
             if printer.printerState() == QPrinter.Error:
                 raise RuntimeError("Windows print subsystem reported a printer error")
-            logging.info("Generic print job submitted")
+            logging.info(
+                "One-page A4 print job submitted; content_height=%.1fpt scale=%.4f",
+                content_height, scale
+            )
             return True
         except Exception as exc:
-            logging.exception("Generic printing failed")
+            logging.exception("One-page A4 printing failed")
             QMessageBox.warning(
                 self,
                 "چاپ",
