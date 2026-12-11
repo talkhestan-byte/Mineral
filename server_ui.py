@@ -1698,8 +1698,8 @@ class MineralScaleWindow(QMainWindow):
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
             printer.setFullPage(False)
-            # حاشیه افقی ۱۰ میلی‌متر و بدون حاشیه عمودی؛ مطابق فرم خام.
-            printer.setPageMargins(10, 0, 10, 0, QPrinter.Millimeter)
+            # حاشیه هر چهار طرف صفحه A4 برابر ۱۰ میلی‌متر (۱ سانتی‌متر).
+            printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
 
             default_info = QPrinterInfo.defaultPrinter()
             if default_info.isNull():
