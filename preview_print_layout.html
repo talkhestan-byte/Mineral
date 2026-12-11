@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>پیش‌نمایش چاپ بارنامه - MineralScale</title>
 <style>
-@page{size:A4 portrait;margin:0}
+@page{size:A4 portrait;margin:10mm}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#111}
 body{font-size:9.46pt;background:#eee}
-.sheet{width:770px;margin:0 auto;background:#fff;padding:0;box-shadow:none}
-.ticket{display:block;direction:rtl;unicode-bidi:normal;width:100%;min-height:355px;height:auto;padding:4px 5px;margin:0;border:1px solid #222;overflow:visible;page-break-inside:avoid;break-inside:avoid;background:#fff}
+.sheet{width:190mm;margin:0 auto;background:#fff;padding:0;box-shadow:none}
+.ticket{display:block;direction:rtl;unicode-bidi:normal;width:100%;min-height:90mm;height:auto;padding:1mm 1.2mm;margin:0;border:1px solid #222;overflow:visible;page-break-inside:avoid;break-inside:avoid;background:#fff}
 .ticket:last-child{margin-bottom:0}.ticket>tbody>tr>td{vertical-align:top;padding:4px 5px}
 table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
-.header{width:100%;height:76px;direction:ltr;table-layout:fixed}
+.header{width:100%;height:27mm;direction:rtl;table-layout:fixed}
 .header td{vertical-align:middle;border-bottom:1px solid #222}
-.header-logo{width:18%;text-align:left;direction:ltr;padding:0 4px}
-.header-logo img{display:block;width:76px;height:76px;max-width:76px;max-height:76px;object-fit:contain;object-position:left center}
-.header-title{width:48%;text-align:center;direction:rtl;unicode-bidi:plaintext}
+.header-logo{width:18%;text-align:center;direction:rtl;padding:0 1mm}
+.header-logo img{display:block;width:100px;height:100px;max-width:100px;max-height:100px;object-fit:contain;object-position:center center;margin:0 auto}
+.header-title{width:48%;text-align:center;direction:rtl;unicode-bidi:embed}
 .header-title-inner{position:static;display:block;text-align:center;direction:rtl;unicode-bidi:plaintext;padding:3px 2px}
 .company-name{font-size:13pt;font-weight:bold;line-height:1.45;text-align:center}
 .standard-inquiry{display:block;margin:4px 0 0!important;font-size:7.8pt;font-weight:400;line-height:1.35;text-align:center;white-space:normal}
-.header-meta{width:34%;text-align:right;direction:rtl;unicode-bidi:plaintext;font-size:9.46pt;line-height:1.8;padding-right:1mm}
-.info{width:100%;height:46px;direction:rtl}
+.header-meta{width:34%;text-align:right;direction:rtl;unicode-bidi:embed;font-size:9.46pt;line-height:1.65;padding-right:1mm}
+.info{width:100%;height:13mm;direction:rtl}
 .info td{width:33.3333%;border-bottom:1px solid #222;padding:.45mm .8mm;font-size:9.35pt;line-height:1.6;vertical-align:middle;text-align:right;direction:rtl;unicode-bidi:plaintext}
 .info td+td{border-right:1px solid #222}
 .goods{width:100%;direction:rtl;table-layout:fixed;margin:0}
@@ -31,7 +31,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 .goods td{height:9mm;font-size:9.56pt}
 .goods .item{width:32%}.goods .gross,.goods .tare,.goods .net{width:14%}.goods .unit{width:13%}.goods .amount{width:13%}
 .spec-line{display:block;width:100%;margin:0 0 .45mm;padding:0;direction:rtl;text-align:right;font-family:Tahoma,Arial,sans-serif;font-size:9.46pt;font-weight:400;line-height:1.55;white-space:normal;unicode-bidi:plaintext}
-.under-table{width:100%;height:106px;direction:ltr;table-layout:fixed}
+.under-table{width:100%;height:26mm;direction:rtl;table-layout:fixed}
 .under-table>tbody>tr>td{vertical-align:top}
 .financial-area{width:26%;direction:rtl}
 .financial{width:100%;direction:rtl;table-layout:fixed}
@@ -40,14 +40,14 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 .notes-area{width:74%;direction:rtl;text-align:right;padding:.4mm 1.2mm 0 .8mm;font-size:9.46pt;line-height:1.9;unicode-bidi:plaintext}
 .notes-area div{white-space:nowrap}
 .notes-area .address-line{position:static;display:block;margin:4px 0 0;text-align:right;font-size:9.2pt;font-weight:600}
-.signature{width:100%;height:23px;direction:rtl}
+.signature{width:100%;height:7mm;direction:rtl}
 .signature td{border-top:1px solid #222;text-align:center;vertical-align:middle;font-size:9.35pt;direction:rtl;unicode-bidi:plaintext}
 .copy-label{float:left;font-size:8.3pt;color:#555}
-@media screen{.sheet{min-height:1065px}}
+@media screen{.sheet{min-height:277mm}}
 @media print{
-  html,body{width:770px;margin:0;padding:0;background:#fff}
+  html,body{width:190mm;margin:0;padding:0;background:#fff}
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .sheet{width:770px;margin:0;padding:0;box-shadow:none}
+  .sheet{width:190mm;margin:0;padding:0;box-shadow:none}
   .ticket{display:block;width:100%;min-height:355px;height:auto;margin:0;transform:none;overflow:visible}
 }
 
@@ -57,9 +57,7 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 <div class="sheet">
 <div class="ticket">
 <table class="header" width="100%"><tr>
-<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
-<td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td>
-<td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td>
+<td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
 </tr></table>
 <table class="info" width="100%"><tr>
 <td>تحویل‌گیرنده: <b>نام مشتری</b><br>شماره خودرو: <b>۱۸ ۳۴ پ ۵۴۳</b></td>
@@ -71,18 +69,15 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </tr><tr>
 <td class="item">شن کوهی بادامی</td><td class="gross">۴۸٬۵۰۰</td><td class="tare">۱۵٬۲۰۰</td><td class="net">۳۳٬۳۰۰</td><td class="unit"></td><td class="amount"></td>
 </tr></table>
-<table class="under-table" width="100%"><tr><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr></table></td>
-<td class="notes-area"><!--TECHNICAL_DETAILS-->
+<table class="under-table" width="100%"><tr><td class="notes-area"><!--TECHNICAL_DETAILS-->
 <div class="address-line">نشانی: کیلومتر ۵۰ جاده همدان رزن</div>
-</td></tr></table>
+</td><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr><tr><td class="label">&nbsp;</td><td class="value">&nbsp;</td></tr></table></td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
 <span class="copy-label">نسخه 1</span>
 </div>
 <div class="ticket">
 <table class="header" width="100%"><tr>
-<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
-<td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td>
-<td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td>
+<td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
 </tr></table>
 <table class="info" width="100%"><tr>
 <td>تحویل‌گیرنده: <b>نام مشتری</b><br>شماره خودرو: <b>۱۸ ۳۴ پ ۵۴۳</b></td>
@@ -94,18 +89,15 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </tr><tr>
 <td class="item">شن کوهی بادامی</td><td class="gross">۴۸٬۵۰۰</td><td class="tare">۱۵٬۲۰۰</td><td class="net">۳۳٬۳۰۰</td><td class="unit">۱٬۲۰۰٬۰۰۰</td><td class="amount">۳۹٬۹۶۰٬۰۰۰</td>
 </tr></table>
-<table class="under-table" width="100%"><tr><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">ارزش افزوده:</td><td class="value">۳٬۹۹۶٬۰۰۰</td></tr><tr><td class="label">هزینه توزین:</td><td class="value">۱۰۰٬۰۰۰</td></tr><tr><td class="label">هزینه حمل:</td><td class="value">۰</td></tr><tr><td class="label">مبلغ کل:</td><td class="value">۴۴٬۰۵۶٬۰۰۰</td></tr></table></td>
-<td class="notes-area"><!--TECHNICAL_DETAILS-->
+<table class="under-table" width="100%"><tr><td class="notes-area"><!--TECHNICAL_DETAILS-->
 <div class="address-line">نشانی: کیلومتر ۵۰ جاده همدان رزن</div>
-</td></tr></table>
+</td><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">ارزش افزوده:</td><td class="value">۳٬۹۹۶٬۰۰۰</td></tr><tr><td class="label">هزینه توزین:</td><td class="value">۱۰۰٬۰۰۰</td></tr><tr><td class="label">هزینه حمل:</td><td class="value">۰</td></tr><tr><td class="label">مبلغ کل:</td><td class="value">۴۴٬۰۵۶٬۰۰۰</td></tr></table></td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
 <span class="copy-label">نسخه 2</span>
 </div>
 <div class="ticket">
 <table class="header" width="100%"><tr>
-<td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
-<td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td>
-<td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td>
+<td class="header-meta">شماره بارنامه: <b>۱۴۰۵-۰۰۱۲۵</b><br>تاریخ: <b>۱۴۰۵/۰۹/۱۵</b><br>نوع فروش: <b>نقدی</b><br>تلفن شرکت: <b>۰۸۱-۳۲۵۰۰۰۰۰</b></td><td class="header-title"><div class="header-title-inner"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div><div class="standard-inquiry">جهت استعلام اعتبار پروانه استاندارد سامانه پیامکی 10001517</div></div></td><td class="header-logo"><img src="INSO.svg" alt="نشان سازمان ملی استاندارد"></td>
 </tr></table>
 <table class="info" width="100%"><tr>
 <td>تحویل‌گیرنده: <b>نام مشتری</b><br>شماره خودرو: <b>۱۸ ۳۴ پ ۵۴۳</b></td>
@@ -117,10 +109,9 @@ table{border-collapse:collapse;border-spacing:0;table-layout:fixed}
 </tr><tr>
 <td class="item">شن کوهی بادامی</td><td class="gross">۴۸٬۵۰۰</td><td class="tare">۱۵٬۲۰۰</td><td class="net">۳۳٬۳۰۰</td><td class="unit">۱٬۲۰۰٬۰۰۰</td><td class="amount">۳۹٬۹۶۰٬۰۰۰</td>
 </tr></table>
-<table class="under-table" width="100%"><tr><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">ارزش افزوده:</td><td class="value">۳٬۹۹۶٬۰۰۰</td></tr><tr><td class="label">هزینه توزین:</td><td class="value">۱۰۰٬۰۰۰</td></tr><tr><td class="label">هزینه حمل:</td><td class="value">۰</td></tr><tr><td class="label">مبلغ کل:</td><td class="value">۴۴٬۰۵۶٬۰۰۰</td></tr></table></td>
-<td class="notes-area"><!--TECHNICAL_DETAILS-->
+<table class="under-table" width="100%"><tr><td class="notes-area"><!--TECHNICAL_DETAILS-->
 <div class="address-line">نشانی: کیلومتر ۵۰ جاده همدان رزن</div>
-</td></tr></table>
+</td><td class="financial-area"><table class="financial" width="100%"><tr><td class="label">ارزش افزوده:</td><td class="value">۳٬۹۹۶٬۰۰۰</td></tr><tr><td class="label">هزینه توزین:</td><td class="value">۱۰۰٬۰۰۰</td></tr><tr><td class="label">هزینه حمل:</td><td class="value">۰</td></tr><tr><td class="label">مبلغ کل:</td><td class="value">۴۴٬۰۵۶٬۰۰۰</td></tr></table></td></tr></table>
 <table class="signature" width="100%"><tr><td>کاربر باسکول: الیاسی</td><td>امضا خریدار: ........................</td></tr></table>
 <span class="copy-label">نسخه 3</span>
 </div>
