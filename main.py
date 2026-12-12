@@ -1618,8 +1618,8 @@ class MineralScaleWindow(QMainWindow):
                 t = t.replace("۱۰۰٬۰۰۰", "@@WEIGHFEE@@")
                 t = t.replace("۴۴٬۰۵۶٬۰۰۰", "@@TOTAL@@")
                 # هزینه حمل: در قالب مقدار ۰ است، در مالی اول
-                t = t.replace('<td class="value">۰</td><td class="label">هزینه حمل:</td>',
-                              '<td class="value">@@FREIGHT@@</td><td class="label">هزینه حمل:</td>')
+                t = t.replace('<td class="value">۰</td><td class="label">هزینه حمل</td>',
+                              '<td class="value">@@FREIGHT@@</td><td class="label">هزینه حمل</td>')
             else:
                 t = t.replace("۱٬۲۰۰٬۰۰۰", "")
                 t = t.replace("۳۹٬۹۶۰٬۰۰۰", "")
