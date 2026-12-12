@@ -1526,7 +1526,7 @@ class MineralScaleWindow(QMainWindow):
         init_settings()
         page_path = resource_path("preview_print_layout_server.html")
         if not os.path.isfile(page_path):
-            raise FileNotFoundError("فایل preview_print_layout.html در بسته برنامه پیدا نشد.")
+            raise FileNotFoundError("فایل preview_print_layout_server.html در بسته برنامه پیدا نشد.")
 
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
@@ -1559,7 +1559,7 @@ class MineralScaleWindow(QMainWindow):
         except Exception:
             # Keep printing available if Pillow cannot process the optional crop.
             logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
-        image_tag = 'src="{}" width="68" height="68" style="width:18mm;height:18mm;max-width:18mm;max-height:18mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="95" height="95" style="width:25mm;height:25mm;max-width:25mm;max-height:25mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1766,8 +1766,8 @@ class MineralScaleWindow(QMainWindow):
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
-            printer.setFullPage(False)
-            printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
+            printer.setFullPage(True)
+            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
 
             default_info = QPrinterInfo.defaultPrinter()
             printer_name = default_info.printerName() if not default_info.isNull() else "Windows default"
