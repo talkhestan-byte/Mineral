@@ -1619,7 +1619,7 @@ class MineralScaleWindow(QMainWindow):
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
         technical_html = "".join(
-            '<div class="spec-line">{}</div>'.format(
+            '<div class="spec-line" dir="rtl" align="right" style="display:block;width:100%;margin:0;padding:0;text-align:right;direction:rtl">{}</div>'.format(
                 html_lib.escape(line) if line else "&nbsp;"
             )
             for line in technical_lines
