@@ -10,7 +10,6 @@ import requests
 import json
 import re
 import html as html_lib
-import tempfile
 import time
 import logging
 import faulthandler
@@ -47,41 +46,9 @@ def _configure_startup_logging():
 
 _configure_startup_logging()
 
-# Qt WebEngine can terminate on some Windows GPU/driver combinations.
-# Force Chromium's software path before importing/initializing QtWebEngine.
-_chromium_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").strip()
-for _flag in ("--disable-gpu", "--disable-gpu-compositing"):
-    if _flag not in _chromium_flags:
-        _chromium_flags = (_chromium_flags + " " + _flag).strip()
-os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = _chromium_flags
-logging.info("Qt WebEngine Chromium flags: %s", _chromium_flags)
-
-# Resolve Qt WebEngine helper binaries explicitly in frozen Windows builds.
-if getattr(sys, "frozen", False):
-    _qt_base = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)), "PyQt5", "Qt5")
-    _qt_process_candidates = [
-        os.path.join(_qt_base, "bin", "QtWebEngineProcess.exe"),
-        os.path.join(_qt_base, "QtWebEngineProcess.exe"),
-    ]
-    _qt_process = next((p for p in _qt_process_candidates if os.path.isfile(p)), None)
-    if _qt_process:
-        os.environ["QTWEBENGINEPROCESS_PATH"] = _qt_process
-        logging.info("Qt WebEngine helper process: %s", _qt_process)
-    else:
-        logging.error("QtWebEngineProcess.exe was not found under %s", _qt_base)
-    _qt_resources = os.path.join(_qt_base, "resources")
-    if os.path.isdir(_qt_resources):
-        os.environ["QTWEBENGINE_RESOURCES_PATH"] = _qt_resources
-        logging.info("Qt WebEngine resources: %s", _qt_resources)
-    _qt_locales = os.path.join(_qt_base, "translations", "qtwebengine_locales")
-    if os.path.isdir(_qt_locales):
-        os.environ["QTWEBENGINE_LOCALES_PATH"] = _qt_locales
-        logging.info("Qt WebEngine locales: %s", _qt_locales)
-
-from PyQt5.QtCore import Qt, QDate, QThread, QTimer, QEventLoop, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
+from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
-from PyQt5.QtWebEngineWidgets import QWebEnginePage
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -678,7 +645,6 @@ class MineralScaleWindow(QMainWindow):
         self.freight.setDecimals(0)
         self.freight.setSuffix("")
         self.freight.setButtonSymbols(QDoubleSpinBox.NoButtons)
-        self.vat_rate.setValue(float(get_setting("vat_percent", "0") or 0))
         self.freight.valueChanged.connect(self.update_totals)
         
         self.freight_type = QComboBox()
@@ -686,6 +652,7 @@ class MineralScaleWindow(QMainWindow):
         
         self.total_value = QLabel("0")
         self.total_value.setObjectName("totalAmount")
+        self.vat_rate.setValue(float(get_setting("vat_percent", "0") or 0))
         
         for widget in (self.product_combo, self.unit_price, self.goods_amount_with_vat,
                        self.vat_rate, self.freight_type, self.freight, self.discount):
@@ -1710,126 +1677,57 @@ class MineralScaleWindow(QMainWindow):
 
         return template
     def _print_html_directly(self, html):
-        """Render the complete three-copy HTML ticket with Chromium, then print it."""
-        page = None
-        loop = QEventLoop()
-        timeout = QTimer()
-        timeout.setSingleShot(True)
-        state = {"loaded": False, "printed": False, "timed_out": False, "error": None}
-
+        """چاپ سه نسخه بارنامه با موتور بومی Qt؛ بدون Chromium و مرورگر داخلی."""
         try:
             printer = QPrinter(QPrinter.HighResolution)
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
-            # The HTML template owns the exact 10 mm @page margin. Use the full
-            # printer page here so Qt does not add a second, conflicting margin.
-            printer.setFullPage(True)
-            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
+            printer.setFullPage(False)
+            # حاشیه چاپ واقعی از هر چهار طرف ۱۰ میلی‌متر است.
+            printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
 
             default_info = QPrinterInfo.defaultPrinter()
-            if default_info.isNull():
-                logging.warning("Windows reports no default printer; attempting native default anyway")
-            else:
-                logging.info("Rendering three-copy A4 ticket with Qt WebEngine/Chromium")
+            printer_name = default_info.printerName() if not default_info.isNull() else "Windows default"
+            logging.info("Submitting three-copy A4 ticket through native Qt printer: %s", printer_name)
 
-            logging.info("Initializing Qt WebEngine page; printer=%s", default_info.printerName() if not default_info.isNull() else "Windows default")
-            logging.info("Creating QWebEnginePage")
-            page = QWebEnginePage(self)
-            self._active_ticket_print_page = page
-            logging.info("QWebEnginePage created successfully")
+            document = QTextDocument()
+            document.setDocumentMargin(0)
+            document.setHtml(str(html or ""))
+            page_rect = printer.pageRect(QPrinter.Point)
+            document.setTextWidth(page_rect.width())
+            document.adjustSize()
+            content_height = document.documentLayout().documentSize().height()
+            if content_height <= 0:
+                raise RuntimeError("محتوای بارنامه برای چاپ خالی است.")
 
-            def on_render_process_terminated(status, exit_code):
-                state["error"] = "فرایند داخلی مرورگر متوقف شد (status={}, exit={}).".format(status, exit_code)
-                logging.error("Qt WebEngine renderer terminated: status=%s exit_code=%s", status, exit_code)
-                if loop.isRunning():
-                    loop.quit()
-
-            page.renderProcessTerminated.connect(on_render_process_terminated)
-
-            def finish_page():
-                if getattr(self, "_active_ticket_print_page", None) is page:
-                    self._active_ticket_print_page = None
-                if page is not None:
-                    page.deleteLater()
-
-            def on_print_finished(success):
-                state["printed"] = bool(success)
-                if not success:
-                    state["error"] = "موتور Chromium نتوانست سند بارنامه را به چاپگر ارسال کند."
-                if loop.isRunning():
-                    loop.quit()
-                finish_page()
-
-            def on_load_finished(ok):
-                state["loaded"] = bool(ok)
-                logging.info("Qt WebEngine loadFinished: ok=%s", ok)
-                if not ok:
-                    state["error"] = "بارگذاری قالب بارنامه در موتور مرورگر ناموفق بود."
-                    if loop.isRunning():
-                        loop.quit()
-                    finish_page()
-                    return
-                try:
-                    # QWebEnginePage.print is asynchronous; keep both the page and
-                    # QPrinter alive until its completion callback fires.
-                    page.print(printer, on_print_finished)
-                except Exception as exc:
-                    state["error"] = str(exc)
-                    if loop.isRunning():
-                        loop.quit()
-                    finish_page()
-
-            def on_timeout():
-                state["timed_out"] = True
-                state["error"] = "مهلت ۹۰ ثانیه‌ای رندر یا چاپ بارنامه به پایان رسید."
-                if loop.isRunning():
-                    loop.quit()
-
-            page.loadFinished.connect(on_load_finished)
-            timeout.timeout.connect(on_timeout)
-            timeout.start(90000)
-
-            template_path = resource_path("preview_print_layout.html")
-            base_url = QUrl.fromLocalFile(os.path.dirname(template_path) + os.sep)
-            logging.info("Calling QWebEnginePage.setHtml; html_length=%s", len(str(html or "")))
-            page.setHtml(str(html or ""), base_url)
-            logging.info("QWebEnginePage.setHtml returned")
-
-            loop.exec_()
-            timeout.stop()
-            if not state["timed_out"]:
-                try:
-                    page.loadFinished.disconnect(on_load_finished)
-                except (TypeError, RuntimeError):
-                    pass
-
-            if state["timed_out"]:
-                # Do not destroy a page while Chromium may still be printing.
-                # Its eventual print callback will release the retained page.
-                logging.error("Ticket print timed out; WebEngine page retained until callback")
-                QMessageBox.warning(self, "چاپ", state["error"] + " برنامه باز می‌ماند؛ گزارش خطا در پوشه logs ثبت شده است.")
-                return False
-            if state["error"]:
-                raise RuntimeError(state["error"])
-            if not state["loaded"] or not state["printed"]:
-                raise RuntimeError("چاپ بارنامه توسط موتور مرورگر تکمیل نشد.")
+            # کل محتوای سه نسخه متناسب و یک‌جا روی یک صفحه A4 قرار می‌گیرد.
+            scale = min(1.0, page_rect.height() / content_height)
+            painter = QPainter()
+            if not painter.begin(printer):
+                raise RuntimeError("شروع موتور چاپگر ویندوز ناموفق بود.")
+            try:
+                painter.setClipRect(page_rect)
+                painter.translate(page_rect.left(), page_rect.top())
+                painter.scale(scale, scale)
+                document.drawContents(painter)
+            finally:
+                painter.end()
 
             if printer.printerState() == QPrinter.Error:
                 raise RuntimeError("Windows print subsystem reported a printer error")
-            logging.info("Three-copy A4 ticket successfully handed to the native print subsystem")
+            logging.info(
+                "Three-copy A4 print job submitted; printer=%s content_height=%.1fpt scale=%.4f",
+                printer_name, content_height, scale
+            )
             return True
-
         except Exception as exc:
-            logging.exception("Chromium-based ticket printing failed")
-            if page is not None and getattr(self, "_active_ticket_print_page", None) is page:
-                self._active_ticket_print_page = None
-                page.deleteLater()
+            logging.exception("Native Qt ticket printing failed")
             QMessageBox.warning(
                 self,
                 "چاپ",
                 "ارسال بارنامه به چاپگر پیش‌فرض ویندوز ناموفق بود. "
-                "برنامه باز می‌ماند. جزئیات خطا در گزارش برنامه ثبت شد.\\n{}".format(exc)
+                "برنامه باز می‌ماند. جزئیات خطا در گزارش برنامه ثبت شد.\n{}".format(exc)
             )
             return False
 
@@ -3546,71 +3444,6 @@ class MineralScaleWindow(QMainWindow):
         event.accept()
 
 
-def webengine_smoke_test():
-    """Render the real three-copy ticket template and print a PDF in CI."""
-    logging.info("Starting packaged Qt WebEngine print smoke test")
-    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
-    app = QApplication([sys.argv[0]])
-    page = QWebEnginePage()
-    loop = QEventLoop()
-    timer = QTimer()
-    timer.setSingleShot(True)
-    result = {"loaded": False, "printed": False}
-    pdf_path = os.path.join(tempfile.gettempdir(), "mineral-webengine-smoke.pdf")
-
-    def finished(ok):
-        result["loaded"] = bool(ok)
-        logging.info("WebEngine smoke test loadFinished: ok=%s", ok)
-        if loop.isRunning():
-            loop.quit()
-
-    page.loadFinished.connect(finished)
-    timer.timeout.connect(loop.quit)
-    template_path = resource_path("preview_print_layout.html")
-    if not os.path.isfile(template_path):
-        logging.error("Print template missing from packaged build: %s", template_path)
-        return 4
-    with open(template_path, "r", encoding="utf-8") as handle:
-        template_html = handle.read()
-    base_url = QUrl.fromLocalFile(os.path.dirname(template_path) + os.sep)
-    timer.start(30000)
-    page.setHtml(template_html, base_url)
-    loop.exec_()
-    timer.stop()
-    if not result["loaded"]:
-        logging.error("Qt WebEngine template load failed or timed out")
-        page.deleteLater()
-        return 2
-
-    printer = QPrinter(QPrinter.HighResolution)
-    printer.setOutputFormat(QPrinter.PdfFormat)
-    printer.setOutputFileName(pdf_path)
-    printer.setPageSize(QPrinter.A4)
-    printer.setOrientation(QPrinter.Portrait)
-    printer.setFullPage(True)
-
-    def printed(ok):
-        result["printed"] = bool(ok)
-        logging.info("WebEngine smoke test print callback: ok=%s", ok)
-        if loop.isRunning():
-            loop.quit()
-
-    timer.start(30000)
-    page.print(printer, printed)
-    loop.exec_()
-    timer.stop()
-    page.deleteLater()
-    if not result["printed"] or not os.path.isfile(pdf_path) or os.path.getsize(pdf_path) < 1000:
-        logging.error("Qt WebEngine PDF print smoke test failed; printed=%s", result["printed"])
-        return 3
-    logging.info("Qt WebEngine PDF print smoke test passed; bytes=%s", os.path.getsize(pdf_path))
-    try:
-        os.remove(pdf_path)
-    except OSError:
-        pass
-    return 0
-
-
 def main():
     logging.info("Initializing local database")
     # پایگاه داده باید پیش از هر بررسی تنظیمات اتصال آماده باشد.
@@ -3735,6 +3568,4 @@ def main():
 
 
 if __name__ == "__main__":
-    if "--webengine-smoke-test" in sys.argv:
-        sys.exit(webengine_smoke_test())
     main()
