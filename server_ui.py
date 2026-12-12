@@ -48,7 +48,7 @@ def _configure_startup_logging():
 
 _configure_startup_logging()
 
-from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
+from PyQt5.QtCore import Qt, QDate, QThread, QTimer, QEventLoop, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from PyQt5.QtWebEngineWidgets import QWebEnginePage
@@ -1736,59 +1736,109 @@ class MineralScaleWindow(QMainWindow):
 
         return template
     def _print_html_directly(self, html):
-        """چاپ کل قالب سه‌نسخه‌ای در یک صفحه A4 با حفظ تناسب ابعاد."""
+        """Render the complete three-copy HTML ticket with Chromium, then print it."""
+        page = None
+        loop = QEventLoop()
+        timeout = QTimer()
+        timeout.setSingleShot(True)
+        state = {"loaded": False, "printed": False, "timed_out": False, "error": None}
+
         try:
             printer = QPrinter(QPrinter.HighResolution)
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
-            printer.setFullPage(False)
-            # حاشیه هر چهار طرف صفحه A4 برابر ۱۰ میلی‌متر (۱ سانتی‌متر).
-            printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
+            # The HTML template owns the exact 10 mm @page margin. Use the full
+            # printer page here so Qt does not add a second, conflicting margin.
+            printer.setFullPage(True)
+            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
 
             default_info = QPrinterInfo.defaultPrinter()
             if default_info.isNull():
                 logging.warning("Windows reports no default printer; attempting native default anyway")
             else:
-                logging.info("Submitting one-page A4 print job to Windows default printer")
+                logging.info("Rendering three-copy A4 ticket with Qt WebEngine/Chromium")
 
-            document = QTextDocument()
-            document.setDocumentMargin(0)
-            document.setHtml(str(html or ""))
-            page_rect = printer.pageRect(QPrinter.Point)
-            # ارتفاع کل HTML را بدون صفحه‌بندی محاسبه می‌کنیم؛ QTextDocument به‌تنهایی
-            # CSS مربوط به @page و ارتفاع میلی‌متری div را مانند مرورگر اجرا نمی‌کند.
-            document.setTextWidth(page_rect.width())
-            document.adjustSize()
-            content_height = document.documentLayout().documentSize().height()
-            if content_height <= 0:
-                raise RuntimeError("محتوای بارنامه برای چاپ خالی است.")
+            page = QWebEnginePage(self)
+            self._active_ticket_print_page = page
 
-            scale = min(1.0, page_rect.height() / content_height)
-            painter = QPainter()
-            if not painter.begin(printer):
-                raise RuntimeError("شروع موتور چاپگر ویندوز ناموفق بود.")
+            def finish_page():
+                if getattr(self, "_active_ticket_print_page", None) is page:
+                    self._active_ticket_print_page = None
+                if page is not None:
+                    page.deleteLater()
+
+            def on_print_finished(success):
+                state["printed"] = bool(success)
+                if not success:
+                    state["error"] = "موتور Chromium نتوانست سند بارنامه را به چاپگر ارسال کند."
+                if loop.isRunning():
+                    loop.quit()
+                finish_page()
+
+            def on_load_finished(ok):
+                state["loaded"] = bool(ok)
+                if not ok:
+                    state["error"] = "بارگذاری قالب بارنامه در موتور مرورگر ناموفق بود."
+                    if loop.isRunning():
+                        loop.quit()
+                    finish_page()
+                    return
+                try:
+                    # QWebEnginePage.print is asynchronous; keep both the page and
+                    # QPrinter alive until its completion callback fires.
+                    page.print(printer, on_print_finished)
+                except Exception as exc:
+                    state["error"] = str(exc)
+                    if loop.isRunning():
+                        loop.quit()
+                    finish_page()
+
+            def on_timeout():
+                state["timed_out"] = True
+                state["error"] = "مهلت ۹۰ ثانیه‌ای رندر یا چاپ بارنامه به پایان رسید."
+                if loop.isRunning():
+                    loop.quit()
+
+            page.loadFinished.connect(on_load_finished)
+            timeout.timeout.connect(on_timeout)
+            timeout.start(90000)
+
+            template_path = resource_path("preview_print_layout.html")
+            base_url = QUrl.fromLocalFile(os.path.dirname(template_path) + os.sep)
+            page.setHtml(str(html or ""), base_url)
+
+            loop.exec_()
+            timeout.stop()
             try:
-                painter.setClipRect(page_rect)
-                painter.translate(page_rect.left(), page_rect.top())
-                painter.scale(scale, scale)
-                document.drawContents(painter)
-            finally:
-                painter.end()
+                page.loadFinished.disconnect(on_load_finished)
+            except (TypeError, RuntimeError):
+                pass
+
+            if state["timed_out"]:
+                # Do not destroy a page while Chromium may still be printing.
+                # Its eventual print callback will release the retained page.
+                logging.error("Ticket print timed out; WebEngine page retained until callback")
+                return False
+            if state["error"]:
+                raise RuntimeError(state["error"])
+            if not state["loaded"] or not state["printed"]:
+                raise RuntimeError("چاپ بارنامه توسط موتور مرورگر تکمیل نشد.")
 
             if printer.printerState() == QPrinter.Error:
                 raise RuntimeError("Windows print subsystem reported a printer error")
-            logging.info(
-                "One-page A4 print job submitted; content_height=%.1fpt scale=%.4f",
-                content_height, scale
-            )
+            logging.info("Three-copy A4 ticket successfully handed to the native print subsystem")
             return True
+
         except Exception as exc:
-            logging.exception("One-page A4 printing failed")
+            logging.exception("Chromium-based ticket printing failed")
+            if page is not None and getattr(self, "_active_ticket_print_page", None) is page:
+                self._active_ticket_print_page = None
+                page.deleteLater()
             QMessageBox.warning(
                 self,
                 "چاپ",
-                "ارسال فرمان چاپ به چاپگر پیش‌فرض ویندوز ناموفق بود. "
+                "ارسال بارنامه به چاپگر پیش‌فرض ویندوز ناموفق بود. "
                 "برنامه باز می‌ماند. جزئیات خطا در گزارش برنامه ثبت شد.\\n{}".format(exc)
             )
             return False
