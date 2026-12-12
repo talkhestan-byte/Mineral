@@ -1707,13 +1707,15 @@ class MineralScaleWindow(QMainWindow):
             if content_width <= 0 or content_height <= 0:
                 raise RuntimeError("ابعاد محتوای بارنامه برای چاپ معتبر نیست.")
 
-            width_scale = page_rect.width() / content_width
-            height_scale = page_rect.height() / content_height
-            scale = min(1.0, width_scale, height_scale)
+            # عرض و ارتفاع جداگانه تنظیم می‌شوند تا ارتفاع سه نسخه در A4 جا شود
+            # ولی عرض فرم به خاطر کمبود ارتفاع بی‌دلیل کوچک نشود.
+            width_scale = min(1.0, page_rect.width() / content_width)
+            height_scale = min(1.0, page_rect.height() / content_height)
 
             logging.info(
-                "A4 layout measured: page=%.1fx%.1fpt document=%.1fx%.1fpt scale=%.4f",
-                page_rect.width(), page_rect.height(), content_width, content_height, scale
+                "A4 layout measured: page=%.1fx%.1fpt document=%.1fx%.1fpt scale_x=%.4f scale_y=%.4f",
+                page_rect.width(), page_rect.height(), content_width, content_height,
+                width_scale, height_scale
             )
 
             painter = QPainter()
@@ -1729,8 +1731,10 @@ class MineralScaleWindow(QMainWindow):
                 # در حالت FullPage=False مبدأ QPainter روی ناحیه قابل چاپ است؛
                 # افزودن page_rect.left/top حاشیه را دوبار اعمال می‌کند و محتوا را
                 # به پایین صفحه می‌راند. فقط ناحیه قابل چاپ را محدود می‌کنیم.
-                painter.setClipRect(0, 0, page_rect.width(), page_rect.height())
-                painter.scale(scale, scale)
+                painter.setClipRect(
+                    0, 0, int(page_rect.width()), int(page_rect.height())
+                )
+                painter.scale(width_scale, height_scale)
                 document.drawContents(painter)
             finally:
                 painter.end()
@@ -1738,8 +1742,8 @@ class MineralScaleWindow(QMainWindow):
             if printer.printerState() == QPrinter.Error:
                 raise RuntimeError("Windows print subsystem reported a printer error")
             logging.info(
-                "A4 three-copy ticket submitted; printer=%s document=%.1fx%.1fpt scale=%.4f",
-                printer_name, content_width, content_height, scale
+                "A4 three-copy ticket submitted; printer=%s document=%.1fx%.1fpt scale_x=%.4f scale_y=%.4f",
+                printer_name, content_width, content_height, width_scale, height_scale
             )
             return True
         except Exception as exc:
