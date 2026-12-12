@@ -1524,7 +1524,7 @@ class MineralScaleWindow(QMainWindow):
     def render_preview_layout(self, case_data, include_prices=True):
         """پر کردن قالب سه‌نسخه‌ای HTML با اطلاعات بارنامه (نسخه اصلاح‌شده)."""
         init_settings()
-        page_path = resource_path("preview_print_layout.html")
+        page_path = resource_path("preview_print_layout_server.html")
         if not os.path.isfile(page_path):
             raise FileNotFoundError("فایل preview_print_layout.html در بسته برنامه پیدا نشد.")
 
