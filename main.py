@@ -47,7 +47,7 @@ def _configure_startup_logging():
 _configure_startup_logging()
 
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
-from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter
+from PyQt5.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QDesktopServices, QPainter
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1547,10 +1547,15 @@ class MineralScaleWindow(QMainWindow):
             line = line.strip()
             # اگر دونقطه قبل از عنوان آمده باشد، آن را به انتهای عنوان منتقل کن.
             line = re.sub(
-                r"^\s*[:：]\s*(مدول\s*نرمی|درصد\s*رطوبت|رطوبت|دانه‌بندی|وزن\s*مخصوص|چگالی|عیار|نوع\s*مصالح)\s*[:：]?\s*",
+                r"^\s*[:：]\s*(مدول\s*نرمی(?:\s*مبنا)?)\s*[:：]?\s*",
+                r"\1: ", line
+            )
+            line = re.sub(
+                r"(درصد\s*رطوبت(?:\s*موجود)?)\s*[|؛،]?\s*[:：]?\s*",
                 r"\1: ", line
             )
             line = re.sub(r"\s*[:：]\s*", ": ", line)
+            line = re.sub(r"\s*\|\s*", "  |  ", line)
             line = fa_digits(line.strip())
             normalized_lines.append(line)
         technical_lines = normalized_lines[:4]
@@ -1626,6 +1631,20 @@ class MineralScaleWindow(QMainWindow):
             t = t.replace("۱۵٬۲۰۰", "@@TARE@@")
             t = t.replace("۳۳٬۳۰۰", "@@NET@@")
             t = t.replace("کاربر باسکول: الیاسی", "کاربر باسکول: @@OPERATOR@@")
+
+            if not include_price_this:
+                t = re.sub(
+                    r'<td class="financial-area".*?</table></td>(?=<td class="notes-area")',
+                    "",
+                    t,
+                    count=1,
+                    flags=re.S,
+                )
+                t = t.replace(
+                    '<td class="notes-area" align="right" dir="rtl">',
+                    '<td class="notes-area" width="100%" align="right" dir="rtl" style="width:100%;text-align:right;direction:rtl">',
+                    1,
+                )
 
             if include_price_this:
                 t = t.replace("۱٬۲۰۰٬۰۰۰", "@@UNITPRICE@@")
@@ -1711,6 +1730,20 @@ class MineralScaleWindow(QMainWindow):
             document = QTextDocument()
             document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
+
+            # QTextDocument در Qt5 گاهی align/dir و text-align را برای divهای داخل
+            # سلول جدول نادیده می‌گیرد؛ تراز پاراگراف مشخصات فنی را مستقیم اعمال کن.
+            block = document.begin()
+            while block.isValid():
+                block_text = block.text()
+                if "مدول نرمی" in block_text or "درصد رطوبت" in block_text:
+                    block_format = block.blockFormat()
+                    block_format.setAlignment(Qt.AlignRight)
+                    block_format.setLayoutDirection(Qt.RightToLeft)
+                    cursor = QTextCursor(block)
+                    cursor.setBlockFormat(block_format)
+                block = block.next()
+
             page_rect = printer.pageRect(QPrinter.Point)
 
             # مهم: adjustSize() عرض تحمیلی صفحه را به عرض طبیعی متن تغییر می‌دهد.
