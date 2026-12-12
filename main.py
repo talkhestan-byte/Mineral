@@ -1592,7 +1592,7 @@ class MineralScaleWindow(QMainWindow):
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
         technical_html = "".join(
-            '<p class="spec-line" align="right" dir="rtl" style="text-align:right;direction:rtl;margin:0;padding:0">{}</p>'.format(
+            '<p class="spec-line" align="left" dir="ltr" style="text-align:left;direction:ltr;margin:0;padding:0">{}</p>'.format(
                 html_lib.escape(line) if line else "&nbsp;"
             )
             for line in technical_lines
@@ -1767,8 +1767,8 @@ class MineralScaleWindow(QMainWindow):
                     if search_cursor.isNull():
                         break
                     block_format = search_cursor.blockFormat()
-                    block_format.setAlignment(Qt.AlignRight)
-                    block_format.setLayoutDirection(Qt.RightToLeft)
+                    block_format.setAlignment(Qt.AlignLeft)
+                    block_format.setLayoutDirection(Qt.LeftToRight)
                     search_cursor.setBlockFormat(block_format)
 
             document_size = document.documentLayout().documentSize()
