@@ -101,58 +101,46 @@ def get_client_id(connection):
     return client_id
 
 
-def generate_case_number(connection, now):
+def generate_case_number(connection, now=None):
     """
-    تولید شماره یکتای حواله برای هر رایانه.
-
-    نمونه:
-    WB-14050919-A1B2C3-0001
+    تولید شماره پیوسته و دائمی بارنامه فقط روی رایانه باسکول.
+    شمارنده مستقل از تاریخ است و داخل تراکنش save_case افزایش می‌یابد.
     """
-
-    jalali_year, jalali_month, jalali_day = gregorian_to_jalali(
-        now.year, now.month, now.day
-    )
-    date_part = "{:04d}{:02d}{:02d}".format(
-        jalali_year, jalali_month, jalali_day
-    )
-    client_id = get_client_id(connection)
-
-    sequence_key = "{}-{}".format(
-        date_part,
-        client_id
-    )
-
     row = connection.execute("""
         SELECT last_number
-        FROM daily_sequences
-        WHERE sequence_date = ?
-    """, (sequence_key,)).fetchone()
+        FROM client_settings
+        WHERE setting_key = 'global_case_sequence'
+    """).fetchone()
 
-    if row:
-        next_number = row["last_number"] + 1
-
-        connection.execute("""
-            UPDATE daily_sequences
-            SET last_number = ?
-            WHERE sequence_date = ?
-        """, (next_number, sequence_key))
-
+    if row and row["setting_value"] is not None:
+        last_number = int(row["setting_value"])
     else:
-        next_number = 1
+        # مهاجرت امن از نسخه‌های قبلی:
+        # شناسه AUTOINCREMENT رکوردهای محلی، حتی پس از حذف رکوردها،
+        # بالاترین شماره تخصیص‌یافته را نگه می‌دارد.
+        max_id = connection.execute("""
+            SELECT COALESCE(MAX(id), 0) AS value
+            FROM local_cases
+        """).fetchone()["value"]
 
-        connection.execute("""
-            INSERT INTO daily_sequences (
-                sequence_date,
-                last_number
-            )
-            VALUES (?, ?)
-        """, (sequence_key, next_number))
+        sequence_row = connection.execute("""
+            SELECT seq
+            FROM sqlite_sequence
+            WHERE name = 'local_cases'
+        """).fetchone()
+        previous_id = max(int(max_id or 0), int(sequence_row["seq"] or 0) if sequence_row else 0)
+        last_number = previous_id
 
-    return "WB-{}-{}-{:04d}".format(
-        date_part,
-        client_id,
-        next_number
-    )
+    next_number = last_number + 1
+
+    connection.execute("""
+        INSERT INTO client_settings (setting_key, setting_value)
+        VALUES ('global_case_sequence', ?)
+        ON CONFLICT(setting_key) DO UPDATE
+        SET setting_value = excluded.setting_value
+    """, (str(next_number),))
+
+    return str(next_number)
 
 
 def save_case(case_data):
