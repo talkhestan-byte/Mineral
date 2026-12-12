@@ -1770,15 +1770,18 @@ class MineralScaleWindow(QMainWindow):
     def _print_html_directly(self, html):
         """چاپ سه نسخه بارنامه در ابعاد واقعی صفحه با حفظ عرض سند HTML."""
         try:
+            default_info = QPrinterInfo.defaultPrinter()
+            if default_info.isNull() or not default_info.printerName().strip():
+                raise RuntimeError("چاپگر پیش‌فرض ویندوز تنظیم نشده است.")
             printer = QPrinter(QPrinter.HighResolution)
+            printer.setPrinterName(default_info.printerName())
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
             printer.setFullPage(True)
             printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
 
-            default_info = QPrinterInfo.defaultPrinter()
-            printer_name = default_info.printerName() if not default_info.isNull() else "Windows default"
+            printer_name = default_info.printerName()
             logging.info("Preparing A4 ticket with native Qt document layout: %s", printer_name)
 
             document = QTextDocument()
