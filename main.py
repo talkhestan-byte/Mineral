@@ -1478,7 +1478,7 @@ class MineralScaleWindow(QMainWindow):
         if not embedded_png:
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
         logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
-        image_tag = 'src="{}" width="57" height="57" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;object-fit:contain;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="57" height="57" style="width:18mm;height:18mm;max-width:18mm;max-height:18mm;object-fit:contain;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
