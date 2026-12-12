@@ -47,6 +47,15 @@ def _configure_startup_logging():
 
 _configure_startup_logging()
 
+# Qt WebEngine can terminate on some Windows GPU/driver combinations.
+# Force Chromium's software path before importing/initializing QtWebEngine.
+_chromium_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").strip()
+for _flag in ("--disable-gpu", "--disable-gpu-compositing"):
+    if _flag not in _chromium_flags:
+        _chromium_flags = (_chromium_flags + " " + _flag).strip()
+os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = _chromium_flags
+logging.info("Qt WebEngine Chromium flags: %s", _chromium_flags)
+
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, QEventLoop, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
@@ -1146,6 +1155,9 @@ class MineralScaleWindow(QMainWindow):
         return gross, tare, gross - tare
 
     def update_totals(self):
+        # سیگنال‌های ورودی ممکن است هنگام ساخت فرم، پیش از ایجاد مبلغ کل اجرا شوند.
+        if not hasattr(self, "total_value"):
+            return
         # در حالت مشاهده بارنامه‌های قبلی، محاسبات فرم نباید مبلغ ذخیره‌شده را بازنویسی کند.
         if getattr(self, "_history_mode", False):
             return
@@ -1699,8 +1711,17 @@ class MineralScaleWindow(QMainWindow):
             else:
                 logging.info("Rendering three-copy A4 ticket with Qt WebEngine/Chromium")
 
+            logging.info("Initializing Qt WebEngine page; printer=%s", default_info.printerName() if not default_info.isNull() else "Windows default")
             page = QWebEnginePage(self)
             self._active_ticket_print_page = page
+
+            def on_render_process_terminated(status, exit_code):
+                state["error"] = "فرایند داخلی مرورگر متوقف شد (status={}, exit={}).".format(status, exit_code)
+                logging.error("Qt WebEngine renderer terminated: status=%s exit_code=%s", status, exit_code)
+                if loop.isRunning():
+                    loop.quit()
+
+            page.renderProcessTerminated.connect(on_render_process_terminated)
 
             def finish_page():
                 if getattr(self, "_active_ticket_print_page", None) is page:
