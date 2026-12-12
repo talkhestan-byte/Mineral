@@ -1778,6 +1778,12 @@ class MineralScaleWindow(QMainWindow):
             if not painter.begin(printer):
                 raise RuntimeError("شروع موتور چاپگر ویندوز ناموفق بود.")
             try:
+                # page_rect با واحد Point اندازه‌گیری شده است، اما QPrinter با
+                # HighResolution مختصات QPainter را بر اساس DPI چاپگر تفسیر می‌کند.
+                # تبدیل نقطه به واحد منطقی چاپگر جلوی کوچک‌شدن چندبرابری خروجی PDF را می‌گیرد.
+                dpi_x = float(printer.logicalDpiX() or 72)
+                dpi_y = float(printer.logicalDpiY() or 72)
+                painter.scale(72.0 / dpi_x, 72.0 / dpi_y)
                 painter.setClipRect(page_rect)
                 painter.translate(page_rect.left(), page_rect.top())
                 painter.scale(scale, scale)
