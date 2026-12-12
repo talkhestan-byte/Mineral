@@ -1508,7 +1508,7 @@ class MineralScaleWindow(QMainWindow):
         else:
             logo_png = base64.b64decode(embedded_png.group(1))
         logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
-        image_tag = 'src="{}" width="57" height="57" style="width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="57" height="57" align="left" style="display:block;width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;object-position:left center;margin:0;padding:0;vertical-align:middle;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1769,6 +1769,9 @@ class MineralScaleWindow(QMainWindow):
                     block_format = search_cursor.blockFormat()
                     block_format.setAlignment(Qt.AlignRight)
                     block_format.setLayoutDirection(Qt.RightToLeft)
+                    block_format.setLeftMargin(0)
+                    block_format.setRightMargin(0)
+                    block_format.setTextIndent(0)
                     search_cursor.setBlockFormat(block_format)
 
             document_size = document.documentLayout().documentSize()
