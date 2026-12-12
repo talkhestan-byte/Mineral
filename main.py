@@ -1747,8 +1747,16 @@ class MineralScaleWindow(QMainWindow):
             document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
 
-            # QTextDocument در Qt5 گاهی align/dir و text-align را برای divهای داخل
-            # سلول جدول نادیده می‌گیرد؛ تراز پاراگراف مشخصات فنی را مستقیم اعمال کن.
+            page_rect = printer.pageRect(QPrinter.Point)
+
+            # مهم: adjustSize() عرض تحمیلی صفحه را به عرض طبیعی متن تغییر می‌دهد.
+            # همین باعث شده بود کل بارنامه به شکل یک تصویر بسیار کوچک چاپ شود.
+            # setTextWidth را حفظ می‌کنیم و سند را با عرض قابل چاپ اندازه می‌گیریم.
+            document.setTextWidth(page_rect.width())
+
+            # پس از تعیین عرض سند، تراز بلوک‌های مشخصات فنی را مستقیم روی
+            # QTextBlock اعمال کن؛ در این مرحله عرض واقعی سلول جدول مشخص شده است.
+            document.documentLayout().documentSize()
             block = document.begin()
             while block.isValid():
                 block_text = block.text()
@@ -1760,12 +1768,6 @@ class MineralScaleWindow(QMainWindow):
                     cursor.setBlockFormat(block_format)
                 block = block.next()
 
-            page_rect = printer.pageRect(QPrinter.Point)
-
-            # مهم: adjustSize() عرض تحمیلی صفحه را به عرض طبیعی متن تغییر می‌دهد.
-            # همین باعث شده بود کل بارنامه به شکل یک تصویر بسیار کوچک چاپ شود.
-            # setTextWidth را حفظ می‌کنیم و سند را با عرض قابل چاپ اندازه می‌گیریم.
-            document.setTextWidth(page_rect.width())
             document_size = document.documentLayout().documentSize()
             content_width = document_size.width()
             content_height = document_size.height()
