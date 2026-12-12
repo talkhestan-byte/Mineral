@@ -1750,10 +1750,11 @@ class MineralScaleWindow(QMainWindow):
 
             loop.exec_()
             timeout.stop()
-            try:
-                page.loadFinished.disconnect(on_load_finished)
-            except (TypeError, RuntimeError):
-                pass
+            if not state["timed_out"]:
+                try:
+                    page.loadFinished.disconnect(on_load_finished)
+                except (TypeError, RuntimeError):
+                    pass
 
             if state["timed_out"]:
                 # Do not destroy a page while Chromium may still be printing.
