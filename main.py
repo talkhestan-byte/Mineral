@@ -1686,7 +1686,7 @@ class MineralScaleWindow(QMainWindow):
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
             printer.setFullPage(False)
-            printer.setPageMargins(5, 5, 5, 5, QPrinter.Millimeter)
+            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
 
             default_info = QPrinterInfo.defaultPrinter()
             printer_name = default_info.printerName() if not default_info.isNull() else "Windows default"
