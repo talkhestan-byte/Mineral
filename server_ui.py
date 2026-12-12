@@ -1618,11 +1618,19 @@ class MineralScaleWindow(QMainWindow):
         ][:4]
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
-        technical_html = "".join(
-            '<div class="spec-line" dir="rtl" align="right" style="display:block;width:100%;margin:0;padding:0;text-align:right;direction:rtl">{}</div>'.format(
-                html_lib.escape(line) if line else "&nbsp;"
-            )
+        # QTextDocument پشتیبانی کاملی از CSS مربوط به div و unicode-bidi ندارد.
+        # جدول تک‌ستونه با align/dir صریح، راست‌چین بودن هر خط را در موتور چاپ Qt
+        # مستقل از جهت جدول‌های والد تضمین می‌کند.
+        technical_rows = "".join(
+            '<tr><td width="100%" height="18" align="right" dir="rtl" '
+            'style="height:18px;padding:0;margin:0;text-align:right;direction:rtl;'
+            'font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;line-height:1.15;white-space:nowrap">'
+            '{}</td></tr>'.format(html_lib.escape(line) if line else "&nbsp;")
             for line in technical_lines
+        )
+        technical_html = (
+            '<table class="spec-lines" width="100%" border="0" cellspacing="0" '
+            'cellpadding="0" dir="ltr">{}</table>'.format(technical_rows)
         )
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
