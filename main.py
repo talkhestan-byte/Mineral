@@ -1592,7 +1592,7 @@ class MineralScaleWindow(QMainWindow):
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
         technical_html = "".join(
-            '<p class="spec-line" align="left" dir="ltr" style="text-align:left;direction:ltr;margin:0;padding:0">{}</p>'.format(
+            '<p class="spec-line" align="right" dir="rtl" style="text-align:right;direction:rtl;margin:0;padding:0">{}</p>'.format(
                 html_lib.escape(line) if line else "&nbsp;"
             )
             for line in technical_lines
@@ -1754,21 +1754,22 @@ class MineralScaleWindow(QMainWindow):
             # setTextWidth را حفظ می‌کنیم و سند را با عرض قابل چاپ اندازه می‌گیریم.
             document.setTextWidth(page_rect.width())
 
-            # پس از تعیین عرض سند، تراز بلوک‌های مشخصات فنی را مستقیم روی
-            # QTextBlock اعمال کن؛ در این مرحله عرض واقعی سلول جدول مشخص شده است.
-            document.documentLayout().documentSize()
-            block = document.begin()
-            while block.isValid():
-                block_text = block.text()
-                if "مدول نرمی" in block_text or "درصد رطوبت" in block_text:
-                    block_format = block.blockFormat()
-                    # عمداً تراز فیزیکی چپ و جهت LTR را امتحان می‌کنیم؛
-                    # در موتور چاپ Qt ترکیب قبلی RTL/AlignRight عملاً چپ‌چین دیده می‌شد.
-                    block_format.setAlignment(Qt.AlignLeft)
-                    block_format.setLayoutDirection(Qt.LeftToRight)
-                    cursor = QTextCursor(block)
-                    cursor.setBlockFormat(block_format)
-                block = block.next()
+            # QTextDocument.begin() فقط بلوک‌های سطح اصلی را می‌بیند و وارد
+            # سلول‌های جدول نمی‌شود؛ بنابراین متن مشخصات فنی قبلاً اصلاً پیدا نمی‌شد.
+            # QTextCursor.find در کل سند، از جمله داخل سلول‌های جدول جست‌وجو می‌کند.
+            for technical_text in (
+                "مدول نرمی", "درصد رطوبت", "رطوبت",
+                "دانه‌بندی", "وزن مخصوص", "چگالی", "عیار", "نوع مصالح"
+            ):
+                search_cursor = QTextCursor(document)
+                while True:
+                    search_cursor = document.find(technical_text, search_cursor)
+                    if search_cursor.isNull():
+                        break
+                    block_format = search_cursor.blockFormat()
+                    block_format.setAlignment(Qt.AlignRight)
+                    block_format.setLayoutDirection(Qt.RightToLeft)
+                    search_cursor.setBlockFormat(block_format)
 
             document_size = document.documentLayout().documentSize()
             content_width = document_size.width()
