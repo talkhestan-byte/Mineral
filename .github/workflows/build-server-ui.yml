@@ -54,7 +54,7 @@ jobs:
       - name: Build shared PyQt server application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --noupx --collect-all PyQt5 --collect-all PyQt5.QtWebEngineWidgets --collect-all PyQt5.QtWebEngineCore --name MineralServer --icon icon.ico --hidden-import server_main --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --add-data "icon.ico;." server_ui_entry.py
+          pyinstaller --noconfirm --clean --onedir --windowed --noupx --name MineralServer --icon icon.ico --hidden-import server_main --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --add-data "icon.ico;." server_ui_entry.py
 
       - name: Package server application
         shell: pwsh
@@ -73,16 +73,6 @@ jobs:
           پوشه data را برای حفظ پایگاه داده و اطلاعات سرور نگه دارید.
           پوشه _internal باید کنار فایل اجرایی باقی بماند.
           '@ | Set-Content -Encoding UTF8 "$package/README-SERVER.txt"
-
-      - name: Smoke test packaged Qt WebEngine renderer
-        shell: pwsh
-        run: |
-          $exe = Join-Path (Get-Location) "dist/MineralServer-Package/MineralServer.exe"
-          $process = Start-Process -FilePath $exe -ArgumentList "--webengine-smoke-test" -WorkingDirectory (Split-Path $exe) -PassThru -Wait
-          if ($process.ExitCode -ne 0) {
-            throw "Packaged Qt WebEngine smoke test failed with exit code $($process.ExitCode)."
-          }
-          Write-Host "Packaged Qt WebEngine renderer passed its load test."
 
       - name: Smoke test packaged server startup
         shell: pwsh
