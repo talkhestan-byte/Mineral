@@ -1592,7 +1592,7 @@ class MineralScaleWindow(QMainWindow):
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
         technical_html = "".join(
-            '<div class="spec-line" align="right" dir="rtl" style="text-align:right;direction:rtl">{}</div>'.format(
+            '<p class="spec-line" align="right" dir="rtl" style="text-align:right;direction:rtl;margin:0;padding:0">{}</p>'.format(
                 html_lib.escape(line) if line else "&nbsp;"
             )
             for line in technical_lines
@@ -1661,20 +1661,6 @@ class MineralScaleWindow(QMainWindow):
             t = t.replace("۱۵٬۲۰۰", "@@TARE@@")
             t = t.replace("۳۳٬۳۰۰", "@@NET@@")
             t = t.replace("کاربر باسکول: الیاسی", "کاربر باسکول: @@OPERATOR@@")
-
-            if not include_price_this:
-                t = re.sub(
-                    r'<td class="financial-area".*?</table></td>(?=<td class="notes-area")',
-                    "",
-                    t,
-                    count=1,
-                    flags=re.S,
-                )
-                t = t.replace(
-                    '<td class="notes-area" align="right" dir="rtl">',
-                    '<td class="notes-area" width="100%" align="right" dir="rtl" style="width:100%;text-align:right;direction:rtl">',
-                    1,
-                )
 
             if include_price_this:
                 t = t.replace("۱٬۲۰۰٬۰۰۰", "@@UNITPRICE@@")
