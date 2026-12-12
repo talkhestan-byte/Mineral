@@ -11,7 +11,7 @@ on:
       - "server_main.py"
       - "modules/**"
       - "client/**"
-      - "requirements-screen.txt"
+      - "requirements-server-ui.txt"
       - "preview_print_layout_server.html"
       - "icon.ico"
       - "INSO.svg"
