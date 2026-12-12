@@ -1820,6 +1820,7 @@ class MineralScaleWindow(QMainWindow):
                 # Do not destroy a page while Chromium may still be printing.
                 # Its eventual print callback will release the retained page.
                 logging.error("Ticket print timed out; WebEngine page retained until callback")
+                QMessageBox.warning(self, "چاپ", state["error"] + " برنامه باز می‌ماند؛ گزارش خطا در پوشه logs ثبت شده است.")
                 return False
             if state["error"]:
                 raise RuntimeError(state["error"])
