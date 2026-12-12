@@ -1532,9 +1532,22 @@ class MineralScaleWindow(QMainWindow):
 
         description = str(sale.get("description", "") or "")
         technical_lines = [
-            fa_digits(line.strip()) for line in str(product.get("technical_details", "") or "").splitlines()
+            line.strip() for line in str(product.get("technical_details", "") or "").splitlines()
             if line.strip()
-        ][:4]
+        ]
+        # مدول نرمی و درصد رطوبت در یک سطر کنار هم چاپ شوند.
+        fineness_line = next((line for line in technical_lines if "مدول نرمی" in line), "")
+        moisture_line = next((line for line in technical_lines if "درصد رطوبت" in line or "رطوبت" in line), "")
+        if fineness_line and moisture_line and fineness_line != moisture_line:
+            technical_lines = [line for line in technical_lines if line not in (fineness_line, moisture_line)]
+            technical_lines.insert(0, fineness_line.rstrip(" ؛،|") + "  |  " + moisture_line.lstrip(" ؛،|"))
+        # نشانه‌گذاری یکدست: دونقطه بلافاصله پس از عنوان و یک فاصله پس از آن.
+        normalized_lines = []
+        for line in technical_lines:
+            line = re.sub(r"\\s*[:：]\\s*", ": ", line)
+            line = fa_digits(line.strip())
+            normalized_lines.append(line)
+        technical_lines = normalized_lines[:4]
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
         technical_html = "".join(
