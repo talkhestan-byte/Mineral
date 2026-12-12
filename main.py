@@ -1549,12 +1549,9 @@ class MineralScaleWindow(QMainWindow):
                 if "مقصد:" in part:
                     destination = part.split("مقصد:", 1)[1].strip()
 
-        raw_case = str(case_data.get("case_number", "") or "").strip()
-        # شماره چاپی فقط یک عدد ترتیبی است؛ واحد/توضیح کنار عدد یا جداکننده‌ها
-        # نباید به شماره بچسبند و رشته تاریخ‌وساعت نیز نباید به یک عدد بلند تبدیل شود.
-        number_match = re.search(r"[0-9۰-۹]+", raw_case)
-        raw_sequence = number_match.group(0) if number_match else "1"
-        case_number_fa = fa_digits(raw_sequence)
+        # فعلاً شماره بارنامه طبق درخواست ثابت و فقط «۱» چاپ می‌شود.
+        # شماره‌گذاری پویا در مرحله بعدی اضافه خواهد شد.
+        case_number_fa = "۱"
 
         values = {
             "case_number": case_number_fa,
