@@ -1537,8 +1537,29 @@ class MineralScaleWindow(QMainWindow):
         embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
         if not embedded_png:
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
-        logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
-        image_tag = 'src="{}" width="262" height="262" style="width:69.12mm;height:69.12mm;max-width:69.12mm;max-height:69.12mm;object-fit:contain;object-position:left center;"'.format(logo_data_uri)
+        # Crop the large transparent/white canvas around the standard mark before sizing it.
+        try:
+            import base64
+            from io import BytesIO
+            from PIL import Image, ImageChops
+            logo_image = Image.open(BytesIO(base64.b64decode(embedded_png.group(1)))).convert("RGBA")
+            bbox = logo_image.getchannel("A").getbbox()
+            if not bbox or bbox == (0, 0, logo_image.width, logo_image.height):
+                rgb = logo_image.convert("RGB")
+                difference = ImageChops.difference(rgb, Image.new("RGB", rgb.size, "white"))
+                bbox = difference.point(lambda value: 255 if value > 24 else 0).getbbox()
+            if bbox:
+                pad = max(4, int(max(bbox[2] - bbox[0], bbox[3] - bbox[1]) * 0.035))
+                bbox = (max(0, bbox[0] - pad), max(0, bbox[1] - pad),
+                        min(logo_image.width, bbox[2] + pad), min(logo_image.height, bbox[3] + pad))
+                logo_image = logo_image.crop(bbox)
+            output = BytesIO()
+            logo_image.save(output, format="PNG", optimize=True)
+            logo_data_uri = "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
+        except Exception:
+            # Keep printing available if Pillow cannot process the optional crop.
+            logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
+        image_tag = 'src="{}" width="68" height="68" style="width:18mm;height:18mm;max-width:18mm;max-height:18mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
