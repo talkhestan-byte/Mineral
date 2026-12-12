@@ -1677,32 +1677,43 @@ class MineralScaleWindow(QMainWindow):
 
         return template
     def _print_html_directly(self, html):
-        """چاپ سه نسخه بارنامه با موتور بومی Qt؛ بدون Chromium و مرورگر داخلی."""
+        """چاپ سه نسخه بارنامه در ابعاد واقعی صفحه با حفظ عرض سند HTML."""
         try:
             printer = QPrinter(QPrinter.HighResolution)
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
             printer.setFullPage(False)
-            # حاشیه چاپ واقعی از هر چهار طرف ۱۰ میلی‌متر است.
             printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
 
             default_info = QPrinterInfo.defaultPrinter()
             printer_name = default_info.printerName() if not default_info.isNull() else "Windows default"
-            logging.info("Submitting three-copy A4 ticket through native Qt printer: %s", printer_name)
+            logging.info("Preparing A4 ticket with native Qt document layout: %s", printer_name)
 
             document = QTextDocument()
             document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
             page_rect = printer.pageRect(QPrinter.Point)
-            document.setTextWidth(page_rect.width())
-            document.adjustSize()
-            content_height = document.documentLayout().documentSize().height()
-            if content_height <= 0:
-                raise RuntimeError("محتوای بارنامه برای چاپ خالی است.")
 
-            # کل محتوای سه نسخه متناسب و یک‌جا روی یک صفحه A4 قرار می‌گیرد.
-            scale = min(1.0, page_rect.height() / content_height)
+            # مهم: adjustSize() عرض تحمیلی صفحه را به عرض طبیعی متن تغییر می‌دهد.
+            # همین باعث شده بود کل بارنامه به شکل یک تصویر بسیار کوچک چاپ شود.
+            # setTextWidth را حفظ می‌کنیم و سند را با عرض قابل چاپ اندازه می‌گیریم.
+            document.setTextWidth(page_rect.width())
+            document_size = document.documentLayout().documentSize()
+            content_width = document_size.width()
+            content_height = document_size.height()
+            if content_width <= 0 or content_height <= 0:
+                raise RuntimeError("ابعاد محتوای بارنامه برای چاپ معتبر نیست.")
+
+            width_scale = page_rect.width() / content_width
+            height_scale = page_rect.height() / content_height
+            scale = min(1.0, width_scale, height_scale)
+
+            logging.info(
+                "A4 layout measured: page=%.1fx%.1fpt document=%.1fx%.1fpt scale=%.4f",
+                page_rect.width(), page_rect.height(), content_width, content_height, scale
+            )
+
             painter = QPainter()
             if not painter.begin(printer):
                 raise RuntimeError("شروع موتور چاپگر ویندوز ناموفق بود.")
@@ -1717,8 +1728,8 @@ class MineralScaleWindow(QMainWindow):
             if printer.printerState() == QPrinter.Error:
                 raise RuntimeError("Windows print subsystem reported a printer error")
             logging.info(
-                "Three-copy A4 print job submitted; printer=%s content_height=%.1fpt scale=%.4f",
-                printer_name, content_height, scale
+                "A4 three-copy ticket submitted; printer=%s document=%.1fx%.1fpt scale=%.4f",
+                printer_name, content_width, content_height, scale
             )
             return True
         except Exception as exc:
