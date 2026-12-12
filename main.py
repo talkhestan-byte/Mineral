@@ -5,6 +5,7 @@ Python 3.8 / PyQt5
 """
 import sys
 import os
+import base64
 import threading
 import requests
 import json
@@ -46,8 +47,8 @@ def _configure_startup_logging():
 
 _configure_startup_logging()
 
-from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
-from PyQt5.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QDesktopServices, QPainter
+from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice
+from PyQt5.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QDesktopServices, QPainter, QImage
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1477,8 +1478,37 @@ class MineralScaleWindow(QMainWindow):
         embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
         if not embedded_png:
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
-        logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
-        image_tag = 'src="{}" width="57" height="57" style="width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;margin-left:-8.6mm;"'.format(logo_data_uri)
+        # حاشیه سفید داخلی PNG باعث می‌شد با وجود بزرگ‌شدن عنصر، خود نشان کوچک و
+        # دور از لبه دیده شود. محدوده واقعی پیکسل‌های تیره را برش بده تا اندازه
+        # ۲۱٫۶ میلی‌متری روی خود نشان اعمال شود، نه فضای سفید اطراف آن.
+        logo_image = QImage.fromData(base64.b64decode(embedded_png.group(1)))
+        if logo_image.isNull():
+            raise ValueError("خواندن تصویر PNG نشان استاندارد ناموفق بود.")
+        left, top = logo_image.width(), logo_image.height()
+        right = bottom = -1
+        for y in range(logo_image.height()):
+            for x in range(logo_image.width()):
+                pixel = logo_image.pixelColor(x, y)
+                if min(pixel.red(), pixel.green(), pixel.blue()) < 245:
+                    left, top = min(left, x), min(top, y)
+                    right, bottom = max(right, x), max(bottom, y)
+        if right >= left and bottom >= top:
+            pad = 2
+            crop = logo_image.copy(
+                max(0, left - pad), max(0, top - pad),
+                min(logo_image.width(), right + pad + 1) - max(0, left - pad),
+                min(logo_image.height(), bottom + pad + 1) - max(0, top - pad),
+            )
+            image_bytes = QByteArray()
+            image_buffer = QBuffer(image_bytes)
+            image_buffer.open(QIODevice.WriteOnly)
+            crop.save(image_buffer, "PNG")
+            image_buffer.close()
+            logo_png = bytes(image_bytes)
+        else:
+            logo_png = base64.b64decode(embedded_png.group(1))
+        logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
+        image_tag = 'src="{}" width="57" height="57" style="width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
