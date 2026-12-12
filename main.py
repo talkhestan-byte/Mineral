@@ -1478,7 +1478,7 @@ class MineralScaleWindow(QMainWindow):
         if not embedded_png:
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
         logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
-        image_tag = 'src="{}" width="57" height="57" style="width:18mm;height:18mm;max-width:18mm;max-height:18mm;object-fit:contain;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="57" height="57" style="width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;margin-left:-7mm;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1544,6 +1544,12 @@ class MineralScaleWindow(QMainWindow):
         # نشانه‌گذاری یکدست: دونقطه بلافاصله پس از عنوان و یک فاصله پس از آن.
         normalized_lines = []
         for line in technical_lines:
+            line = line.strip()
+            # اگر دونقطه قبل از عنوان آمده باشد، آن را به انتهای عنوان منتقل کن.
+            line = re.sub(
+                r"^\s*[:：]\s*(مدول\s*نرمی|درصد\s*رطوبت|رطوبت|دانه‌بندی|وزن\s*مخصوص|چگالی|عیار|نوع\s*مصالح)\s*[:：]?\s*",
+                r"\1: ", line
+            )
             line = re.sub(r"\s*[:：]\s*", ": ", line)
             line = fa_digits(line.strip())
             normalized_lines.append(line)
@@ -1551,7 +1557,7 @@ class MineralScaleWindow(QMainWindow):
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
         technical_html = "".join(
-            '<div class="spec-line">{}</div>'.format(
+            '<div class="spec-line" align="right" dir="rtl" style="text-align:right;direction:rtl">{}</div>'.format(
                 html_lib.escape(line) if line else "&nbsp;"
             )
             for line in technical_lines
