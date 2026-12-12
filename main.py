@@ -1544,7 +1544,7 @@ class MineralScaleWindow(QMainWindow):
         # نشانه‌گذاری یکدست: دونقطه بلافاصله پس از عنوان و یک فاصله پس از آن.
         normalized_lines = []
         for line in technical_lines:
-            line = re.sub(r"\\s*[:：]\\s*", ": ", line)
+            line = re.sub(r"\s*[:：]\s*", ": ", line)
             line = fa_digits(line.strip())
             normalized_lines.append(line)
         technical_lines = normalized_lines[:4]
