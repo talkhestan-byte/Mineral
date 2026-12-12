@@ -1593,9 +1593,13 @@ class MineralScaleWindow(QMainWindow):
         technical_lines = [
             fa_digits(line.strip()) for line in str(product.get("technical_details", "") or "").splitlines()
             if line.strip()
-        ][:6]
+        ][:4]
+        # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
+        technical_lines.extend([""] * (4 - len(technical_lines)))
         technical_html = "".join(
-            '<div class="spec-line">{}</div>'.format(html_lib.escape(line))
+            '<div class="spec-line">{}</div>'.format(
+                html_lib.escape(line) if line else "&nbsp;"
+            )
             for line in technical_lines
         )
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
