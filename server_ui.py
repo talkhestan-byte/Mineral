@@ -3627,15 +3627,16 @@ class MineralScaleWindow(QMainWindow):
 
 
 def webengine_smoke_test():
-    """Run a packaged, non-interactive test of the Qt WebEngine renderer."""
-    logging.info("Starting packaged Qt WebEngine smoke test")
+    """Render the real three-copy ticket template and print a PDF in CI."""
+    logging.info("Starting packaged Qt WebEngine print smoke test")
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     app = QApplication([sys.argv[0]])
     page = QWebEnginePage()
     loop = QEventLoop()
     timer = QTimer()
     timer.setSingleShot(True)
-    result = {"loaded": False}
+    result = {"loaded": False, "printed": False}
+    pdf_path = os.path.join(tempfile.gettempdir(), "mineral-webengine-smoke.pdf")
 
     def finished(ok):
         result["loaded"] = bool(ok)
@@ -3645,15 +3646,48 @@ def webengine_smoke_test():
 
     page.loadFinished.connect(finished)
     timer.timeout.connect(loop.quit)
-    timer.start(20000)
-    page.setHtml("<!doctype html><html><body>Mineral WebEngine OK</body></html>")
+    template_path = resource_path("preview_print_layout.html")
+    if not os.path.isfile(template_path):
+        logging.error("Print template missing from packaged build: %s", template_path)
+        return 4
+    with open(template_path, "r", encoding="utf-8") as handle:
+        template_html = handle.read()
+    base_url = QUrl.fromLocalFile(os.path.dirname(template_path) + os.sep)
+    timer.start(30000)
+    page.setHtml(template_html, base_url)
+    loop.exec_()
+    timer.stop()
+    if not result["loaded"]:
+        logging.error("Qt WebEngine template load failed or timed out")
+        page.deleteLater()
+        return 2
+
+    printer = QPrinter(QPrinter.HighResolution)
+    printer.setOutputFormat(QPrinter.PdfFormat)
+    printer.setOutputFileName(pdf_path)
+    printer.setPageSize(QPrinter.A4)
+    printer.setOrientation(QPrinter.Portrait)
+    printer.setFullPage(True)
+
+    def printed(ok):
+        result["printed"] = bool(ok)
+        logging.info("WebEngine smoke test print callback: ok=%s", ok)
+        if loop.isRunning():
+            loop.quit()
+
+    timer.start(30000)
+    page.print(printer, printed)
     loop.exec_()
     timer.stop()
     page.deleteLater()
-    if not result["loaded"]:
-        logging.error("Qt WebEngine smoke test failed or timed out")
-        return 2
-    logging.info("Qt WebEngine smoke test passed")
+    if not result["printed"] or not os.path.isfile(pdf_path) or os.path.getsize(pdf_path) < 1000:
+        logging.error("Qt WebEngine PDF print smoke test failed; printed=%s", result["printed"])
+        return 3
+    logging.info("Qt WebEngine PDF print smoke test passed; bytes=%s", os.path.getsize(pdf_path))
+    try:
+        os.remove(pdf_path)
+    except OSError:
+        pass
     return 0
 
 
