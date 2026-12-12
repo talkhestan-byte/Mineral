@@ -56,6 +56,28 @@ for _flag in ("--disable-gpu", "--disable-gpu-compositing"):
 os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = _chromium_flags
 logging.info("Qt WebEngine Chromium flags: %s", _chromium_flags)
 
+# Resolve Qt WebEngine helper binaries explicitly in frozen Windows builds.
+if getattr(sys, "frozen", False):
+    _qt_base = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)), "PyQt5", "Qt5")
+    _qt_process_candidates = [
+        os.path.join(_qt_base, "bin", "QtWebEngineProcess.exe"),
+        os.path.join(_qt_base, "QtWebEngineProcess.exe"),
+    ]
+    _qt_process = next((p for p in _qt_process_candidates if os.path.isfile(p)), None)
+    if _qt_process:
+        os.environ["QTWEBENGINEPROCESS_PATH"] = _qt_process
+        logging.info("Qt WebEngine helper process: %s", _qt_process)
+    else:
+        logging.error("QtWebEngineProcess.exe was not found under %s", _qt_base)
+    _qt_resources = os.path.join(_qt_base, "resources")
+    if os.path.isdir(_qt_resources):
+        os.environ["QTWEBENGINE_RESOURCES_PATH"] = _qt_resources
+        logging.info("Qt WebEngine resources: %s", _qt_resources)
+    _qt_locales = os.path.join(_qt_base, "translations", "qtwebengine_locales")
+    if os.path.isdir(_qt_locales):
+        os.environ["QTWEBENGINE_LOCALES_PATH"] = _qt_locales
+        logging.info("Qt WebEngine locales: %s", _qt_locales)
+
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, QEventLoop, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
@@ -1712,8 +1734,10 @@ class MineralScaleWindow(QMainWindow):
                 logging.info("Rendering three-copy A4 ticket with Qt WebEngine/Chromium")
 
             logging.info("Initializing Qt WebEngine page; printer=%s", default_info.printerName() if not default_info.isNull() else "Windows default")
+            logging.info("Creating QWebEnginePage")
             page = QWebEnginePage(self)
             self._active_ticket_print_page = page
+            logging.info("QWebEnginePage created successfully")
 
             def on_render_process_terminated(status, exit_code):
                 state["error"] = "فرایند داخلی مرورگر متوقف شد (status={}, exit={}).".format(status, exit_code)
@@ -1739,6 +1763,7 @@ class MineralScaleWindow(QMainWindow):
 
             def on_load_finished(ok):
                 state["loaded"] = bool(ok)
+                logging.info("Qt WebEngine loadFinished: ok=%s", ok)
                 if not ok:
                     state["error"] = "بارگذاری قالب بارنامه در موتور مرورگر ناموفق بود."
                     if loop.isRunning():
@@ -1767,7 +1792,9 @@ class MineralScaleWindow(QMainWindow):
 
             template_path = resource_path("preview_print_layout.html")
             base_url = QUrl.fromLocalFile(os.path.dirname(template_path) + os.sep)
+            logging.info("Calling QWebEnginePage.setHtml; html_length=%s", len(str(html or "")))
             page.setHtml(str(html or ""), base_url)
+            logging.info("QWebEnginePage.setHtml returned")
 
             loop.exec_()
             timeout.stop()
@@ -3519,6 +3546,37 @@ class MineralScaleWindow(QMainWindow):
         event.accept()
 
 
+def webengine_smoke_test():
+    """Run a packaged, non-interactive test of the Qt WebEngine renderer."""
+    logging.info("Starting packaged Qt WebEngine smoke test")
+    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
+    app = QApplication([sys.argv[0]])
+    page = QWebEnginePage()
+    loop = QEventLoop()
+    timer = QTimer()
+    timer.setSingleShot(True)
+    result = {"loaded": False}
+
+    def finished(ok):
+        result["loaded"] = bool(ok)
+        logging.info("WebEngine smoke test loadFinished: ok=%s", ok)
+        if loop.isRunning():
+            loop.quit()
+
+    page.loadFinished.connect(finished)
+    timer.timeout.connect(loop.quit)
+    timer.start(20000)
+    page.setHtml("<!doctype html><html><body>Mineral WebEngine OK</body></html>")
+    loop.exec_()
+    timer.stop()
+    page.deleteLater()
+    if not result["loaded"]:
+        logging.error("Qt WebEngine smoke test failed or timed out")
+        return 2
+    logging.info("Qt WebEngine smoke test passed")
+    return 0
+
+
 def main():
     logging.info("Initializing local database")
     # پایگاه داده باید پیش از هر بررسی تنظیمات اتصال آماده باشد.
@@ -3643,4 +3701,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--webengine-smoke-test" in sys.argv:
+        sys.exit(webengine_smoke_test())
     main()
