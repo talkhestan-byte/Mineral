@@ -1592,7 +1592,7 @@ class MineralScaleWindow(QMainWindow):
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
         technical_html = "".join(
-            '<p class="spec-line" align="right" dir="rtl" style="text-align:right;direction:rtl;margin:0;padding:0">{}</p>'.format(
+            '<p class="spec-line" align="left" dir="ltr" style="text-align:left;direction:ltr;margin:0;padding:0">{}</p>'.format(
                 html_lib.escape(line) if line else "&nbsp;"
             )
             for line in technical_lines
@@ -1762,8 +1762,10 @@ class MineralScaleWindow(QMainWindow):
                 block_text = block.text()
                 if "مدول نرمی" in block_text or "درصد رطوبت" in block_text:
                     block_format = block.blockFormat()
-                    block_format.setAlignment(Qt.AlignRight)
-                    block_format.setLayoutDirection(Qt.RightToLeft)
+                    # عمداً تراز فیزیکی چپ و جهت LTR را امتحان می‌کنیم؛
+                    # در موتور چاپ Qt ترکیب قبلی RTL/AlignRight عملاً چپ‌چین دیده می‌شد.
+                    block_format.setAlignment(Qt.AlignLeft)
+                    block_format.setLayoutDirection(Qt.LeftToRight)
                     cursor = QTextCursor(block)
                     cursor.setBlockFormat(block_format)
                 block = block.next()
