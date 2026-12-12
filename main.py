@@ -1726,8 +1726,10 @@ class MineralScaleWindow(QMainWindow):
                 dpi_x = float(printer.logicalDpiX() or 72)
                 dpi_y = float(printer.logicalDpiY() or 72)
                 painter.scale(dpi_x / 72.0, dpi_y / 72.0)
-                painter.setClipRect(page_rect)
-                painter.translate(page_rect.left(), page_rect.top())
+                # در حالت FullPage=False مبدأ QPainter روی ناحیه قابل چاپ است؛
+                # افزودن page_rect.left/top حاشیه را دوبار اعمال می‌کند و محتوا را
+                # به پایین صفحه می‌راند. فقط ناحیه قابل چاپ را محدود می‌کنیم.
+                painter.setClipRect(0, 0, page_rect.width(), page_rect.height())
                 painter.scale(scale, scale)
                 document.drawContents(painter)
             finally:
