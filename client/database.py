@@ -115,23 +115,17 @@ def generate_case_number(connection, now=None):
     if row and row["setting_value"] is not None:
         last_number = int(row["setting_value"])
     else:
-        # مهاجرت امن از نسخه‌های قبلی:
-        # شناسه AUTOINCREMENT رکوردهای محلی، حتی پس از حذف رکوردها،
-        # بالاترین شماره تخصیص‌یافته را نگه می‌دارد.
-        max_id = connection.execute("""
-            SELECT COALESCE(MAX(id), 0) AS value
-            FROM local_cases
-        """).fetchone()["value"]
-
-        sequence_row = connection.execute("""
-            SELECT seq
-            FROM sqlite_sequence
-            WHERE name = 'local_cases'
-        """).fetchone()
-        previous_id = max(int(max_id or 0), int(sequence_row["seq"] or 0) if sequence_row else 0)
-        last_number = previous_id
+        # شمارنده جدید از ۱ آغاز می‌شود؛ شناسه رکوردهای قدیمی یا تاریخ
+        # ذخیره‌شده در case_number نباید مبنای شماره‌گذاری جدید باشد.
+        last_number = 0
 
     next_number = last_number + 1
+    # اگر در داده‌های قدیمی شماره عددی یکسان وجود داشت، بدون تکرار جلو می‌رویم.
+    while connection.execute(
+        "SELECT 1 FROM local_cases WHERE case_number = ? LIMIT 1",
+        (str(next_number),)
+    ).fetchone():
+        next_number += 1
 
     connection.execute("""
         INSERT INTO client_settings (setting_key, setting_value)
