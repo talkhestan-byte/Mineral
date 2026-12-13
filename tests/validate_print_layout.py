@@ -9,7 +9,7 @@ if ROOT not in sys.path:
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QImage, QPainter, QFont, QTextDocument, QTextCursor
+from PyQt5.QtGui import QColor, QImage, QPainter, QFont, QTextDocument, QTextCursor, QTextCharFormat
 from PyQt5.QtWidgets import QApplication
 
 
@@ -149,65 +149,82 @@ def validate(target):
             target, include_prices, size.width(), size.height(), coverages
         ))
 
-    # Pixel-level proof: render the actual HTML layout through QTextDocument.
-    # This exercises the same renderer used by ticket printing, not a second
-    # hand-positioned QPainter text path.
-    def rendered_dark_x(markup):
+    # Pixel-level proof: measure the actual HTML returned by render_preview_layout.
+    # This intentionally uses the full generated template and its real CSS rules.
+    def rendered_dark_x(markup, target_text):
+        # Remove raster logos and make borders white so only the selected text
+        # contributes to the measured dark-pixel bounds.
+        markup = re.sub(r"<img\\b[^>]*>", "", markup, flags=re.IGNORECASE)
+        markup = markup.replace("#222", "#fff")
         probe = QTextDocument()
         probe.setDefaultFont(QFont("Tahoma", 9))
         probe.setDocumentMargin(0)
         probe.setHtml(markup)
         probe.setTextWidth(800)
-        probe.documentLayout().documentSize()  # force layout before painting
+        size = probe.documentLayout().documentSize()
 
-        test_image = QImage(800, 100, QImage.Format_ARGB32_Premultiplied)
+        white_format = QTextCharFormat()
+        white_format.setForeground(QColor(255, 255, 255))
+        whole_document = QTextCursor(probe)
+        whole_document.select(QTextCursor.Document)
+        whole_document.mergeCharFormat(white_format)
+
+        dark_format = QTextCharFormat()
+        dark_format.setForeground(QColor(17, 17, 17))
+        search = QTextCursor(probe)
+        search.movePosition(QTextCursor.Start)
+        matches = 0
+        while True:
+            found = probe.find(target_text, search)
+            if found.isNull():
+                break
+            found.mergeCharFormat(dark_format)
+            matches += 1
+            search.setPosition(found.selectionEnd())
+        if matches != 3:
+            fail("{}: expected three visible instances of {!r}, found {}".format(
+                target, target_text, matches
+            ))
+
+        test_image = QImage(800, 1200, QImage.Format_ARGB32_Premultiplied)
+        test_image.setDotsPerMeterX(3780)
+        test_image.setDotsPerMeterY(3780)
         test_image.fill(Qt.white)
         test_painter = QPainter(test_image)
         probe.drawContents(test_painter)
         test_painter.end()
+
         xs = []
         for y in range(test_image.height()):
             for x in range(test_image.width()):
                 pixel = test_image.pixelColor(x, y)
                 if pixel.red() < 100 and pixel.green() < 100 and pixel.blue() < 100:
                     xs.append(x)
-        return xs
+        if not xs:
+            fail("{}: no dark pixels found for {!r}; document size={:.1f}x{:.1f}".format(
+                target, target_text, size.width(), size.height()
+            ))
+        return min(xs), max(xs)
 
-    probe_style = """
-    <html><head><style>
-    html,body{margin:0;padding:0;font-family:Tahoma,Arial,sans-serif;color:#111;direction:ltr}
-    .page{width:800px;margin:0;padding:0}
-    .sheet{width:723.8095px;margin-left:38.0952px;padding:0}
-    .header{width:100%;height:36px;border-collapse:collapse;border-spacing:0;table-layout:fixed;direction:ltr}
-    .header td{padding:0;margin:0;border:0}
-    .header-logo{width:31.425%;text-align:left;direction:ltr}
-    .header-title{width:37.15%;text-align:center;vertical-align:middle;direction:rtl}
-    .header-meta{width:31.425%;text-align:right;direction:rtl}
-    .company-name{margin:0;padding:0;font-size:9pt;font-weight:bold;line-height:1.25;text-align:center;white-space:nowrap;direction:rtl}
-    .address-line{display:block;width:100%;margin:0;padding:0 3.8095px 0 0;font-size:7.2pt;font-weight:600;line-height:1.15;text-align:right;white-space:nowrap;direction:rtl}
-    </style></head><body><div class="page"><div class="sheet">__CONTENT__</div></div></body></html>
-    """
+    # QImage is 96 dpi (3780 dots/m): convert the physical A4 coordinates
+    # to the same device-independent pixel scale used by QTextDocument.
+    pixels_per_mm = 3.78
+    expected_title_center = 105.0 * pixels_per_mm  # 10mm sheet margin + 95mm half-sheet
+    expected_address_right = 199.0 * pixels_per_mm  # 10mm + 190mm - 1mm inset
 
-    title_markup = probe_style.replace(
-        "__CONTENT__",
-        '<table class="header"><tr><td class="header-logo"></td>'
-        '<td class="header-title"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div></td>'
-        '<td class="header-meta"></td></tr></table>'
-    )
-    address_markup = probe_style.replace(
-        "__CONTENT__",
-        '<div class="address-line">نشانی:&#x200f; کیلومتر ۵۱ جاده همدان رزن</div>'
-    )
-
-    title_x = rendered_dark_x(title_markup)
-    address_x = rendered_dark_x(address_markup)
-    if not title_x or abs((min(title_x) + max(title_x)) / 2.0 - 400) > 3:
-        fail("pixel test shows company title is not centered on page; bounds={}".format(
-            (min(title_x), max(title_x)) if title_x else None
+    title_bounds = rendered_dark_x(html, "شرکت تعاونی معدنی زرین ماسه")
+    title_center = (title_bounds[0] + title_bounds[1]) / 2.0
+    if abs(title_center - expected_title_center) > 3:
+        fail("{}: actual rendered title is not centered on A4 page; bounds={}, center={:.1f}, expected={:.1f}".format(
+            target, title_bounds, title_center, expected_title_center
         ))
-    expected_right = int(round(800 * 199.0 / 210.0))
-    if not address_x or abs(max(address_x) - expected_right) > 3:
-        fail("pixel test shows address is not right-aligned; bounds={}".format(
-            (min(address_x), max(address_x)) if address_x else None
+
+    address_bounds = rendered_dark_x(html, "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن")
+    if abs(address_bounds[1] - expected_address_right) > 3:
+        fail("{}: actual rendered address is not at the printable sheet right edge; bounds={}, right={:.1f}, expected={:.1f}".format(
+            target, address_bounds, address_bounds[1], expected_address_right
         ))
-    print("Qt print-layout HTML alignment checks passed")
+    print("{} actual HTML pixel bounds: title={}, address={}".format(
+        target, title_bounds, address_bounds
+    ))
+    print("Qt print-layout actual HTML alignment checks passed")
