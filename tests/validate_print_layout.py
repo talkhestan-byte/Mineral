@@ -113,7 +113,6 @@ def validate(target):
         image.fill(Qt.white)
         painter = QPainter(image)
         document.drawContents(painter)
-        draw_ticket_alignment_overlays(painter, alignment_overlays, 800)
         painter.end()
         print("QTextDocument painted into QImage", flush=True)
 
