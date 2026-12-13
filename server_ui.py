@@ -1531,18 +1531,17 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        logo_svg_path = resource_path("INSO.svg")
-        with open(logo_svg_path, "rb") as logo_file:
-            logo_svg_data = logo_file.read()
-        embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
-        if not embedded_png:
-            raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
+        logo_png_path = resource_path("INSO.png")
+        if not os.path.isfile(logo_png_path):
+            raise FileNotFoundError("فایل INSO.png در بسته برنامه پیدا نشد.")
+        with open(logo_png_path, "rb") as logo_file:
+            logo_png_data = logo_file.read()
         # Crop the large transparent/white canvas around the standard mark before sizing it.
         try:
             import base64
             from io import BytesIO
             from PIL import Image, ImageChops
-            logo_image = Image.open(BytesIO(base64.b64decode(embedded_png.group(1)))).convert("RGBA")
+            logo_image = Image.open(BytesIO(logo_png_data)).convert("RGBA")
             bbox = logo_image.getchannel("A").getbbox()
             if not bbox or bbox == (0, 0, logo_image.width, logo_image.height):
                 rgb = logo_image.convert("RGB")
@@ -1558,7 +1557,7 @@ class MineralScaleWindow(QMainWindow):
             logo_data_uri = "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
         except Exception:
             # Keep printing available if Pillow cannot process the optional crop.
-            logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
+            logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png_data).decode("ascii")
         image_tag = 'src="{}" width="95" height="95" style="width:25mm;height:25mm;max-width:25mm;max-height:25mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
