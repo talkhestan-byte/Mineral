@@ -1621,11 +1621,33 @@ class MineralScaleWindow(QMainWindow):
         # QTextDocument پشتیبانی کاملی از CSS مربوط به div و unicode-bidi ندارد.
         # جدول تک‌ستونه با align/dir صریح، راست‌چین بودن هر خط را در موتور چاپ Qt
         # مستقل از جهت جدول‌های والد تضمین می‌کند.
+        def technical_line_html(line):
+            if not line:
+                return "&nbsp;"
+            segments = re.split(r"(\s+\|\s+)", line)
+            rendered = []
+            for segment in segments:
+                if re.fullmatch(r"\s+\|\s+", segment):
+                    rendered.append('<span dir="ltr" style="unicode-bidi:isolate"> | </span>')
+                    continue
+                if ":" in segment or "：" in segment:
+                    label, value = re.split(r"[:：]", segment, maxsplit=1)
+                    rendered.append(
+                        '<span dir="rtl" style="unicode-bidi:isolate">{}</span>'
+                        '<span dir="ltr" style="unicode-bidi:isolate"> {}</span>'.format(
+                            html_lib.escape(label.strip()) + ":",
+                            html_lib.escape(value.strip())
+                        )
+                    )
+                else:
+                    rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
+            return "".join(rendered)
+
         technical_rows = "".join(
             '<tr><td width="100%" height="18" align="right" dir="rtl" '
-            'style="height:18px;padding:0;margin:0;text-align:right;direction:rtl;'
+            'style="height:18px;padding:0 1mm;margin:0;text-align:right;direction:rtl;'
             'font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;line-height:1.15;white-space:nowrap">'
-            '{}</td></tr>'.format(html_lib.escape(line) if line else "&nbsp;")
+            '{}</td></tr>'.format(technical_line_html(line))
             for line in technical_lines
         )
         technical_html = (
