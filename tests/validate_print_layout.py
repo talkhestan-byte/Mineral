@@ -73,8 +73,10 @@ def validate(target):
         html = render(None, sample_case, include_prices=include_prices)
         print("HTML rendered include_prices={}".format(include_prices), flush=True)
 
-        if html.count('<div class="ticket">') != 3:
-            fail("{}: expected exactly three rendered ticket copies".format(target))
+        ticket_count = html.count('<div class="ticket">')
+        print("PRINT_DIAG ticket_count={}".format(ticket_count), flush=True)
+        if ticket_count != 3:
+            fail("{}: expected exactly three rendered ticket copies; found {}".format(target, ticket_count))
         printed_case_numbers = re.findall(
             r"شماره بارنامه:.*?<b>(.*?)</b>",
             html,
@@ -88,9 +90,12 @@ def validate(target):
             html_lib.unescape(value).strip().translate(digit_translation)
             for value in printed_case_numbers
         ]
+        print("PRINT_DIAG case_matches={} normalized_ascii={}".format(
+            len(printed_case_numbers), ascii(normalized_case_numbers)
+        ), flush=True)
         if normalized_case_numbers != ["۷۷۷", "۷۷۷", "۷۷۷"]:
             fail("{}: the actual case number must appear identically on all three copies; found {}".format(
-                target, normalized_case_numbers
+                target, ascii(normalized_case_numbers)
             ))
         if html.count("شن کوهی بادامی") != 3:
             fail("{}: the selected material must appear identically on all three copies".format(target))
@@ -300,6 +305,8 @@ if __name__ == "__main__":
         validate(target)
     except BaseException as exc:
         import traceback
-        print("Qt print-layout validation failed: {}: {}".format(type(exc).__name__, exc), flush=True)
+        print("Qt print-layout validation failed: {}: {}".format(
+            type(exc).__name__, ascii(str(exc))
+        ), flush=True)
         traceback.print_exc()
         raise
