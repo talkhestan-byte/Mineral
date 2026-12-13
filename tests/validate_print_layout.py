@@ -182,24 +182,24 @@ def validate(target):
                 start_x = start_x[0]
             if isinstance(end_x, tuple):
                 end_x = end_x[0]
-            layout_pos = layout.position()
+            block_rect = probe.documentLayout().blockBoundingRect(block)
             line_pos = line.position()
-            absolute_start = layout_pos.x() + line_pos.x() + float(start_x)
-            absolute_end = layout_pos.x() + line_pos.x() + float(end_x)
+            absolute_start = block_rect.x() + line_pos.x() + float(start_x)
+            absolute_end = block_rect.x() + line_pos.x() + float(end_x)
             left = min(absolute_start, absolute_end)
             right = max(absolute_start, absolute_end)
             bounds.append((left, right))
             if len(bounds) == 1:
+                block_format = block.blockFormat()
+                natural_rect = line.naturalTextRect()
                 print(
                     "ALIGN_GEOMETRY block=({:.2f},{:.2f},{:.2f},{:.2f}) "
-                    "layout=({:.2f},{:.2f}) line=({:.2f},{:.2f}) "
-                    "cursor=({:.2f},{:.2f})".format(
-                        probe.documentLayout().blockBoundingRect(block).x(),
-                        probe.documentLayout().blockBoundingRect(block).y(),
-                        probe.documentLayout().blockBoundingRect(block).width(),
-                        probe.documentLayout().blockBoundingRect(block).height(),
-                        layout_pos.x(), layout_pos.y(),
+                    "line=({:.2f},{:.2f}) natural=({:.2f},{:.2f},{:.2f},{:.2f}) "
+                    "alignment={} direction={} cursor=({:.2f},{:.2f})".format(
+                        block_rect.x(), block_rect.y(), block_rect.width(), block_rect.height(),
                         line_pos.x(), line_pos.y(),
+                        natural_rect.x(), natural_rect.y(), natural_rect.width(), natural_rect.height(),
+                        int(block_format.alignment()), int(block_format.layoutDirection()),
                         left, right
                     ),
                     flush=True
