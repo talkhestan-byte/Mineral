@@ -1612,25 +1612,51 @@ class MineralScaleWindow(QMainWindow):
             time_text = current.strftime("%H:%M:%S")
 
         description = str(sale.get("description", "") or "")
-        technical_lines = [
-            fa_digits(line.strip()) for line in str(product.get("technical_details", "") or "").splitlines()
-            if line.strip()
-        ][:4]
-        # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
+        raw_technical_text = str(product.get("technical_details", "") or "")
+        # Keep each technical sentence on its own row and normalize the two
+        # specified labels/values without changing unrelated ticket content.
+        technical_lines = []
+        for raw_line in raw_technical_text.replace("\r", "\n").splitlines():
+            parts = re.split(r"\s*[|؛]\s*|(?=مدول\s*نرمی|درصد\s*رطوبت)", raw_line.strip())
+            for part in parts:
+                part = part.strip()
+                if not part:
+                    continue
+                fineness_match = re.search(
+                    r"مدول\s*نرمی(?:\s*مبنا)?\s*[:：]?\s*([0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?)",
+                    part
+                )
+                moisture_match = re.search(
+                    r"درصد\s*رطوبت(?:\s*موجود)?\s*[:：]?\s*([0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?\s*[%٪]?)",
+                    part
+                )
+                if fineness_match:
+                    technical_lines.append(
+                        "مدول نرمی مبنا: " + fa_digits(fineness_match.group(1).strip())
+                    )
+                elif moisture_match:
+                    moisture_value = moisture_match.group(1).strip().replace("٪", "%")
+                    if not moisture_value.endswith("%"):
+                        moisture_value += "%"
+                    technical_lines.append(
+                        "درصد رطوبت موجود: " + fa_digits(moisture_value)
+                    )
+                else:
+                    technical_lines.append(fa_digits(part))
+        technical_lines = technical_lines[:4]
         technical_lines.extend([""] * (4 - len(technical_lines)))
-        # QTextDocument پشتیبانی کاملی از CSS مربوط به div و unicode-bidi ندارد.
-        # جدول تک‌ستونه با align/dir صریح، راست‌چین بودن هر خط را در موتور چاپ Qt
-        # مستقل از جهت جدول‌های والد تضمین می‌کند.
-        technical_rows = "".join(
-            '<tr><td width="100%" height="18" align="right" dir="rtl" '
-            'style="height:18px;padding:0;margin:0;text-align:right;direction:rtl;'
-            'font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;line-height:1.15;white-space:nowrap">'
-            '{}</td></tr>'.format(html_lib.escape(line) if line else "&nbsp;")
-            for line in technical_lines
-        )
+        # The technical text and address share identical 1mm horizontal insets.
+        # Each sentence is a full-width RTL block, anchored to the same right edge.
         technical_html = (
-            '<table class="spec-lines" width="100%" border="0" cellspacing="0" '
-            'cellpadding="0" dir="ltr">{}</table>'.format(technical_rows)
+            '<div style="margin:0 1mm;padding:0;width:auto;text-align:right;direction:rtl">'
+            + "".join(
+                '<div align="right" dir="rtl" style="display:block;width:100%;margin:0;padding:0;'
+                'text-align:right;direction:rtl;white-space:nowrap">{}</div>'.format(
+                    html_lib.escape(line) if line else "&nbsp;"
+                )
+                for line in technical_lines
+            )
+            + '</div>'
         )
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
