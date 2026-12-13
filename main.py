@@ -1591,16 +1591,11 @@ class MineralScaleWindow(QMainWindow):
         technical_lines.extend([""] * (4 - len(technical_lines)))
         # The technical text and address share identical 1mm horizontal insets.
         # Each sentence is a full-width RTL block, anchored to the same right edge.
-        technical_html = (
-            '<div style="margin:0 1mm;padding:0;width:auto;text-align:right;direction:rtl">'
-            + "".join(
-                '<div align="right" dir="rtl" style="display:block;width:100%;margin:0;padding:0;'
-                'text-align:right;direction:rtl;white-space:nowrap">{}</div>'.format(
-                    html_lib.escape(line) if line else "&nbsp;"
-                )
-                for line in technical_lines
-            )
-            + '</div>'
+        technical_html = "".join(
+            '<p class="spec-line" align="right" dir="rtl" '
+            'style="text-align:right;direction:rtl;text-indent:0;margin:0;padding:0">'
+            '{}</p>'.format(html_lib.escape(line) if line else "&nbsp;")
+            for line in technical_lines
         )
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
@@ -1754,6 +1749,22 @@ class MineralScaleWindow(QMainWindow):
             document = QTextDocument()
             document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
+
+            # Force each technical-detail paragraph to the same right edge as the address line.
+            for technical_text in (
+                "مدول نرمی", "درصد رطوبت", "رطوبت",
+                "دانه‌بندی", "وزن مخصوص", "چگالی", "عیار", "نوع مصالح"
+            ):
+                search_cursor = QTextCursor(document)
+                while True:
+                    search_cursor = document.find(technical_text, search_cursor)
+                    if search_cursor.isNull():
+                        break
+                    block_format = search_cursor.blockFormat()
+                    block_format.setAlignment(Qt.AlignRight)
+                    block_format.setLayoutDirection(Qt.RightToLeft)
+                    search_cursor.setBlockFormat(block_format)
+
 
             page_rect = printer.pageRect(QPrinter.Point)
 
