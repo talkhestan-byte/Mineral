@@ -40,7 +40,7 @@ def validate(target):
     app_module.init_settings = lambda: None
 
     sample_case = {
-        "case_number": "1405-123",
+        "case_number": "777",
         "case_date": "2026-12-13T08:35:20",
         "created_at": "2026-12-13T08:35:20",
         "customer": {"name": "مشتری آزمایشی", "destination": "مقصد آزمایشی"},
@@ -61,8 +61,8 @@ def validate(target):
             "amount_without_vat": 39960000,
             "vat_amount": 3996000,
             "weighing_fee": 100000,
-            "freight_amount": 0,
-            "total_amount": 44056000
+            "freight_amount": 250000,
+            "total_amount": 44306000
         }
     }
 
@@ -74,6 +74,28 @@ def validate(target):
 
         if html.count('<div class="ticket">') != 3:
             fail("{}: expected exactly three rendered ticket copies".format(target))
+        if html.count("۷۷۷") != 3:
+            fail("{}: the actual case number must appear identically on all three copies".format(target))
+        if html.count("شن کوهی بادامی") != 3:
+            fail("{}: the selected material must appear identically on all three copies".format(target))
+        if "@@" in html:
+            fail("{}: an unresolved print placeholder remains".format(target))
+        if include_prices:
+            for printed_value, label in (
+                ("۱٬۲۰۰٬۰۰۰", "unit price"),
+                ("۳۹٬۹۶۰٬۰۰۰", "goods amount"),
+                ("۳٬۹۹۶٬۰۰۰", "VAT"),
+                ("۱۰۰٬۰۰۰", "weighing fee"),
+                ("۲۵۰٬۰۰۰", "freight"),
+                ("۴۴٬۳۰۶٬۰۰۰", "total")
+            ):
+                if html.count(printed_value) != 3:
+                    fail("{}: {} must be identical on all three priced copies; found {}".format(
+                        target, label, html.count(printed_value)
+                    ))
+        else:
+            if "۱٬۲۰۰٬۰۰۰" in html or "۳۹٬۹۶۰٬۰۰۰" in html or "۲۵۰٬۰۰۰" in html:
+                fail("{}: price values must be omitted from all three no-price copies".format(target))
         if html.count('class="address-line"') != 3:
             fail("{}: address row is not present in all three copies".format(target))
         if 'class="address-rule"' in html:
