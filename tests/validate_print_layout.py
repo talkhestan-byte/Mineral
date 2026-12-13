@@ -18,11 +18,16 @@ def fail(message):
 
 
 def validate(target):
-    QApplication.instance() or QApplication(["print-layout-validation"])
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication(["print-layout-validation"])
+    print("Qt application initialized", flush=True)
     if target == "scale":
         import main as app_module
+        print("Scale application module imported", flush=True)
     elif target == "server":
         import server_ui as app_module
+        print("Server application module imported", flush=True)
     else:
         fail("Target must be scale or server")
 
@@ -56,6 +61,7 @@ def validate(target):
     render = app_module.MineralScaleWindow.render_preview_layout
     for include_prices in (True, False):
         html = render(None, sample_case, include_prices=include_prices)
+        print("HTML rendered include_prices={}".format(include_prices), flush=True)
 
         if html.count('<div class="ticket">') != 3:
             fail("{}: expected exactly three rendered ticket copies".format(target))
@@ -81,6 +87,7 @@ def validate(target):
         document.setDefaultFont(QFont("Tahoma", 9))
         document.setDocumentMargin(0)
         document.setHtml(html)
+        print("QTextDocument parsed HTML", flush=True)
         document.setTextWidth(800)
         size = document.documentLayout().documentSize()
         if size.width() <= 0 or size.height() <= 0 or size.height() > 1200:
@@ -93,6 +100,7 @@ def validate(target):
         painter = QPainter(image)
         document.drawContents(painter)
         painter.end()
+        print("QTextDocument painted into QImage", flush=True)
 
         signature_positions = []
         search = QTextCursor(document)

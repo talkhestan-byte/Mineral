@@ -1493,11 +1493,15 @@ class MineralScaleWindow(QMainWindow):
         for y in range(logo_image.height()):
             for x in range(logo_image.width()):
                 pixel = logo_image.pixelColor(x, y)
-                if min(pixel.red(), pixel.green(), pixel.blue()) < 245:
+                # پیکسل‌های کاملاً شفاف در Qt می‌توانند RGB صفر داشته باشند؛
+                # آن‌ها نباید محدوده لوگو را تا لبه‌های کل بوم گسترش دهند.
+                if pixel.alpha() > 8 and min(pixel.red(), pixel.green(), pixel.blue()) < 245:
                     left, top = min(left, x), min(top, y)
                     right, bottom = max(right, x), max(bottom, y)
         if right >= left and bottom >= top:
-            pad = 2
+            mark_width = right - left + 1
+            mark_height = bottom - top + 1
+            pad = max(4, int(max(mark_width, mark_height) * 0.035))
             crop = logo_image.copy(
                 max(0, left - pad), max(0, top - pad),
                 min(logo_image.width(), right + pad + 1) - max(0, left - pad),
