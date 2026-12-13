@@ -20,9 +20,6 @@ on:
       - "INSO.svg"
       - "tests/**"
       - ".github/workflows/build-server-ui.yml"
-
-permissions:
-  contents: read
   pull_request:
     branches:
       - main
