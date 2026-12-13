@@ -1591,12 +1591,29 @@ class MineralScaleWindow(QMainWindow):
         technical_lines = normalized_lines[:4]
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
-        technical_html = "".join(
-            '<p class="spec-line" align="right" dir="rtl" style="text-align:right;direction:rtl;margin:0;padding:0">{}</p>'.format(
-                html_lib.escape(line) if line else "&nbsp;"
-            )
-            for line in technical_lines
-        )
+        def technical_line_html(line):
+            if not line:
+                return '<p class="spec-line" align="right" dir="rtl">&nbsp;</p>'
+            segments = re.split(r"(\s+\|\s+)", line)
+            rendered = []
+            for segment in segments:
+                if re.fullmatch(r"\s+\|\s+", segment):
+                    rendered.append('<span dir="ltr" style="unicode-bidi:isolate"> | </span>')
+                    continue
+                if ":" in segment or "：" in segment:
+                    label, value = re.split(r"[:：]", segment, maxsplit=1)
+                    rendered.append(
+                        '<span dir="rtl" style="unicode-bidi:isolate">{}</span>'
+                        '<span dir="ltr" style="unicode-bidi:isolate"> {}</span>'.format(
+                            html_lib.escape(label.strip()) + ":",
+                            html_lib.escape(value.strip())
+                        )
+                    )
+                else:
+                    rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
+            return '<p class="spec-line" align="right" dir="rtl">{}</p>'.format("".join(rendered))
+
+        technical_html = "".join(technical_line_html(line) for line in technical_lines)
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
             for part in description.split("|"):
