@@ -47,8 +47,8 @@ def _configure_startup_logging():
 
 _configure_startup_logging()
 
-from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
-from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter
+from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice
+from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter, QImage
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1534,31 +1534,50 @@ class MineralScaleWindow(QMainWindow):
         logo_svg_path = resource_path("INSO.svg")
         with open(logo_svg_path, "rb") as logo_file:
             logo_svg_data = logo_file.read()
-        embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
-        if not embedded_png:
-            raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
-        # Crop the large transparent/white canvas around the standard mark before sizing it.
-        try:
-            import base64
-            from io import BytesIO
-            from PIL import Image, ImageChops
-            logo_image = Image.open(BytesIO(base64.b64decode(embedded_png.group(1)))).convert("RGBA")
-            bbox = logo_image.getchannel("A").getbbox()
-            if not bbox or bbox == (0, 0, logo_image.width, logo_image.height):
-                rgb = logo_image.convert("RGB")
-                difference = ImageChops.difference(rgb, Image.new("RGB", rgb.size, "white"))
-                bbox = difference.point(lambda value: 255 if value > 24 else 0).getbbox()
-            if bbox:
-                pad = max(4, int(max(bbox[2] - bbox[0], bbox[3] - bbox[1]) * 0.035))
-                bbox = (max(0, bbox[0] - pad), max(0, bbox[1] - pad),
-                        min(logo_image.width, bbox[2] + pad), min(logo_image.height, bbox[3] + pad))
-                logo_image = logo_image.crop(bbox)
-            output = BytesIO()
-            logo_image.save(output, format="PNG", optimize=True)
-            logo_data_uri = "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
-        except Exception:
-            # Keep printing available if Pillow cannot process the optional crop.
-            logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
+        # Use the same Qt SVG renderer and alpha-aware crop as the weighbridge app.
+        from PyQt5.QtSvg import QSvgRenderer
+        svg_renderer = QSvgRenderer(QByteArray(logo_svg_data))
+        if not svg_renderer.isValid():
+            raise ValueError("فایل برداری INSO.svg معتبر یا قابل خواندن نیست.")
+        logo_image = QImage(512, 512, QImage.Format_ARGB32)
+        logo_image.fill(Qt.transparent)
+        svg_painter = QPainter(logo_image)
+        svg_renderer.render(svg_painter)
+        svg_painter.end()
+        if logo_image.isNull():
+            raise ValueError("تبدیل نشان استاندارد از SVG به PNG ناموفق بود.")
+        left, top = logo_image.width(), logo_image.height()
+        right = bottom = -1
+        for y in range(logo_image.height()):
+            for x in range(logo_image.width()):
+                pixel = logo_image.pixelColor(x, y)
+                if pixel.alpha() > 8 and min(pixel.red(), pixel.green(), pixel.blue()) < 245:
+                    left, top = min(left, x), min(top, y)
+                    right, bottom = max(right, x), max(bottom, y)
+        if right >= left and bottom >= top:
+            mark_width = right - left + 1
+            mark_height = bottom - top + 1
+            pad = max(4, int(max(mark_width, mark_height) * 0.035))
+            crop = logo_image.copy(
+                max(0, left - pad), max(0, top - pad),
+                min(logo_image.width(), right + pad + 1) - max(0, left - pad),
+                min(logo_image.height(), bottom + pad + 1) - max(0, top - pad),
+            )
+            image_bytes = QByteArray()
+            image_buffer = QBuffer(image_bytes)
+            image_buffer.open(QIODevice.WriteOnly)
+            crop.save(image_buffer, "PNG")
+            image_buffer.close()
+            logo_png = bytes(image_bytes)
+        else:
+            image_bytes = QByteArray()
+            image_buffer = QBuffer(image_bytes)
+            image_buffer.open(QIODevice.WriteOnly)
+            logo_image.save(image_buffer, "PNG")
+            image_buffer.close()
+            logo_png = bytes(image_bytes)
+        import base64
+        logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
         image_tag = '<img src="{}" width="57" height="57" alt="نشان سازمان ملی استاندارد" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;margin:0;padding:0;border:0;" />'.format(logo_data_uri)
         template, logo_replacements = re.subn(
             r'<img\b(?=[^>]*\bsrc="INSO\.svg")[^>]*>',
