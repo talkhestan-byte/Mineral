@@ -1531,17 +1531,18 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        logo_png_path = resource_path("INSO.png")
-        if not os.path.isfile(logo_png_path):
-            raise FileNotFoundError("فایل INSO.png در بسته برنامه پیدا نشد.")
-        with open(logo_png_path, "rb") as logo_file:
-            logo_png_data = logo_file.read()
+        logo_svg_path = resource_path("INSO.svg")
+        with open(logo_svg_path, "rb") as logo_file:
+            logo_svg_data = logo_file.read()
+        embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
+        if not embedded_png:
+            raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
         # Crop the large transparent/white canvas around the standard mark before sizing it.
         try:
             import base64
             from io import BytesIO
             from PIL import Image, ImageChops
-            logo_image = Image.open(BytesIO(logo_png_data)).convert("RGBA")
+            logo_image = Image.open(BytesIO(base64.b64decode(embedded_png.group(1)))).convert("RGBA")
             bbox = logo_image.getchannel("A").getbbox()
             if not bbox or bbox == (0, 0, logo_image.width, logo_image.height):
                 rgb = logo_image.convert("RGB")
@@ -1557,8 +1558,8 @@ class MineralScaleWindow(QMainWindow):
             logo_data_uri = "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
         except Exception:
             # Keep printing available if Pillow cannot process the optional crop.
-            logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png_data).decode("ascii")
-        image_tag = 'src="{}" width="95" height="95" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
+            logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
+        image_tag = 'src="{}" width="95" height="95" style="width:25mm;height:25mm;max-width:25mm;max-height:25mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1611,49 +1612,26 @@ class MineralScaleWindow(QMainWindow):
             time_text = current.strftime("%H:%M:%S")
 
         description = str(sale.get("description", "") or "")
-        raw_technical_lines = [
-            line.strip() for line in str(product.get("technical_details", "") or "").splitlines()
+        technical_lines = [
+            fa_digits(line.strip()) for line in str(product.get("technical_details", "") or "").splitlines()
             if line.strip()
-        ]
-        technical_lines = []
-        for raw_line in raw_technical_lines:
-            # Separate fineness and moisture into their own rows; do not let
-            # mixed Persian/Latin text reorder punctuation or values in Qt.
-            raw_line = raw_line.strip().lstrip(":： ").strip()
-            moisture_match = re.search(r"(درصد\s*رطوبت(?:\s*موجود)?\s*[:：]?\s*.*)$", raw_line)
-            if moisture_match and "مدول نرمی" in raw_line:
-                fineness_part = raw_line[:moisture_match.start()].strip(" ؛،|:：")
-                moisture_part = moisture_match.group(1).strip(" ؛،|:：")
-                if fineness_part:
-                    technical_lines.append(fineness_part)
-                if moisture_part:
-                    technical_lines.append(moisture_part)
-            else:
-                technical_lines.append(raw_line)
-
-        normalized_lines = []
-        for line in technical_lines:
-            line = re.sub(r"^[:：]\s*", "", line)
-            line = re.sub(r"(مدول\s*نرمی(?:\s*مبنا)?)\s*[:：]?", r"\1:", line)
-            line = re.sub(r"(درصد\s*رطوبت(?:\s*موجود)?)\s*[:：]?", r"\1:", line)
-            line = re.sub(r"\s*[:：]\s*", ": ", line).strip()
-            normalized_lines.append(fa_digits(line))
-        technical_lines = normalized_lines[:4]
+        ][:4]
+        # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
-
-        # Render each technical item as a separate explicit RTL table row.
+        # QTextDocument پشتیبانی کاملی از CSS مربوط به div و unicode-bidi ندارد.
+        # جدول تک‌ستونه با align/dir صریح، راست‌چین بودن هر خط را در موتور چاپ Qt
+        # مستقل از جهت جدول‌های والد تضمین می‌کند.
         technical_rows = "".join(
-            '<tr><td width="100%" align="right" dir="rtl" '
-            'style="text-align:right;direction:rtl;font-family:Tahoma,Arial,sans-serif;'
-            'font-size:6.2pt;line-height:1.15;padding:0 1mm;white-space:nowrap">'
+            '<tr><td width="100%" height="18" align="right" dir="rtl" '
+            'style="height:18px;padding:0;margin:0;text-align:right;direction:rtl;'
+            'font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;line-height:1.15;white-space:nowrap">'
             '{}</td></tr>'.format(html_lib.escape(line) if line else "&nbsp;")
             for line in technical_lines
         )
         technical_html = (
-            '<table width="100%" border="0" cellspacing="0" cellpadding="0" dir="rtl">'
-            + technical_rows + '</table>'
+            '<table class="spec-lines" width="100%" border="0" cellspacing="0" '
+            'cellpadding="0" dir="ltr">{}</table>'.format(technical_rows)
         )
-
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
             for part in description.split("|"):
@@ -1705,12 +1683,6 @@ class MineralScaleWindow(QMainWindow):
             is_first = (idx == 0)
             include_price_this = include_prices and not is_first
             t = ticket
-            if is_first:
-                for label in ("ارزش افزوده", "هزینه توزین", "هزینه حمل", "مبلغ کل"):
-                    t = t.replace(
-                        'class="label" align="right" dir="rtl">' + label,
-                        'class="label" align="right" dir="rtl" style="display:table-cell;text-align:right;direction:rtl;font-family:Tahoma,Arial,sans-serif;font-size:5.5pt;font-weight:bold">' + label
-                    )
 
             t = t.replace("۱۴۰۵-۰۰۱۲۵", "@@CASE@@")
             t = t.replace("۱۴۰۵/۰۹/۱۵", "@@DATE@@")
@@ -1806,8 +1778,8 @@ class MineralScaleWindow(QMainWindow):
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
-            printer.setFullPage(False)
-            printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
+            printer.setFullPage(True)
+            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
 
             printer_name = default_info.printerName()
             logging.info("Preparing A4 ticket with native Qt document layout: %s", printer_name)
