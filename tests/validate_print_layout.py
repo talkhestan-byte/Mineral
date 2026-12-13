@@ -152,7 +152,7 @@ def validate(target):
     # Pixel-level proof: measure the actual HTML returned by render_preview_layout.
     # This intentionally uses the full generated template and its real CSS rules.
     def rendered_dark_x(markup, target_text):
-        print("ALIGN_PROBE start {!r}".format(target_text), flush=True)
+        print("ALIGN_PROBE start {}".format(target_text.encode("unicode_escape").decode("ascii")), flush=True)
         # Remove raster logos and make borders white so only the selected text
         # contributes to the measured dark-pixel bounds.
         markup = re.sub(r"<img\b[^>]*>", "", markup, flags=re.IGNORECASE)
