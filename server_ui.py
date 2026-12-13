@@ -1526,16 +1526,16 @@ class MineralScaleWindow(QMainWindow):
         # این تابع از صفحه اصلی و ابزار پیش‌نمایش مستقل نیز فراخوانی می‌شود؛
         # جدول تنظیمات را همین‌جا تضمین می‌کنیم تا به ترتیب راه‌اندازی وابسته نباشد.
         init_settings()
-        page_path = resource_path("preview_print_layout.html")
+        page_path = resource_path("server_preview_print_layout.html")
         if not os.path.isfile(page_path):
-            raise FileNotFoundError("فایل preview_print_layout.html در بسته برنامه پیدا نشد.")
+            raise FileNotFoundError("فایل server_preview_print_layout.html در بسته برنامه پیدا نشد.")
 
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
         # Qt QTextDocument اندازه‌های CSS مربوط به SVG را در چاپ قابل اتکا اعمال نمی‌کند.
-        # INSO.svg در این مخزن یک PNG توکار دارد؛ همان تصویر را با اندازه صریح 76×76 پیکسل
-        # (حدود 2 سانتی‌متر) به موتور چاپ می‌دهیم تا اندازه طبیعی 1254 پیکسلی آن صفحه را نپوشاند.
+        # INSO.svg در این مخزن یک PNG توکار دارد؛ همان تصویر را با اندازه صریح 68.4×68.4 پیکسل
+        # (حدود 1.8 سانتی‌متر) به موتور چاپ می‌دهیم تا اندازه طبیعی 1254 پیکسلی آن صفحه را نپوشاند.
         import base64
         logo_svg_path = resource_path("INSO.svg")
         with open(logo_svg_path, "rb") as logo_file:
@@ -1545,7 +1545,7 @@ class MineralScaleWindow(QMainWindow):
             raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
         logo_png_base64 = embedded_png.group(1).decode("ascii")
         logo_data_uri = "data:image/png;base64," + logo_png_base64
-        image_tag = 'src="{}" width="76" height="76" style="width:76px;height:76px;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="68" height="68" style="width:68.4px;height:68.4px;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1680,6 +1680,7 @@ class MineralScaleWindow(QMainWindow):
 .without-prices .goods .amount,
 .without-prices .financial-area {display:none!important}
 .without-prices .notes-area {width:100%!important}
+.without-prices .notes-area .address-underline {left:0}
 """
             template = template.replace("</style>", no_price_css + "\n</style>")
 
