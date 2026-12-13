@@ -1759,7 +1759,7 @@ class MineralScaleWindow(QMainWindow):
 
         # ---- پردازش هر ticket جداگانه ----
         ticket_pattern = re.compile(
-            r'(<div class="ticket">.*?</div>\s*(?=<div class="ticket">|</div>\s*</body>))',
+            r'(<div class="ticket">.*?</div>\s*(?=<div class="ticket">|</div>\s*</td>|</div>\s*</body>))',
             re.S,
         )
         tickets = ticket_pattern.findall(template)
