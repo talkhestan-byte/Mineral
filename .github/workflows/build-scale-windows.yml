@@ -7,6 +7,11 @@ on:
       - main
     paths:
       - "main.py"
+      - "server_ui.py"
+      - "server_ui_entry.py"
+      - "server_main.py"
+      - "preview_print_layout_server.html"
+      - "requirements-server-ui.txt"
       - "modules/**"
       - "client/**"
       - "requirements-screen.txt"
