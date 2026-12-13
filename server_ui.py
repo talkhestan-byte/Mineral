@@ -1558,7 +1558,7 @@ class MineralScaleWindow(QMainWindow):
         except Exception:
             # Keep printing available if Pillow cannot process the optional crop.
             logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png_data).decode("ascii")
-        image_tag = 'src="{}" width="95" height="95" style="width:25mm;height:25mm;max-width:25mm;max-height:25mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="95" height="95" style="width:19mm;height:19mm;max-width:19mm;max-height:19mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1612,46 +1612,40 @@ class MineralScaleWindow(QMainWindow):
 
         description = str(sale.get("description", "") or "")
         technical_lines = [
-            fa_digits(line.strip()) for line in str(product.get("technical_details", "") or "").splitlines()
+            line.strip() for line in str(product.get("technical_details", "") or "").splitlines()
             if line.strip()
-        ][:4]
-        # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
+        ]
+        # Normalize the two requested technical labels, retaining the source values.
+        normalized_lines = []
+        for line in technical_lines:
+            line = re.sub(
+                r"^\\s*[:：]\\s*(مدول\\s*نرمی(?:\\s*مبنا)?)\\s*[:：]?\\s*",
+                r"\\1: ", line
+            )
+            line = re.sub(
+                r"(درصد\\s*رطوبت(?:\\s*موجود)?)\\s*[|؛،]?\\s*[:：]?\\s*",
+                r"\\1: ", line
+            )
+            line = re.sub(r"\\s*[:：]\\s*", ": ", line)
+            line = re.sub(r"\\s*\\|\\s*", "  |  ", line)
+            normalized_lines.append(fa_digits(line.strip()))
+        technical_lines = normalized_lines[:4]
         technical_lines.extend([""] * (4 - len(technical_lines)))
-        # QTextDocument پشتیبانی کاملی از CSS مربوط به div و unicode-bidi ندارد.
-        # جدول تک‌ستونه با align/dir صریح، راست‌چین بودن هر خط را در موتور چاپ Qt
-        # مستقل از جهت جدول‌های والد تضمین می‌کند.
+        # Qt's HTML print engine handles a single RTL text run more reliably
+        # than mixed LTR/RTL spans for Persian labels and numeric values.
         def technical_line_html(line):
-            if not line:
-                return "&nbsp;"
-            segments = re.split(r"(\s+\|\s+)", line)
-            rendered = []
-            for segment in segments:
-                if re.fullmatch(r"\s+\|\s+", segment):
-                    rendered.append('<span dir="ltr" style="unicode-bidi:isolate"> | </span>')
-                    continue
-                if ":" in segment or "：" in segment:
-                    label, value = re.split(r"[:：]", segment, maxsplit=1)
-                    rendered.append(
-                        '<span dir="rtl" style="unicode-bidi:isolate">{}</span>'
-                        '<span dir="ltr" style="unicode-bidi:isolate"> {}</span>'.format(
-                            html_lib.escape(label.strip()) + ":",
-                            html_lib.escape(value.strip())
-                        )
-                    )
-                else:
-                    rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
-            return "".join(rendered)
+            return html_lib.escape(line) if line else "&nbsp;"
 
         technical_rows = "".join(
             '<tr><td width="100%" height="18" align="right" dir="rtl" '
             'style="height:18px;padding:0 1mm;margin:0;text-align:right;direction:rtl;'
-            'font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;line-height:1.15;white-space:nowrap">'
+            'unicode-bidi:plaintext;font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;line-height:1.15;white-space:nowrap">'
             '{}</td></tr>'.format(technical_line_html(line))
             for line in technical_lines
         )
         technical_html = (
             '<table class="spec-lines" width="100%" border="0" cellspacing="0" '
-            'cellpadding="0" dir="ltr">{}</table>'.format(technical_rows)
+            'cellpadding="0" dir="rtl">{}</table>'.format(technical_rows)
         )
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
