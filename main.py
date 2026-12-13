@@ -1472,12 +1472,17 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        logo_svg_path = resource_path("INSO.svg")
-        with open(logo_svg_path, "rb") as logo_file:
-            logo_svg_data = logo_file.read()
-        embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
-        if not embedded_png:
-            raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
+        logo_png_path = resource_path("INSO.png")
+        if not os.path.isfile(logo_png_path):
+            raise FileNotFoundError("فایل INSO.png در بسته برنامه پیدا نشد.")
+        with open(logo_png_path, "rb") as logo_file:
+            logo_png_data = logo_file.read()
+        # حاشیه سفید داخلی PNG باعث می‌شد با وجود بزرگ‌شدن عنصر، خود نشان کوچک و
+        # دور از لبه دیده شود. محدوده واقعی پیکسل‌های تیره را برش بده تا اندازه
+        # ۲۱٫۶ میلی‌متری روی خود نشان اعمال شود، نه فضای سفید اطراف آن.
+        logo_image = QImage.fromData(logo_png_data)
+        if logo_image.isNull():
+            raise ValueError("خواندن فایل INSO.png ناموفق بود.")
         # حاشیه سفید داخلی PNG باعث می‌شد با وجود بزرگ‌شدن عنصر، خود نشان کوچک و
         # دور از لبه دیده شود. محدوده واقعی پیکسل‌های تیره را برش بده تا اندازه
         # ۲۱٫۶ میلی‌متری روی خود نشان اعمال شود، نه فضای سفید اطراف آن.
