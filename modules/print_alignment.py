@@ -24,7 +24,11 @@ def _text_document(text, font):
     option.setTextDirection(Qt.RightToLeft)
     document.setDefaultTextOption(option)
     document.setPlainText(text)
-    document.setTextWidth(document.idealWidth())
+    # A non-zero layout width is required before Qt can calculate idealWidth().
+    # Passing idealWidth() while the document is still unlaid-out sets width=0,
+    # which produces an empty document and therefore no painted glyph pixels.
+    document.setTextWidth(1000.0)
+    document.documentLayout().documentSize()
     return document
 
 
