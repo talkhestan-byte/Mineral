@@ -1559,7 +1559,7 @@ class MineralScaleWindow(QMainWindow):
         except Exception:
             # Keep printing available if Pillow cannot process the optional crop.
             logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
-        image_tag = 'src="{}" width="71" height="71" style="width:18.75mm;height:18.75mm;max-width:18.75mm;max-height:18.75mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="57" height="57" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}

@@ -1517,7 +1517,7 @@ class MineralScaleWindow(QMainWindow):
             image_buffer.close()
             logo_png = bytes(image_bytes)
         logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
-        image_tag = 'src="{}" width="49" height="49" style="width:18.75mm;height:18.75mm;max-width:18.75mm;max-height:18.75mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="57" height="57" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
