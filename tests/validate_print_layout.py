@@ -184,8 +184,10 @@ def validate(target):
                 end_x = end_x[0]
             block_rect = probe.documentLayout().blockBoundingRect(block)
             line_pos = line.position()
-            absolute_start = block_rect.x() + line_pos.x() + float(start_x)
-            absolute_end = block_rect.x() + line_pos.x() + float(end_x)
+            line_rect = line.rect()
+            line_x = line.x()
+            absolute_start = block_rect.x() + line_pos.x() + line_x + float(start_x)
+            absolute_end = block_rect.x() + line_pos.x() + line_x + float(end_x)
             left = min(absolute_start, absolute_end)
             right = max(absolute_start, absolute_end)
             bounds.append((left, right))
@@ -194,10 +196,12 @@ def validate(target):
                 natural_rect = line.naturalTextRect()
                 print(
                     "ALIGN_GEOMETRY block=({:.2f},{:.2f},{:.2f},{:.2f}) "
-                    "line=({:.2f},{:.2f}) natural=({:.2f},{:.2f},{:.2f},{:.2f}) "
-                    "alignment={} direction={} cursor=({:.2f},{:.2f})".format(
+                    "linePos=({:.2f},{:.2f}) lineX={:.2f} lineRect=({:.2f},{:.2f},{:.2f},{:.2f}) "
+                    "natural=({:.2f},{:.2f},{:.2f},{:.2f}) alignment={} direction={} "
+                    "cursor=({:.2f},{:.2f})".format(
                         block_rect.x(), block_rect.y(), block_rect.width(), block_rect.height(),
-                        line_pos.x(), line_pos.y(),
+                        line_pos.x(), line_pos.y(), line_x,
+                        line_rect.x(), line_rect.y(), line_rect.width(), line_rect.height(),
                         natural_rect.x(), natural_rect.y(), natural_rect.width(), natural_rect.height(),
                         int(block_format.alignment()), int(block_format.layoutDirection()),
                         left, right
