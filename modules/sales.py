@@ -123,7 +123,8 @@ def build_sale_case(
             "name": customer_name,
             "phone": str(customer.get("phone", "")),
             "national_id": str(customer.get("national_id", "")),
-            "address": str(customer.get("address", ""))
+            "address": str(customer.get("address", "")),
+            "destination": str(customer.get("destination", ""))
         },
 
         "driver": {
@@ -177,7 +178,7 @@ def build_sale_case(
             "price_includes_vat": sale_calculation[
                 "price_includes_vat"
             ],
-            "currency": get_setting("currency", "تومان"),
+            "currency": get_setting("currency", "ریال"),
             "price_unit": get_setting("price_unit", "تن"),
             "description": str(description or "")
         },

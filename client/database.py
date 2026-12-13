@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 from datetime import datetime
 
+from modules.jalali import gregorian_to_jalali
+
 
 # مسیر پایگاه داده محلی
 BASE_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
@@ -99,53 +101,40 @@ def get_client_id(connection):
     return client_id
 
 
-def generate_case_number(connection, now):
+def generate_case_number(connection, now=None):
     """
-    تولید شماره یکتای حواله برای هر رایانه.
-
-    نمونه:
-    WB-20261202-A1B2C3-0001
+    تولید شماره پیوسته و دائمی بارنامه فقط روی رایانه باسکول.
+    شمارنده مستقل از تاریخ است و داخل تراکنش save_case افزایش می‌یابد.
     """
-
-    date_part = now.strftime("%Y%m%d")
-    client_id = get_client_id(connection)
-
-    sequence_key = "{}-{}".format(
-        date_part,
-        client_id
-    )
-
     row = connection.execute("""
         SELECT last_number
-        FROM daily_sequences
-        WHERE sequence_date = ?
-    """, (sequence_key,)).fetchone()
+        FROM client_settings
+        WHERE setting_key = 'global_case_sequence'
+    """).fetchone()
 
-    if row:
-        next_number = row["last_number"] + 1
-
-        connection.execute("""
-            UPDATE daily_sequences
-            SET last_number = ?
-            WHERE sequence_date = ?
-        """, (next_number, sequence_key))
-
+    if row and row["setting_value"] is not None:
+        last_number = int(row["setting_value"])
     else:
-        next_number = 1
+        # شمارنده جدید از ۱ آغاز می‌شود؛ شناسه رکوردهای قدیمی یا تاریخ
+        # ذخیره‌شده در case_number نباید مبنای شماره‌گذاری جدید باشد.
+        last_number = 0
 
-        connection.execute("""
-            INSERT INTO daily_sequences (
-                sequence_date,
-                last_number
-            )
-            VALUES (?, ?)
-        """, (sequence_key, next_number))
+    next_number = last_number + 1
+    # اگر در داده‌های قدیمی شماره عددی یکسان وجود داشت، بدون تکرار جلو می‌رویم.
+    while connection.execute(
+        "SELECT 1 FROM local_cases WHERE case_number = ? LIMIT 1",
+        (str(next_number),)
+    ).fetchone():
+        next_number += 1
 
-    return "WB-{}-{}-{:04d}".format(
-        date_part,
-        client_id,
-        next_number
-    )
+    connection.execute("""
+        INSERT INTO client_settings (setting_key, setting_value)
+        VALUES ('global_case_sequence', ?)
+        ON CONFLICT(setting_key) DO UPDATE
+        SET setting_value = excluded.setting_value
+    """, (str(next_number),))
+
+    return str(next_number)
 
 
 def save_case(case_data):
@@ -189,13 +178,10 @@ def save_case(case_data):
                 "message": "این پرونده قبلاً ذخیره شده است."
             }
 
-        case_number = case_data.get("case_number")
-
-        if not case_number:
-            case_number = generate_case_number(
-                connection,
-                now
-            )
+        # برای هر پرونده جدید فقط شمارنده ترتیبی محلی معتبر است.
+        # case_number ارسالی از نسخه‌های قدیمی ممکن است تاریخ/شناسه باشد؛
+        # شماره پرونده تکراری در مسیر بالا و بر اساس case_uuid حفظ می‌شود.
+        case_number = generate_case_number(connection, now)
 
         case_data["case_uuid"] = case_uuid
         case_data["case_number"] = case_number

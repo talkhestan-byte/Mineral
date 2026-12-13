@@ -11,7 +11,8 @@ on:
       - "client/**"
       - "requirements-screen.txt"
       - "preview_print_layout.html"
-      - "نشان سیاه سازمان ملی استاندارد.png"
+      - "icon.ico"
+      - "INSO.svg"
       - ".github/workflows/build-scale-windows.yml"
 
 concurrency:
@@ -42,12 +43,13 @@ jobs:
           python -m pip install -r requirements-screen.txt
           python -m pip install pyinstaller
 
+      # Build includes the Qt-compatible three-copy print layout and Jalali report fixes.
       - name: Validate Python sources
         run: python -m compileall -q main.py modules client
 
       - name: Build onedir weighbridge executable
         shell: pwsh
-        run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --add-data "preview_print_layout.html;." --add-data "نشان سیاه سازمان ملی استاندارد.png;." main.py
+        run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --icon icon.ico --add-data "icon.ico;." --add-data "preview_print_layout.html;." --add-data "INSO.svg;." main.py
 
       - name: Package weighbridge application
         shell: pwsh

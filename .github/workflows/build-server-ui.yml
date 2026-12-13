@@ -11,10 +11,9 @@ on:
       - "server_main.py"
       - "modules/**"
       - "client/**"
-      - "requirements-screen.txt"
-      - "server_preview_print_layout.html"
+      - "requirements-server-ui.txt"
+      - "preview_print_layout_server.html"
       - "icon.ico"
-      - "INSO.svg"
       - "INSO.svg"
       - ".github/workflows/build-server-ui.yml"
 
@@ -38,14 +37,15 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: requirements-screen.txt
+          cache-dependency-path: requirements-server-ui.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-screen.txt
+          python -m pip install -r requirements-server-ui.txt
           python -m pip install pyinstaller
 
+      # Build includes the Qt-compatible three-copy print layout and Jalali report fixes.
       - name: Validate Python sources
         run: |
           python -m compileall -q server_ui.py server_ui_entry.py server_main.py modules client
@@ -54,7 +54,7 @@ jobs:
       - name: Build shared PyQt server application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --noupx --name MineralServer --icon icon.ico --hidden-import server_main --add-data "server_preview_print_layout.html;." --add-data "INSO.svg;." --add-data "INSO.svg;." --add-data "icon.ico;." server_ui_entry.py
+          pyinstaller --noconfirm --clean --onedir --windowed --noupx --name MineralServer --icon icon.ico --hidden-import server_main --add-data "preview_print_layout_server.html;." --add-data "INSO.svg;." --add-data "icon.ico;." server_ui_entry.py
 
       - name: Package server application
         shell: pwsh
