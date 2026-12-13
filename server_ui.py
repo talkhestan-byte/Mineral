@@ -1642,7 +1642,7 @@ class MineralScaleWindow(QMainWindow):
 
         def number(value):
             try:
-                return fa_digits("{:,.0f}".format(float(value or 0)))
+                return fa_digits("{:,.0f}".format(float(value or 0)).replace(",", "٬"))
             except (TypeError, ValueError):
                 return fa_digits(value or "۰")
 
