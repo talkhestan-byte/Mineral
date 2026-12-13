@@ -1485,6 +1485,22 @@ class MineralScaleWindow(QMainWindow):
                 # اصلاح بارنامه فقط با PUT و UUID موجود انجام می‌شود؛
                 # هیچ INSERT یا شماره بارنامه تازه‌ای در رایانه سرور رخ نمی‌دهد.
                 original = self.last_case_data or {}
+                original_product = original.get("product") or {}
+                new_product = case_data.get("product") or {}
+                old_product_id = str(original_product.get("id") or "").strip()
+                new_product_id = str(new_product.get("id") or "").strip()
+                old_product_name = str(original_product.get("name") or "").strip()
+                new_product_name = str(new_product.get("name") or "").strip()
+                if (
+                    (old_product_id and new_product_id and old_product_id != new_product_id)
+                    or (old_product_name and new_product_name
+                        and old_product_name.casefold() != new_product_name.casefold())
+                ):
+                    QMessageBox.warning(
+                        self, "تغییر مصالح مجاز نیست",
+                        "مصالح بارنامه پس از صدور قابل تغییر نیست. برای مصالح متفاوت باید بارنامه جدید صادر شود."
+                    )
+                    return
                 case_uuid = self._editing_case_uuid
                 case_data["case_uuid"] = case_uuid
                 case_data["case_number"] = self._editing_case_number or original.get("case_number")
@@ -1645,17 +1661,38 @@ class MineralScaleWindow(QMainWindow):
 
         description = str(sale.get("description", "") or "")
         technical_lines = [
-            fa_digits(line.strip()) for line in str(product.get("technical_details", "") or "").splitlines()
+            line.strip() for line in str(product.get("technical_details", "") or "").splitlines()
             if line.strip()
-        ][:4]
+        ]
+        # مدول نرمی و درصد رطوبت در یک سطر کنار هم چاپ شوند.
+        fineness_line = next((line for line in technical_lines if "مدول نرمی" in line), "")
+        moisture_line = next((line for line in technical_lines if "درصد رطوبت" in line or "رطوبت" in line), "")
+        if fineness_line and moisture_line and fineness_line != moisture_line:
+            technical_lines = [line for line in technical_lines if line not in (fineness_line, moisture_line)]
+            technical_lines.insert(0, fineness_line.rstrip(" ؛،|") + "  |  " + moisture_line.lstrip(" ؛،|"))
+        # نشانه‌گذاری یکدست: دونقطه بلافاصله پس از عنوان و یک فاصله پس از آن.
+        normalized_lines = []
+        for line in technical_lines:
+            line = line.strip()
+            # اگر دونقطه قبل از عنوان آمده باشد، آن را به انتهای عنوان منتقل کن.
+            line = re.sub(
+                r"^\s*[:：]\s*(مدول\s*نرمی(?:\s*مبنا)?)\s*[:：]?\s*",
+                r"\1: ", line
+            )
+            line = re.sub(
+                r"(درصد\s*رطوبت(?:\s*موجود)?)\s*[|؛،]?\s*[:：]?\s*",
+                r"\1: ", line
+            )
+            line = re.sub(r"\s*[:：]\s*", ": ", line)
+            line = re.sub(r"\s*\|\s*", "  |  ", line)
+            line = fa_digits(line.strip())
+            normalized_lines.append(line)
+        technical_lines = normalized_lines[:4]
         # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
-        # QTextDocument پشتیبانی کاملی از CSS مربوط به div و unicode-bidi ندارد.
-        # جدول تک‌ستونه با align/dir صریح، راست‌چین بودن هر خط را در موتور چاپ Qt
-        # مستقل از جهت جدول‌های والد تضمین می‌کند.
         def technical_line_html(line):
             if not line:
-                return "&nbsp;"
+                return '<p class="spec-line" align="right" dir="rtl">&nbsp;</p>'
             segments = re.split(r"(\s+\|\s+)", line)
             rendered = []
             for segment in segments:
@@ -1673,19 +1710,17 @@ class MineralScaleWindow(QMainWindow):
                     )
                 else:
                     rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
-            return "".join(rendered)
+            edge_style = (
+                ' style="width:100%;margin:0;padding:0 1mm 0 0;'
+                'text-align:right;direction:rtl;unicode-bidi:plaintext"'
+                if ("مدول نرمی" in line or "درصد رطوبت" in line or "رطوبت" in line)
+                else ""
+            )
+            return '<p class="spec-line" align="right" dir="rtl"{}>{}</p>'.format(
+                edge_style, "".join(rendered)
+            )
 
-        technical_rows = "".join(
-            '<tr><td width="100%" height="18" align="right" dir="rtl" '
-            'style="height:18px;padding:0 1mm 0 0;margin:0;text-align:right;direction:rtl;'
-            'font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;line-height:1.15;white-space:nowrap">'
-            '{}</td></tr>'.format(technical_line_html(line))
-            for line in technical_lines
-        )
-        technical_html = (
-            '<table class="spec-lines" width="100%" border="0" cellspacing="0" '
-            'cellpadding="0" dir="ltr">{}</table>'.format(technical_rows)
-        )
+        technical_html = "".join(technical_line_html(line) for line in technical_lines)
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
             for part in description.split("|"):
@@ -1735,7 +1770,7 @@ class MineralScaleWindow(QMainWindow):
         rendered_tickets = []
         for idx, ticket in enumerate(tickets):
             is_first = (idx == 0)
-            include_price_this = include_prices and not is_first
+            include_price_this = include_prices
             t = ticket
 
             t = t.replace("۱۴۰۵-۰۰۱۲۵", "@@CASE@@")
@@ -1760,9 +1795,12 @@ class MineralScaleWindow(QMainWindow):
                 t = t.replace("۳٬۹۹۶٬۰۰۰", "@@VAT@@")
                 t = t.replace("۱۰۰٬۰۰۰", "@@WEIGHFEE@@")
                 t = t.replace("۴۴٬۰۵۶٬۰۰۰", "@@TOTAL@@")
-                # هزینه حمل: در قالب مقدار ۰ است، در مالی اول
-                t = t.replace('<td class="value">۰</td><td class="label">هزینه حمل:</td>',
-                              '<td class="value">@@FREIGHT@@</td><td class="label">هزینه حمل:</td>')
+                # مقدار هزینه حمل در قالب، با وجود ویژگی‌های align/dir، دقیق جایگزین شود.
+                t = re.sub(
+                    r'(<td class="value"[^>]*>)۰(</td><td class="label"[^>]*>هزینه حمل</td>)',
+                    r'\1@@FREIGHT@@\2',
+                    t
+                )
             else:
                 t = t.replace("۱٬۲۰۰٬۰۰۰", "")
                 t = t.replace("۳۹٬۹۶۰٬۰۰۰", "")
