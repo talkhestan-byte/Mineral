@@ -15,6 +15,7 @@ on:
       - "preview_print_layout_server.html"
       - "icon.ico"
       - "INSO.svg"
+      - "tests/**"
       - ".github/workflows/build-server-ui.yml"
 
 permissions:
