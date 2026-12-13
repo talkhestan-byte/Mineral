@@ -50,7 +50,6 @@ _configure_startup_logging()
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
-from PyQt5.QtWebEngineWidgets import QWebEnginePage
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
@@ -3317,8 +3316,6 @@ def main():
     # پایگاه داده باید پیش از هر بررسی تنظیمات اتصال آماده باشد.
     # توابع is_sync_enabled و get_server_url پیش از ساخت پنجره اصلی نیز فراخوانی می‌شوند.
     init_db()
-    # تنظیم لازم برای استفاده امن از Qt WebEngine در برنامه دسکتاپ.
-    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     logging.info("Creating QApplication")
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
