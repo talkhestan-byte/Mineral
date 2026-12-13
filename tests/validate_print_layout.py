@@ -97,7 +97,7 @@ def validate(target):
         document.setDocumentMargin(0)
         document.setHtml(html)
         print("QTextDocument parsed HTML", flush=True)
-        document.setTextWidth(800)
+        document.setTextWidth(210.0 * 3.78)
         prepare_ticket_document_alignment(document)
         if html.count('width="31.425%"') != 6 or html.count('width="37.15%"') != 3:
             fail("{}: explicit header column widths are not present in all three copies".format(target))
@@ -159,7 +159,7 @@ def validate(target):
         probe.setDefaultFont(QFont("Tahoma", 9))
         probe.setDocumentMargin(0)
         probe.setHtml(markup)
-        probe.setTextWidth(800)
+        probe.setTextWidth(210.0 * 3.78)
         prepare_ticket_document_alignment(probe)
         probe.documentLayout().documentSize()
 
