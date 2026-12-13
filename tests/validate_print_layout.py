@@ -133,4 +133,11 @@ def validate(target):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         fail("Usage: validate_print_layout.py scale|server")
-    validate(sys.argv[1].strip().lower())
+    try:
+        print("Starting Qt print-layout validation for target={!r}".format(sys.argv[1]), flush=True)
+        validate(sys.argv[1].strip().lower())
+    except BaseException as exc:
+        import traceback
+        print("Qt print-layout validation failed: {}: {}".format(type(exc).__name__, exc), flush=True)
+        traceback.print_exc()
+        raise

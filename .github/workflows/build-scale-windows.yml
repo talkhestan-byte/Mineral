@@ -51,7 +51,7 @@ jobs:
       - name: Render and verify three-copy Qt print layout
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python tests/validate_print_layout.py scale
+        run: python -u -X faulthandler tests/validate_print_layout.py scale
 
       - name: Build onedir weighbridge executable
         shell: pwsh
