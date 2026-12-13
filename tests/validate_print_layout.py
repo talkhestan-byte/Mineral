@@ -97,8 +97,8 @@ def validate(target):
         document.setHtml(html)
         print("QTextDocument parsed HTML", flush=True)
         document.setTextWidth(800)
-        if html.count('width="31.425%"') != 3:
-            fail("{}: header columns are not symmetric in all three copies".format(target))
+        if html.count('width="31.425%"') != 6 or html.count('width="37.15%"') != 3:
+            fail("{}: explicit header column widths are not present in all three copies".format(target))
         if ".header-logo{width:31.425%;" not in html or ".header-meta{width:31.425%;" not in html:
             fail("{}: symmetric header column widths are missing".format(target))
         if "left:-6.7925mm" in html:
