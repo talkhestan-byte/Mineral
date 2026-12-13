@@ -1637,7 +1637,15 @@ class MineralScaleWindow(QMainWindow):
                     )
                 else:
                     rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
-            return '<p class="spec-line" align="right" dir="rtl">{}</p>'.format("".join(rendered))
+            edge_style = (
+                ' style="width:100%;margin:0;padding:0 1mm 0 0;'
+                'text-align:right;direction:rtl;unicode-bidi:plaintext"'
+                if ("مدول نرمی" in line or "درصد رطوبت" in line or "رطوبت" in line)
+                else ""
+            )
+            return '<p class="spec-line" align="right" dir="rtl"{}>{}</p>'.format(
+                edge_style, "".join(rendered)
+            )
 
         technical_html = "".join(technical_line_html(line) for line in technical_lines)
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
