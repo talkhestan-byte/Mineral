@@ -1553,7 +1553,7 @@ class MineralScaleWindow(QMainWindow):
             if line.strip()
         ][:6]
         technical_html = "".join(
-            '<div class="spec-line">{}</div>'.format(html_lib.escape(line))
+            '<div class="spec-line" dir="rtl">{}</div>'.format(html_lib.escape(line))
             for line in technical_lines
         )
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
@@ -1621,6 +1621,7 @@ class MineralScaleWindow(QMainWindow):
 .without-prices .goods .amount,
 .without-prices .financial-area {display:none!important}
 .without-prices .notes-area {width:100%!important}
+.without-prices .notes-area .address-underline {left:0}
 """
             template = template.replace("</style>", no_price_css + "\n</style>")
 
