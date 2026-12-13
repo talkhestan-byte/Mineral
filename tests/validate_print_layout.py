@@ -152,9 +152,11 @@ def validate(target):
     # Pixel-level proof: measure the actual HTML returned by render_preview_layout.
     # This intentionally uses the full generated template and its real CSS rules.
     def rendered_dark_x(markup, target_text):
+        print("ALIGN_PROBE start {!r}".format(target_text), flush=True)
         # Remove raster logos and make borders white so only the selected text
         # contributes to the measured dark-pixel bounds.
         markup = re.sub(r"<img\b[^>]*>", "", markup, flags=re.IGNORECASE)
+        print("ALIGN_PROBE stripped images", flush=True)
         markup = markup.replace("#222", "#fff")
         probe = QTextDocument()
         probe.setDefaultFont(QFont("Tahoma", 9))
@@ -162,12 +164,14 @@ def validate(target):
         probe.setHtml(markup)
         probe.setTextWidth(800)
         size = probe.documentLayout().documentSize()
+        print("ALIGN_PROBE HTML laid out size={:.1f}x{:.1f}".format(size.width(), size.height()), flush=True)
 
         white_format = QTextCharFormat()
         white_format.setForeground(QColor(255, 255, 255))
         whole_document = QTextCursor(probe)
         whole_document.select(QTextCursor.Document)
         whole_document.mergeCharFormat(white_format)
+        print("ALIGN_PROBE whitened document", flush=True)
 
         dark_format = QTextCharFormat()
         dark_format.setForeground(QColor(17, 17, 17))
@@ -182,6 +186,7 @@ def validate(target):
             matches += 1
             search.setPosition(found.selectionEnd())
         if matches != 3:
+        print("ALIGN_PROBE found {} matches".format(matches), flush=True)
             fail("{}: expected three visible instances of {!r}, found {}".format(
                 target, target_text, matches
             ))
@@ -193,6 +198,7 @@ def validate(target):
         test_painter = QPainter(test_image)
         probe.drawContents(test_painter)
         test_painter.end()
+        print("ALIGN_PROBE painted image", flush=True)
 
         xs = []
         for y in range(test_image.height()):
@@ -201,6 +207,7 @@ def validate(target):
                 if pixel.red() < 100 and pixel.green() < 100 and pixel.blue() < 100:
                     xs.append(x)
         if not xs:
+        print("ALIGN_PROBE scanned pixels {}..{}".format(min(xs), max(xs)) if xs else "ALIGN_PROBE no pixels", flush=True)
             fail("{}: no dark pixels found for {!r}; document size={:.1f}x{:.1f}".format(
                 target, target_text, size.width(), size.height()
             ))
@@ -213,6 +220,7 @@ def validate(target):
     expected_address_right = 199.0 * pixels_per_mm  # 10mm + 190mm - 1mm inset
 
     title_bounds = rendered_dark_x(html, "شرکت تعاونی معدنی زرین ماسه")
+    print("ALIGN_PROBE begin title measure", flush=True)
     title_center = (title_bounds[0] + title_bounds[1]) / 2.0
     if abs(title_center - expected_title_center) > 3:
         fail("{}: actual rendered title is not centered on A4 page; bounds={}, center={:.1f}, expected={:.1f}".format(
@@ -220,6 +228,7 @@ def validate(target):
         ))
 
     address_bounds = rendered_dark_x(html, "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن")
+    print("ALIGN_PROBE begin address measure", flush=True)
     if abs(address_bounds[1] - expected_address_right) > 3:
         fail("{}: actual rendered address is not at the printable sheet right edge; bounds={}, right={:.1f}, expected={:.1f}".format(
             target, address_bounds, address_bounds[1], expected_address_right
