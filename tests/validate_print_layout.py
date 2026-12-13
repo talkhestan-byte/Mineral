@@ -228,3 +228,17 @@ def validate(target):
         target, title_bounds, address_bounds
     ))
     print("Qt print-layout actual HTML alignment checks passed")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        fail("Usage: validate_print_layout.py scale|server")
+    try:
+        target = sys.argv[1].strip().lower()
+        print("Starting Qt print-layout validation for target={!r}".format(target), flush=True)
+        validate(target)
+    except BaseException as exc:
+        import traceback
+        print("Qt print-layout validation failed: {}: {}".format(type(exc).__name__, exc), flush=True)
+        traceback.print_exc()
+        raise
