@@ -1472,18 +1472,15 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        logo_svg_path = resource_path("INSO.svg")
-        with open(logo_svg_path, "rb") as logo_file:
-            logo_svg_data = logo_file.read()
-        embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
-        if not embedded_png:
-            raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
-        # حاشیه سفید داخلی PNG باعث می‌شد با وجود بزرگ‌شدن عنصر، خود نشان کوچک و
-        # دور از لبه دیده شود. محدوده واقعی پیکسل‌های تیره را برش بده تا اندازه
-        # ۲۱٫۶ میلی‌متری روی خود نشان اعمال شود، نه فضای سفید اطراف آن.
-        logo_image = QImage.fromData(base64.b64decode(embedded_png.group(1)))
+        # Load the standalone PNG asset; INSO.svg is a vector file and does not embed a PNG.
+        logo_png_path = resource_path("INSO.png")
+        if not os.path.isfile(logo_png_path):
+            raise FileNotFoundError("فایل INSO.png در بسته برنامه پیدا نشد.")
+        with open(logo_png_path, "rb") as logo_file:
+            logo_png = logo_file.read()
+        logo_image = QImage.fromData(logo_png)
         if logo_image.isNull():
-            raise ValueError("خواندن تصویر PNG نشان استاندارد ناموفق بود.")
+            raise ValueError("خواندن فایل INSO.png ناموفق بود.")
         left, top = logo_image.width(), logo_image.height()
         right = bottom = -1
         for y in range(logo_image.height()):
@@ -1505,8 +1502,6 @@ class MineralScaleWindow(QMainWindow):
             crop.save(image_buffer, "PNG")
             image_buffer.close()
             logo_png = bytes(image_bytes)
-        else:
-            logo_png = base64.b64decode(embedded_png.group(1))
         logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
         image_tag = 'src="{}" width="57" height="57" style="width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
