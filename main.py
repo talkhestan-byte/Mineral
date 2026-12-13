@@ -1560,47 +1560,49 @@ class MineralScaleWindow(QMainWindow):
             time_text = current.strftime("%H:%M:%S")
 
         description = str(sale.get("description", "") or "")
-        technical_lines = [
+        raw_technical_lines = [
             line.strip() for line in str(product.get("technical_details", "") or "").splitlines()
             if line.strip()
         ]
-        # مدول نرمی و درصد رطوبت در یک سطر کنار هم چاپ شوند.
-        fineness_line = next((line for line in technical_lines if "مدول نرمی" in line), "")
-        moisture_line = next((line for line in technical_lines if "درصد رطوبت" in line or "رطوبت" in line), "")
-        if fineness_line and moisture_line and fineness_line != moisture_line:
-            technical_lines = [line for line in technical_lines if line not in (fineness_line, moisture_line)]
-            technical_lines.insert(0, fineness_line.rstrip(" ؛،|") + "  |  " + moisture_line.lstrip(" ؛،|"))
-        # نشانه‌گذاری یکدست: دونقطه بلافاصله پس از عنوان و یک فاصله پس از آن.
+        technical_lines = []
+        for raw_line in raw_technical_lines:
+            # Separate fineness and moisture into their own rows; do not let
+            # mixed Persian/Latin text reorder punctuation or values in Qt.
+            raw_line = raw_line.strip().lstrip(":： ").strip()
+            moisture_match = re.search(r"(درصد\\s*رطوبت(?:\\s*موجود)?\\s*[:：]?\\s*.*)$", raw_line)
+            if moisture_match and "مدول نرمی" in raw_line:
+                fineness_part = raw_line[:moisture_match.start()].strip(" ؛،|:：")
+                moisture_part = moisture_match.group(1).strip(" ؛،|:：")
+                if fineness_part:
+                    technical_lines.append(fineness_part)
+                if moisture_part:
+                    technical_lines.append(moisture_part)
+            else:
+                technical_lines.append(raw_line)
+
         normalized_lines = []
         for line in technical_lines:
-            line = line.strip()
-            # اگر دونقطه قبل از عنوان آمده باشد، آن را به انتهای عنوان منتقل کن.
-            line = re.sub(
-                r"^\s*[:：]\s*(مدول\s*نرمی(?:\s*مبنا)?)\s*[:：]?\s*",
-                r"\1: ", line
-            )
-            line = re.sub(
-                r"(درصد\s*رطوبت(?:\s*موجود)?)\s*[|؛،]?\s*[:：]?\s*",
-                r"\1: ", line
-            )
-            line = re.sub(r"\s*[:：]\s*", ": ", line)
-            line = re.sub(r"\s*\|\s*", "  |  ", line)
-            line = fa_digits(line.strip())
-            normalized_lines.append(line)
+            line = re.sub(r"^[:：]\\s*", "", line)
+            line = re.sub(r"(مدول\\s*نرمی(?:\\s*مبنا)?)\\s*[:：]?", r"\\1:", line)
+            line = re.sub(r"(درصد\\s*رطوبت(?:\\s*موجود)?)\\s*[:：]?", r"\\1:", line)
+            line = re.sub(r"\\s*[:：]\\s*", ": ", line).strip()
+            normalized_lines.append(fa_digits(line))
         technical_lines = normalized_lines[:4]
-        # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
         technical_lines.extend([""] * (4 - len(technical_lines)))
-        def technical_line_html(line):
-            if not line:
-                return '<p class="spec-line" align="right" dir="rtl">&nbsp;</p>'
-            # Keep each technical sentence as one RTL text run. Splitting labels
-            # and numeric values into LTR spans caused punctuation and numbers
-            # to jump to the wrong side in Qt's HTML print engine.
-            return '<p class="spec-line" align="right" dir="rtl"><span dir="rtl" style="unicode-bidi:plaintext">{}</span></p>'.format(
-                html_lib.escape(line)
-            )
 
-        technical_html = "".join(technical_line_html(line) for line in technical_lines)
+        # Render each technical item as a separate explicit RTL table row.
+        technical_rows = "".join(
+            '<tr><td width="100%" align="right" dir="rtl" '
+            'style="text-align:right;direction:rtl;font-family:Tahoma,Arial,sans-serif;'
+            'font-size:6.2pt;line-height:1.15;padding:0 1mm;white-space:nowrap">'
+            '{}</td></tr>'.format(html_lib.escape(line) if line else "&nbsp;")
+            for line in technical_lines
+        )
+        technical_html = (
+            '<table width="100%" border="0" cellspacing="0" cellpadding="0" dir="rtl">'
+            + technical_rows + '</table>'
+        )
+
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
             for part in description.split("|"):
@@ -1649,6 +1651,12 @@ class MineralScaleWindow(QMainWindow):
             is_first = (idx == 0)
             include_price_this = include_prices and not is_first
             t = ticket
+            if is_first:
+                for label in ("ارزش افزوده", "هزینه توزین", "هزینه حمل", "مبلغ کل"):
+                    t = t.replace(
+                        'class="label" align="right" dir="rtl">' + label,
+                        'class="label" align="right" dir="rtl" style="display:table-cell;text-align:right;direction:rtl;font-family:Tahoma,Arial,sans-serif;font-size:5.5pt;font-weight:bold">' + label
+                    )
 
             t = t.replace("۱۴۰۵-۰۰۱۲۵", "@@CASE@@")
             t = t.replace("۱۴۰۵/۰۹/۱۵", "@@DATE@@")
@@ -1745,7 +1753,7 @@ class MineralScaleWindow(QMainWindow):
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
             printer.setFullPage(False)
-            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
+            printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
 
             printer_name = default_info.printerName()
             logging.info("Preparing A4 ticket with native Qt document layout: %s", printer_name)
