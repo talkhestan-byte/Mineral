@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """Deterministic title/address positioning for native Qt ticket printing."""
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor, QFont, QTextOption
-from PyQt5.QtCore import QRectF
+from PyQt5.QtCore import Qt, QPointF
+from PyQt5.QtGui import QColor, QFont, QFontMetricsF
 
 COMPANY_TITLE = "شرکت تعاونی معدنی زرین ماسه"
 COMPANY_ADDRESS = "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن"
@@ -14,14 +13,6 @@ def _overlay_font(text):
     font.setPointSizeF(9.0 if text == COMPANY_TITLE else 7.2)
     font.setBold(text == COMPANY_TITLE)
     return font
-
-
-def _text_option(alignment):
-    option = QTextOption()
-    option.setTextDirection(Qt.RightToLeft)
-    option.setAlignment(Qt.AlignHCenter if alignment == "center" else Qt.AlignRight)
-    option.setWrapMode(QTextOption.NoWrap)
-    return option
 
 
 def prepare_ticket_alignment_overlays(document, expected_copies=3):
@@ -52,13 +43,11 @@ def draw_ticket_alignment_overlays(painter, overlays, page_width):
     painter.setPen(QColor(17, 17, 17))
     for text, alignment, block_rect, font in overlays:
         painter.setFont(font)
-        y = block_rect.top()
-        height = max(block_rect.height(), font.pointSizeF() * 1.8)
-        x = 0.0 if alignment == "center" else 0.0
-        width = page_width if alignment == "center" else right_edge
-        painter.drawText(
-            QRectF(x, y, width, height),
-            text,
-            _text_option(alignment),
-        )
+        metrics = QFontMetricsF(font, painter.device())
+        text_width = metrics.horizontalAdvance(text)
+        x = (page_width - text_width) / 2.0 if alignment == "center" else right_edge - text_width
+        baseline = block_rect.top() + metrics.ascent()
+        # QPointF overload uses the font's baseline directly and avoids QTextOption
+        # rectangle layout differences across PyQt5/Qt versions.
+        painter.drawText(QPointF(x, baseline), text)
     painter.restore()
