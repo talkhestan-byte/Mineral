@@ -1570,7 +1570,7 @@ class MineralScaleWindow(QMainWindow):
 
         def number(value):
             try:
-                return fa_digits("{:,.0f}".format(float(value or 0)))
+                return fa_digits("{:,.0f}".format(float(value or 0)).replace(",", "٬"))
             except (TypeError, ValueError):
                 return fa_digits(value or "۰")
 
@@ -1654,9 +1654,10 @@ class MineralScaleWindow(QMainWindow):
                 if "مقصد:" in part:
                     destination = part.split("مقصد:", 1)[1].strip()
 
-        # فعلاً شماره بارنامه طبق درخواست ثابت و فقط «۱» چاپ می‌شود.
-        # شماره‌گذاری پویا در مرحله بعدی اضافه خواهد شد.
-        case_number_fa = "۱"
+        raw_case = str(case_data.get("case_number", "") or "").strip()
+        number_match = re.search(r"[0-9۰-۹]+", raw_case)
+        raw_sequence = number_match.group(0) if number_match else "1"
+        case_number_fa = fa_digits(raw_sequence)
 
         values = {
             "case_number": case_number_fa,
@@ -1682,92 +1683,54 @@ class MineralScaleWindow(QMainWindow):
             "total": number(sale.get("total_amount", 0)),
         }
 
-        # ---- پردازش هر ticket جداگانه ----
-        ticket_pattern = re.compile(
-            r'(<div class="ticket">.*?</div>\s*(?=<div class="ticket">|</div>\s*</body>))',
-            re.S,
-        )
-        tickets = ticket_pattern.findall(template)
-        if not tickets:
-            tickets = [template]
+        # Apply every field to the complete three-copy document. Avoid splitting
+        # nested ticket DIVs with a non-greedy regex: that can stop inside the
+        # header and leave the final copy with unresolved placeholders.
+        replacements = {
+            "@@CASE@@": values["case_number"],
+            "۱۴۰۵/۰۹/۱۵": values["date"],
+            "۰۸:۳۵:۲۰": values["time"],
+            "۰۸۱-۳۲۵۰۰۰۰۰": values["company_phone"],
+            "نام مشتری": values["customer"],
+            "۱۸ ۳۴ پ ۵۴۳": values["plate"],
+            "{{DRIVER_NAME}}": values["driver"],
+            "۰۹۱۲۱۲۳۴۵۶۷": values["driver_phone"],
+            "نقدی": values["sale_type"],
+            "محل تخلیه بار": values["destination"],
+            "شن کوهی بادامی": values["product"],
+            "۴۸٬۵۰۰": values["gross"],
+            "۱۵٬۲۰۰": values["tare"],
+            "۳۳٬۳۰۰": values["net"],
+            "کاربر باسکول: الیاسی": "کاربر باسکول: " + values["operator"],
+        }
+        for placeholder, value in replacements.items():
+            template = template.replace(placeholder, html_lib.escape(str(value)))
 
-        rendered_tickets = []
-        for idx, ticket in enumerate(tickets):
-            is_first = (idx == 0)
-            include_price_this = include_prices and not is_first
-            t = ticket
-
-            t = t.replace("۱۴۰۵-۰۰۱۲۵", "@@CASE@@")
-            t = t.replace("۱۴۰۵/۰۹/۱۵", "@@DATE@@")
-            t = t.replace("۰۸:۳۵:۲۰", "@@TIME@@")
-            t = t.replace("۰۸۱-۳۲۵۰۰۰۰۰", "@@PHONE@@")
-            t = t.replace("نام مشتری", "@@CUSTOMER@@")
-            t = t.replace("۱۸ ۳۴ پ ۵۴۳", "@@PLATE@@")
-            t = t.replace("{{DRIVER_NAME}}", "@@DRIVER@@")
-            t = t.replace("۰۹۱۲۱۲۳۴۵۶۷", "@@DRIVERPHONE@@")
-            t = t.replace("نقدی", "@@SALETYPE@@")
-            t = t.replace("محل تخلیه بار", "@@DEST@@")
-            t = t.replace("شن کوهی بادامی", "@@PRODUCT@@")
-            t = t.replace("۴۸٬۵۰۰", "@@GROSS@@")
-            t = t.replace("۱۵٬۲۰۰", "@@TARE@@")
-            t = t.replace("۳۳٬۳۰۰", "@@NET@@")
-            t = t.replace("کاربر باسکول: الیاسی", "کاربر باسکول: @@OPERATOR@@")
-
-            if include_price_this:
-                t = t.replace("۱٬۲۰۰٬۰۰۰", "@@UNITPRICE@@")
-                t = t.replace("۳۹٬۹۶۰٬۰۰۰", "@@AMOUNT@@")
-                t = t.replace("۳٬۹۹۶٬۰۰۰", "@@VAT@@")
-                t = t.replace("۱۰۰٬۰۰۰", "@@WEIGHFEE@@")
-                t = t.replace("۴۴٬۰۵۶٬۰۰۰", "@@TOTAL@@")
-                # هزینه حمل: در قالب مقدار ۰ است، در مالی اول
-                t = t.replace('<td class="value">۰</td><td class="label">هزینه حمل</td>',
-                              '<td class="value">@@FREIGHT@@</td><td class="label">هزینه حمل</td>')
-            else:
-                t = t.replace("۱٬۲۰۰٬۰۰۰", "")
-                t = t.replace("۳۹٬۹۶۰٬۰۰۰", "")
-                t = t.replace("۳٬۹۹۶٬۰۰۰", "")
-                t = t.replace("۱۰۰٬۰۰۰", "")
-                t = t.replace("۴۴٬۰۵۶٬۰۰۰", "")
-
-            final_map = {
-                "@@CASE@@": values["case_number"],
-                "@@DATE@@": values["date"],
-                "@@TIME@@": values["time"],
-                "@@PHONE@@": values["company_phone"],
-                "@@CUSTOMER@@": values["customer"],
-                "@@PLATE@@": values["plate"],
-                "@@DRIVER@@": values["driver"],
-                "@@DRIVERPHONE@@": values["driver_phone"],
-                "@@SALETYPE@@": values["sale_type"],
-                "@@DEST@@": values["destination"],
-                "@@PRODUCT@@": values["product"],
-                "@@GROSS@@": values["gross"],
-                "@@TARE@@": values["tare"],
-                "@@NET@@": values["net"],
-                "@@OPERATOR@@": values["operator"],
-            }
-            if include_price_this:
-                final_map.update({
-                    "@@UNITPRICE@@": values["unit_price"],
-                    "@@AMOUNT@@": values["amount"],
-                    "@@VAT@@": values["vat"],
-                    "@@WEIGHFEE@@": values["weighing_fee"],
-                    "@@TOTAL@@": values["total"],
-                    "@@FREIGHT@@": values["freight"],
-                })
-            for ph, val in final_map.items():
-                t = t.replace(ph, html_lib.escape(str(val)))
-
-            t = t.replace("<!--TECHNICAL_DETAILS-->", technical_html)
-            rendered_tickets.append(t)
-
-        if len(tickets) > 1:
-            result = template
-            for original, rendered in zip(tickets, rendered_tickets):
-                result = result.replace(original, rendered, 1)
-            template = result
+        price_replacements = {
+            "۱٬۲۰۰٬۰۰۰": values["unit_price"],
+            "۳۹٬۹۶۰٬۰۰۰": values["amount"],
+            "۳٬۹۹۶٬۰۰۰": values["vat"],
+            "۱۰۰٬۰۰۰": values["weighing_fee"],
+            "۴۴٬۰۵۶٬۰۰۰": values["total"],
+        }
+        if include_prices:
+            for placeholder, value in price_replacements.items():
+                template = template.replace(placeholder, html_lib.escape(str(value)))
+            template = re.sub(
+                r'(<td class="value"[^>]*>)۰(</td><td class="label"[^>]*>هزینه حمل:?</td>)',
+                lambda match: match.group(1) + html_lib.escape(str(values["freight"])) + match.group(2),
+                template,
+            )
         else:
-            template = rendered_tickets[0]
+            for placeholder in price_replacements:
+                template = template.replace(placeholder, "")
+            template = re.sub(
+                r'(<td class="value"[^>]*>)۰(</td><td class="label"[^>]*>هزینه حمل:?</td>)',
+                lambda match: match.group(1) + "" + match.group(2),
+                template,
+            )
+
+        template = template.replace("<!--TECHNICAL_DETAILS-->", technical_html)
 
         if not include_prices:
             template = template.replace("<body>", '<body class="without-prices">')

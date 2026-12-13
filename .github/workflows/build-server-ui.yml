@@ -20,6 +20,24 @@ on:
       - "INSO.svg"
       - "tests/**"
       - ".github/workflows/build-server-ui.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "server_ui.py"
+      - "main.py"
+      - "preview_print_layout.html"
+      - "requirements-screen.txt"
+      - "server_ui_entry.py"
+      - "server_main.py"
+      - "modules/**"
+      - "client/**"
+      - "requirements-server-ui.txt"
+      - "preview_print_layout_server.html"
+      - "icon.ico"
+      - "INSO.svg"
+      - "tests/**"
+      - ".github/workflows/build-server-ui.yml"
 
 permissions:
   contents: read

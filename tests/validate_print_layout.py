@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import html as html_lib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -40,7 +41,7 @@ def validate(target):
     app_module.init_settings = lambda: None
 
     sample_case = {
-        "case_number": "1405-123",
+        "case_number": "777",
         "case_date": "2026-12-13T08:35:20",
         "created_at": "2026-12-13T08:35:20",
         "customer": {"name": "مشتری آزمایشی", "destination": "مقصد آزمایشی"},
@@ -61,8 +62,8 @@ def validate(target):
             "amount_without_vat": 39960000,
             "vat_amount": 3996000,
             "weighing_fee": 100000,
-            "freight_amount": 0,
-            "total_amount": 44056000
+            "freight_amount": 250000,
+            "total_amount": 44306000
         }
     }
 
@@ -72,8 +73,50 @@ def validate(target):
         html = render(None, sample_case, include_prices=include_prices)
         print("HTML rendered include_prices={}".format(include_prices), flush=True)
 
-        if html.count('<div class="ticket">') != 3:
-            fail("{}: expected exactly three rendered ticket copies".format(target))
+        ticket_count = html.count('<div class="ticket">')
+        print("PRINT_DIAG ticket_count={}".format(ticket_count), flush=True)
+        if ticket_count != 3:
+            fail("{}: expected exactly three rendered ticket copies; found {}".format(target, ticket_count))
+        printed_case_numbers = re.findall(
+            r"شماره بارنامه:.*?<b>(.*?)</b>",
+            html,
+            flags=re.DOTALL
+        )
+        digit_translation = str.maketrans(
+            "0123456789٠١٢٣٤٥٦٧٨٩",
+            "۰۱۲۳۴۵۶۷۸۹۰۱۲۳۴۵۶۷۸۹"
+        )
+        normalized_case_numbers = [
+            html_lib.unescape(value).strip().translate(digit_translation)
+            for value in printed_case_numbers
+        ]
+        print("PRINT_DIAG case_matches={} normalized_ascii={}".format(
+            len(printed_case_numbers), ascii(normalized_case_numbers)
+        ), flush=True)
+        if normalized_case_numbers != ["۷۷۷", "۷۷۷", "۷۷۷"]:
+            fail("{}: the actual case number must appear identically on all three copies; found {}".format(
+                target, ascii(normalized_case_numbers)
+            ))
+        if html.count("شن کوهی بادامی") != 3:
+            fail("{}: the selected material must appear identically on all three copies".format(target))
+        if "@@" in html:
+            fail("{}: an unresolved print placeholder remains".format(target))
+        if include_prices:
+            for printed_value, label in (
+                ("۱٬۲۰۰٬۰۰۰", "unit price"),
+                ("۳۹٬۹۶۰٬۰۰۰", "goods amount"),
+                ("۳٬۹۹۶٬۰۰۰", "VAT"),
+                ("۱۰۰٬۰۰۰", "weighing fee"),
+                ("۲۵۰٬۰۰۰", "freight"),
+                ("۴۴٬۳۰۶٬۰۰۰", "total")
+            ):
+                if html.count(printed_value) != 3:
+                    fail("{}: {} must be identical on all three priced copies; found {}".format(
+                        target, label, html.count(printed_value)
+                    ))
+        else:
+            if "۱٬۲۰۰٬۰۰۰" in html or "۳۹٬۹۶۰٬۰۰۰" in html or "۲۵۰٬۰۰۰" in html:
+                fail("{}: price values must be omitted from all three no-price copies".format(target))
         if html.count('class="address-line"') != 3:
             fail("{}: address row is not present in all three copies".format(target))
         if 'class="address-rule"' in html:
@@ -262,6 +305,8 @@ if __name__ == "__main__":
         validate(target)
     except BaseException as exc:
         import traceback
-        print("Qt print-layout validation failed: {}: {}".format(type(exc).__name__, exc), flush=True)
+        print("Qt print-layout validation failed: {}: {}".format(
+            type(exc).__name__, ascii(str(exc))
+        ), flush=True)
         traceback.print_exc()
         raise
