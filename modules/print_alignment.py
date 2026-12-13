@@ -60,6 +60,12 @@ def prepare_ticket_document_alignment(document, expected_copies=3):
     while not cursor.isNull():
         block_format = cursor.blockFormat()
         block_format.setAlignment(Qt.AlignRight)
+        # QTextDocument ignores CSS padding on this nested table paragraph on
+        # Windows. Set the 1mm physical inset in document coordinates instead.
+        page_width = float(document.textWidth() or 0.0)
+        if page_width <= 0.0:
+            raise RuntimeError("عرض سند چاپ برای تنظیم نشانی معتبر نیست.")
+        block_format.setRightMargin(page_width / 210.0)
         # Keep Persian shaping through Unicode bidi characters while giving Qt a
         # left-to-right paragraph box whose right alignment is unambiguous.
         block_format.setLayoutDirection(Qt.LeftToRight)
