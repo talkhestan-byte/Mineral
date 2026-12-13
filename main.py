@@ -1472,18 +1472,15 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        logo_svg_path = resource_path("INSO.svg")
-        with open(logo_svg_path, "rb") as logo_file:
-            logo_svg_data = logo_file.read()
-        embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
-        if not embedded_png:
-            raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
-        # حاشیه سفید داخلی PNG باعث می‌شد با وجود بزرگ‌شدن عنصر، خود نشان کوچک و
-        # دور از لبه دیده شود. محدوده واقعی پیکسل‌های تیره را برش بده تا اندازه
-        # ۲۱٫۶ میلی‌متری روی خود نشان اعمال شود، نه فضای سفید اطراف آن.
-        logo_image = QImage.fromData(base64.b64decode(embedded_png.group(1)))
+        # Load the standalone PNG asset; INSO.svg is a vector file and does not embed a PNG.
+        logo_png_path = resource_path("INSO.png")
+        if not os.path.isfile(logo_png_path):
+            raise FileNotFoundError("فایل INSO.png در بسته برنامه پیدا نشد.")
+        with open(logo_png_path, "rb") as logo_file:
+            logo_png = logo_file.read()
+        logo_image = QImage.fromData(logo_png)
         if logo_image.isNull():
-            raise ValueError("خواندن تصویر PNG نشان استاندارد ناموفق بود.")
+            raise ValueError("خواندن فایل INSO.png ناموفق بود.")
         left, top = logo_image.width(), logo_image.height()
         right = bottom = -1
         for y in range(logo_image.height()):
@@ -1505,8 +1502,6 @@ class MineralScaleWindow(QMainWindow):
             crop.save(image_buffer, "PNG")
             image_buffer.close()
             logo_png = bytes(image_bytes)
-        else:
-            logo_png = base64.b64decode(embedded_png.group(1))
         logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
         image_tag = 'src="{}" width="57" height="57" style="width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
@@ -1561,59 +1556,47 @@ class MineralScaleWindow(QMainWindow):
             time_text = current.strftime("%H:%M:%S")
 
         description = str(sale.get("description", "") or "")
-        technical_lines = [
-            line.strip() for line in str(product.get("technical_details", "") or "").splitlines()
-            if line.strip()
-        ]
-        # مدول نرمی و درصد رطوبت در یک سطر کنار هم چاپ شوند.
-        fineness_line = next((line for line in technical_lines if "مدول نرمی" in line), "")
-        moisture_line = next((line for line in technical_lines if "درصد رطوبت" in line or "رطوبت" in line), "")
-        if fineness_line and moisture_line and fineness_line != moisture_line:
-            technical_lines = [line for line in technical_lines if line not in (fineness_line, moisture_line)]
-            technical_lines.insert(0, fineness_line.rstrip(" ؛،|") + "  |  " + moisture_line.lstrip(" ؛،|"))
-        # نشانه‌گذاری یکدست: دونقطه بلافاصله پس از عنوان و یک فاصله پس از آن.
-        normalized_lines = []
-        for line in technical_lines:
-            line = line.strip()
-            # اگر دونقطه قبل از عنوان آمده باشد، آن را به انتهای عنوان منتقل کن.
-            line = re.sub(
-                r"^\s*[:：]\s*(مدول\s*نرمی(?:\s*مبنا)?)\s*[:：]?\s*",
-                r"\1: ", line
-            )
-            line = re.sub(
-                r"(درصد\s*رطوبت(?:\s*موجود)?)\s*[|؛،]?\s*[:：]?\s*",
-                r"\1: ", line
-            )
-            line = re.sub(r"\s*[:：]\s*", ": ", line)
-            line = re.sub(r"\s*\|\s*", "  |  ", line)
-            line = fa_digits(line.strip())
-            normalized_lines.append(line)
-        technical_lines = normalized_lines[:4]
-        # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
-        technical_lines.extend([""] * (4 - len(technical_lines)))
-        def technical_line_html(line):
-            if not line:
-                return '<p class="spec-line" align="right" dir="rtl">&nbsp;</p>'
-            segments = re.split(r"(\s+\|\s+)", line)
-            rendered = []
-            for segment in segments:
-                if re.fullmatch(r"\s+\|\s+", segment):
-                    rendered.append('<span dir="ltr" style="unicode-bidi:isolate"> | </span>')
+        raw_technical_text = str(product.get("technical_details", "") or "")
+        # Keep each technical sentence on its own row and normalize the two
+        # specified labels/values without changing unrelated ticket content.
+        technical_lines = []
+        for raw_line in raw_technical_text.replace("\r", "\n").splitlines():
+            parts = re.split(r"\s*[|؛]\s*|(?=مدول\s*نرمی|درصد\s*رطوبت)", raw_line.strip())
+            for part in parts:
+                part = part.strip()
+                if not part:
                     continue
-                if ":" in segment or "：" in segment:
-                    label, value = re.split(r"[:：]", segment, maxsplit=1)
-                    rendered.append(
-                        '<span dir="rtl" style="unicode-bidi:isolate">{}</span>'
-                        '<span dir="ltr" style="unicode-bidi:isolate"> {}</span>'.format(
-                            html_lib.escape(label.strip()) + ":",
-                            html_lib.escape(value.strip())
-                        )
+                fineness_match = re.search(
+                    r"مدول\s*نرمی(?:\s*مبنا)?\s*[:：]?\s*([0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?)",
+                    part
+                )
+                moisture_match = re.search(
+                    r"درصد\s*رطوبت(?:\s*موجود)?\s*[:：]?\s*([0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?\s*[%٪]?)",
+                    part
+                )
+                if fineness_match:
+                    technical_lines.append(
+                        "مدول نرمی مبنا: " + fa_digits(fineness_match.group(1).strip())
+                    )
+                elif moisture_match:
+                    moisture_value = moisture_match.group(1).strip().replace("٪", "%")
+                    if not moisture_value.endswith("%"):
+                        moisture_value += "%"
+                    technical_lines.append(
+                        "درصد رطوبت موجود: " + fa_digits(moisture_value)
                     )
                 else:
-                    rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
-            return '<p class="spec-line" align="right" dir="rtl">{}</p>'.format("".join(rendered))
-
-        technical_html = "".join(technical_line_html(line) for line in technical_lines)
+                    technical_lines.append(fa_digits(part))
+        technical_lines = technical_lines[:4]
+        technical_lines.extend([""] * (4 - len(technical_lines)))
+        # The technical text and address share identical 1mm horizontal insets.
+        # Each sentence is a full-width RTL block, anchored to the same right edge.
+        technical_html = "".join(
+            '<p class="spec-line" align="right" dir="rtl" '
+            'style="text-align:right;direction:rtl;text-indent:0;margin:0;padding:0">'
+            '{}</p>'.format(html_lib.escape(line) if line else "&nbsp;")
+            for line in technical_lines
+        )
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
             for part in description.split("|"):
@@ -1766,6 +1749,22 @@ class MineralScaleWindow(QMainWindow):
             document = QTextDocument()
             document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
+
+            # Force each technical-detail paragraph to the same right edge as the address line.
+            for technical_text in (
+                "مدول نرمی", "درصد رطوبت", "رطوبت",
+                "دانه‌بندی", "وزن مخصوص", "چگالی", "عیار", "نوع مصالح"
+            ):
+                search_cursor = QTextCursor(document)
+                while True:
+                    search_cursor = document.find(technical_text, search_cursor)
+                    if search_cursor.isNull():
+                        break
+                    block_format = search_cursor.blockFormat()
+                    block_format.setAlignment(Qt.AlignRight)
+                    block_format.setLayoutDirection(Qt.RightToLeft)
+                    search_cursor.setBlockFormat(block_format)
+
 
             page_rect = printer.pageRect(QPrinter.Point)
 

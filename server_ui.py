@@ -1531,18 +1531,17 @@ class MineralScaleWindow(QMainWindow):
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
 
-        logo_svg_path = resource_path("INSO.svg")
-        with open(logo_svg_path, "rb") as logo_file:
-            logo_svg_data = logo_file.read()
-        embedded_png = re.search(rb"data:image/png;base64,([^\"]+)", logo_svg_data)
-        if not embedded_png:
-            raise ValueError("تصویر توکار PNG در فایل INSO.svg پیدا نشد.")
-        # Crop the large transparent/white canvas around the standard mark before sizing it.
+        # Load the standalone PNG asset; INSO.svg does not contain an embedded PNG.
+        logo_png_path = resource_path("INSO.png")
+        if not os.path.isfile(logo_png_path):
+            raise FileNotFoundError("فایل INSO.png در بسته برنامه سرور پیدا نشد.")
+        with open(logo_png_path, "rb") as logo_file:
+            logo_png = logo_file.read()
         try:
             import base64
             from io import BytesIO
             from PIL import Image, ImageChops
-            logo_image = Image.open(BytesIO(base64.b64decode(embedded_png.group(1)))).convert("RGBA")
+            logo_image = Image.open(BytesIO(logo_png)).convert("RGBA")
             bbox = logo_image.getchannel("A").getbbox()
             if not bbox or bbox == (0, 0, logo_image.width, logo_image.height):
                 rgb = logo_image.convert("RGB")
@@ -1555,10 +1554,11 @@ class MineralScaleWindow(QMainWindow):
                 logo_image = logo_image.crop(bbox)
             output = BytesIO()
             logo_image.save(output, format="PNG", optimize=True)
-            logo_data_uri = "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
+            logo_png = output.getvalue()
         except Exception:
-            # Keep printing available if Pillow cannot process the optional crop.
-            logo_data_uri = "data:image/png;base64," + embedded_png.group(1).decode("ascii")
+            # Printing must still work when optional image cropping is unavailable.
+            pass
+        logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
         image_tag = 'src="{}" width="95" height="95" style="width:25mm;height:25mm;max-width:25mm;max-height:25mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
@@ -1612,47 +1612,46 @@ class MineralScaleWindow(QMainWindow):
             time_text = current.strftime("%H:%M:%S")
 
         description = str(sale.get("description", "") or "")
-        technical_lines = [
-            fa_digits(line.strip()) for line in str(product.get("technical_details", "") or "").splitlines()
-            if line.strip()
-        ][:4]
-        # چهار ردیف ثابت برای مشخصات فنی؛ در صورت کم بودن داده، ردیف خالی حفظ می‌شود.
-        technical_lines.extend([""] * (4 - len(technical_lines)))
-        # QTextDocument پشتیبانی کاملی از CSS مربوط به div و unicode-bidi ندارد.
-        # جدول تک‌ستونه با align/dir صریح، راست‌چین بودن هر خط را در موتور چاپ Qt
-        # مستقل از جهت جدول‌های والد تضمین می‌کند.
-        def technical_line_html(line):
-            if not line:
-                return "&nbsp;"
-            segments = re.split(r"(\s+\|\s+)", line)
-            rendered = []
-            for segment in segments:
-                if re.fullmatch(r"\s+\|\s+", segment):
-                    rendered.append('<span dir="ltr" style="unicode-bidi:isolate"> | </span>')
+        raw_technical_text = str(product.get("technical_details", "") or "")
+        # Keep each technical sentence on its own row and normalize the two
+        # specified labels/values without changing unrelated ticket content.
+        technical_lines = []
+        for raw_line in raw_technical_text.replace("\r", "\n").splitlines():
+            parts = re.split(r"\s*[|؛]\s*|(?=مدول\s*نرمی|درصد\s*رطوبت)", raw_line.strip())
+            for part in parts:
+                part = part.strip()
+                if not part:
                     continue
-                if ":" in segment or "：" in segment:
-                    label, value = re.split(r"[:：]", segment, maxsplit=1)
-                    rendered.append(
-                        '<span dir="rtl" style="unicode-bidi:isolate">{}</span>'
-                        '<span dir="ltr" style="unicode-bidi:isolate"> {}</span>'.format(
-                            html_lib.escape(label.strip()) + ":",
-                            html_lib.escape(value.strip())
-                        )
+                fineness_match = re.search(
+                    r"مدول\s*نرمی(?:\s*مبنا)?\s*[:：]?\s*([0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?)",
+                    part
+                )
+                moisture_match = re.search(
+                    r"درصد\s*رطوبت(?:\s*موجود)?\s*[:：]?\s*([0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?\s*[%٪]?)",
+                    part
+                )
+                if fineness_match:
+                    technical_lines.append(
+                        "مدول نرمی مبنا: " + fa_digits(fineness_match.group(1).strip())
+                    )
+                elif moisture_match:
+                    moisture_value = moisture_match.group(1).strip().replace("٪", "%")
+                    if not moisture_value.endswith("%"):
+                        moisture_value += "%"
+                    technical_lines.append(
+                        "درصد رطوبت موجود: " + fa_digits(moisture_value)
                     )
                 else:
-                    rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
-            return "".join(rendered)
-
-        technical_rows = "".join(
-            '<tr><td width="100%" height="18" align="right" dir="rtl" '
-            'style="height:18px;padding:0 1mm;margin:0;text-align:right;direction:rtl;'
-            'font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;line-height:1.15;white-space:nowrap">'
-            '{}</td></tr>'.format(technical_line_html(line))
+                    technical_lines.append(fa_digits(part))
+        technical_lines = technical_lines[:4]
+        technical_lines.extend([""] * (4 - len(technical_lines)))
+        # The technical text and address share identical 1mm horizontal insets.
+        # Each sentence is a full-width RTL block, anchored to the same right edge.
+        technical_html = "".join(
+            '<p class="spec-line" align="right" dir="rtl" '
+            'style="text-align:right;direction:rtl;text-indent:0;margin:0;padding:0">'
+            '{}</p>'.format(html_lib.escape(line) if line else "&nbsp;")
             for line in technical_lines
-        )
-        technical_html = (
-            '<table class="spec-lines" width="100%" border="0" cellspacing="0" '
-            'cellpadding="0" dir="ltr">{}</table>'.format(technical_rows)
         )
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
         if not destination:
@@ -1809,6 +1808,22 @@ class MineralScaleWindow(QMainWindow):
             document = QTextDocument()
             document.setDocumentMargin(0)
             document.setHtml(str(html or ""))
+
+            # Force each technical-detail paragraph to the same right edge as the address line.
+            for technical_text in (
+                "مدول نرمی", "درصد رطوبت", "رطوبت",
+                "دانه‌بندی", "وزن مخصوص", "چگالی", "عیار", "نوع مصالح"
+            ):
+                search_cursor = QTextCursor(document)
+                while True:
+                    search_cursor = document.find(technical_text, search_cursor)
+                    if search_cursor.isNull():
+                        break
+                    block_format = search_cursor.blockFormat()
+                    block_format.setAlignment(Qt.AlignRight)
+                    block_format.setLayoutDirection(Qt.RightToLeft)
+                    search_cursor.setBlockFormat(block_format)
+
             page_rect = printer.pageRect(QPrinter.Point)
 
             # مهم: adjustSize() عرض تحمیلی صفحه را به عرض طبیعی متن تغییر می‌دهد.
