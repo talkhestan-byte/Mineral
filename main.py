@@ -1197,7 +1197,6 @@ class MineralScaleWindow(QMainWindow):
 .without-prices .goods .amount,
 .without-prices .financial-area {display:none!important}
 .without-prices .notes-area {width:100%!important}
-.without-prices .notes-area .address-underline {left:0}
 """
             template = template.replace("</style>", no_price_css + "\n</style>")
 

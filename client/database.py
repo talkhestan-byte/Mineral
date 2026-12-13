@@ -8,8 +8,6 @@ import sys
 from pathlib import Path
 from datetime import datetime
 
-from modules.jalali import gregorian_to_jalali
-
 
 # مسیر پایگاه داده محلی
 BASE_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
@@ -106,15 +104,10 @@ def generate_case_number(connection, now):
     تولید شماره یکتای حواله برای هر رایانه.
 
     نمونه:
-    WB-14050919-A1B2C3-0001
+    WB-20261202-A1B2C3-0001
     """
 
-    jalali_year, jalali_month, jalali_day = gregorian_to_jalali(
-        now.year, now.month, now.day
-    )
-    date_part = "{:04d}{:02d}{:02d}".format(
-        jalali_year, jalali_month, jalali_day
-    )
+    date_part = now.strftime("%Y%m%d")
     client_id = get_client_id(connection)
 
     sequence_key = "{}-{}".format(
@@ -199,21 +192,9 @@ def save_case(case_data):
         case_number = case_data.get("case_number")
 
         if not case_number:
-            number_date = now
-            raw_case_date = case_data.get("case_date")
-            if raw_case_date:
-                try:
-                    number_date = datetime.fromisoformat(
-                        str(raw_case_date).replace("Z", "+00:00")
-                    ).replace(tzinfo=None)
-                except (TypeError, ValueError):
-                    try:
-                        number_date = datetime.strptime(str(raw_case_date)[:10], "%Y-%m-%d")
-                    except (TypeError, ValueError):
-                        number_date = now
             case_number = generate_case_number(
                 connection,
-                number_date
+                now
             )
 
         case_data["case_uuid"] = case_uuid

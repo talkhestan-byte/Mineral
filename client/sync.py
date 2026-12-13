@@ -7,11 +7,11 @@ from modules.master_data import export_master_records, import_master_records
 
 try:
     from .database import (
-        get_pending_cases, mark_case_synced, mark_sync_error, get_connection, init_db
+        get_pending_cases, mark_case_synced, mark_sync_error, get_connection
     )
 except ImportError:
     from database import (
-        get_pending_cases, mark_case_synced, mark_sync_error, get_connection, init_db
+        get_pending_cases, mark_case_synced, mark_sync_error, get_connection
     )
 
 
@@ -31,8 +31,6 @@ logging.basicConfig(
 
 def get_server_url():
     """خواندن آدرس سرور از تنظیمات محلی این رایانه."""
-    # ممکن است این تابع پیش از ساخته‌شدن پنجره اصلی فراخوانی شود.
-    init_db()
     connection = get_connection()
     try:
         row = connection.execute(
@@ -48,8 +46,6 @@ def get_server_url():
 
 def is_sync_enabled():
     """همگام‌سازی شبکه فقط پس از پیکربندی صریح رایانه حسابداری فعال می‌شود."""
-    # تضمین ایجاد جدول تنظیمات حتی در اولین اجرای نسخه EXE.
-    init_db()
     connection = get_connection()
     try:
         row = connection.execute(
