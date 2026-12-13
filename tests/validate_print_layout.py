@@ -148,7 +148,8 @@ def validate(target):
             target, include_prices, size.width(), size.height(), coverages
         ))
 
-    # Pixel-level proof on a minimal page, independent of surrounding ticket columns.
+    # Pixel-level proof: render each overlay separately so adjacent paragraph
+    # glyphs cannot contaminate the measured title/address bounding boxes.
     probe = QTextDocument()
     probe.setDefaultFont(QFont("Tahoma", 9))
     probe.setDocumentMargin(0)
@@ -158,31 +159,32 @@ def validate(target):
     )
     probe.setTextWidth(800)
     probe_overlays = prepare_ticket_alignment_overlays(probe, expected_copies=1)
-    probe_image = QImage(800, 100, QImage.Format_ARGB32_Premultiplied)
-    probe_image.fill(Qt.white)
-    probe_painter = QPainter(probe_image)
-    probe.drawContents(probe_painter)
-    draw_ticket_alignment_overlays(probe_painter, probe_overlays, 800)
-    probe_painter.end()
-    title_rect = probe_overlays[0][2]
-    address_rect = probe_overlays[1][2]
-    def dark_x_values(rect):
-        values = []
-        top = max(0, int(rect.top()) - 2)
-        bottom = min(probe_image.height(), int(rect.bottom()) + 3)
-        for y in range(top, bottom):
-            for x in range(probe_image.width()):
-                pixel = probe_image.pixelColor(x, y)
+
+    def rendered_dark_x(overlay):
+        test_image = QImage(800, 100, QImage.Format_ARGB32_Premultiplied)
+        test_image.fill(Qt.white)
+        test_painter = QPainter(test_image)
+        draw_ticket_alignment_overlays(test_painter, [overlay], 800)
+        test_painter.end()
+        xs = []
+        for y in range(test_image.height()):
+            for x in range(test_image.width()):
+                pixel = test_image.pixelColor(x, y)
                 if pixel.red() < 100 and pixel.green() < 100 and pixel.blue() < 100:
-                    values.append(x)
-        return values
-    title_x = dark_x_values(title_rect)
-    address_x = dark_x_values(address_rect)
+                    xs.append(x)
+        return xs
+
+    title_x = rendered_dark_x(probe_overlays[0])
+    address_x = rendered_dark_x(probe_overlays[1])
     if not title_x or abs((min(title_x) + max(title_x)) / 2.0 - 400) > 3:
-        fail("{}: pixel test shows company title is not centered on page".format(target))
+        fail("{}: pixel test shows company title is not centered on page; bounds={}".format(
+            target, (min(title_x), max(title_x)) if title_x else None
+        ))
     expected_right = int(round(800 * 199.0 / 210.0))
     if not address_x or abs(max(address_x) - expected_right) > 3:
-        fail("{}: pixel test shows address is not right-aligned".format(target))
+        fail("{}: pixel test shows address is not right-aligned; bounds={}".format(
+            target, (min(address_x), max(address_x)) if address_x else None
+        ))
     print("{} Qt print-layout rendering checks passed".format(target))
 
 

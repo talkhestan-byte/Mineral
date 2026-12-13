@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Deterministic title/address positioning for native Qt ticket printing."""
 from PyQt5.QtCore import Qt, QRectF
-from PyQt5.QtGui import QColor
+from PyQt5.QtGui import QColor, QFontMetricsF
 
 COMPANY_TITLE = "شرکت تعاونی معدنی زرین ماسه"
 COMPANY_ADDRESS = "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن"
@@ -31,15 +31,21 @@ def prepare_ticket_alignment_overlays(document, expected_copies=3):
 
 def draw_ticket_alignment_overlays(painter, overlays, page_width):
     """Draw title at page center and address at the right edge of the 190mm sheet."""
-    # برگه ۱۹۰ میلی‌متر عرض دارد و از هر طرف ۱۰ میلی‌متر حاشیه دارد؛
-    # یک میلی‌متر نیز برای فاصله داخلی انتهای راست نشانی حفظ می‌شود.
     right_edge = page_width * (199.0 / 210.0)
     painter.save()
+    painter.setLayoutDirection(Qt.RightToLeft)
     painter.setPen(QColor(17, 17, 17))
     for text, alignment, block_rect, font in overlays:
         painter.setFont(font)
-        width = page_width if alignment == "center" else right_edge
+        metrics = QFontMetricsF(font)
+        text_height = max(block_rect.height(), metrics.height() * 1.4)
+        center_y = block_rect.center().y()
+        text_rect = QRectF(
+            0.0, center_y - text_height / 2.0,
+            page_width if alignment == "center" else right_edge,
+            text_height,
+        )
         flags = Qt.AlignVCenter | Qt.TextSingleLine
         flags |= Qt.AlignHCenter if alignment == "center" else Qt.AlignRight
-        painter.drawText(QRectF(0.0, block_rect.top(), width, block_rect.height()), flags, text)
+        painter.drawText(text_rect, flags, text)
     painter.restore()
