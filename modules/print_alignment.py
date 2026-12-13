@@ -41,7 +41,7 @@ def prepare_ticket_alignment_overlays(document, expected_copies=3):
 
 def draw_ticket_alignment_overlays(painter, overlays, page_width):
     """Draw title at page center and address at the right edge of the 190mm sheet."""
-    right_edge = page_width * (199.0 / 210.0)
+    right_edge = page_width - (page_width / 190.0)  # 1mm inset on the 190mm printable sheet
     painter.save()
     painter.setLayoutDirection(Qt.RightToLeft)
     painter.setPen(QColor(17, 17, 17))
