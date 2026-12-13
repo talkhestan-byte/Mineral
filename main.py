@@ -1507,7 +1507,7 @@ class MineralScaleWindow(QMainWindow):
         else:
             logo_png = logo_png_data
         logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
-        image_tag = 'src="{}" width="57" height="57" style="width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="57" height="57" style="width:19mm;height:19mm;max-width:19mm;max-height:19mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1593,24 +1593,12 @@ class MineralScaleWindow(QMainWindow):
         def technical_line_html(line):
             if not line:
                 return '<p class="spec-line" align="right" dir="rtl">&nbsp;</p>'
-            segments = re.split(r"(\s+\|\s+)", line)
-            rendered = []
-            for segment in segments:
-                if re.fullmatch(r"\s+\|\s+", segment):
-                    rendered.append('<span dir="ltr" style="unicode-bidi:isolate"> | </span>')
-                    continue
-                if ":" in segment or "：" in segment:
-                    label, value = re.split(r"[:：]", segment, maxsplit=1)
-                    rendered.append(
-                        '<span dir="rtl" style="unicode-bidi:isolate">{}</span>'
-                        '<span dir="ltr" style="unicode-bidi:isolate"> {}</span>'.format(
-                            html_lib.escape(label.strip()) + ":",
-                            html_lib.escape(value.strip())
-                        )
-                    )
-                else:
-                    rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
-            return '<p class="spec-line" align="right" dir="rtl">{}</p>'.format("".join(rendered))
+            # Keep each technical sentence as one RTL text run. Splitting labels
+            # and numeric values into LTR spans caused punctuation and numbers
+            # to jump to the wrong side in Qt's HTML print engine.
+            return '<p class="spec-line" align="right" dir="rtl"><span dir="rtl" style="unicode-bidi:plaintext">{}</span></p>'.format(
+                html_lib.escape(line)
+            )
 
         technical_html = "".join(technical_line_html(line) for line in technical_lines)
         destination = str(customer.get("destination") or vehicle.get("destination") or "").strip()
