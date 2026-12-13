@@ -50,6 +50,7 @@ _configure_startup_logging()
 from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QDesktopServices, QPainter, QImage
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
+from modules.print_alignment import prepare_ticket_document_alignment
 
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1798,6 +1799,7 @@ class MineralScaleWindow(QMainWindow):
             # همین باعث شده بود کل بارنامه به شکل یک تصویر بسیار کوچک چاپ شود.
             # setTextWidth را حفظ می‌کنیم و سند را با عرض قابل چاپ اندازه می‌گیریم.
             document.setTextWidth(page_rect.width())
+            prepare_ticket_document_alignment(document)
 
             # QTextDocument.begin() فقط بلوک‌های سطح اصلی را می‌بیند و وارد
             # سلول‌های جدول نمی‌شود؛ بنابراین متن مشخصات فنی قبلاً اصلاً پیدا نمی‌شد.
