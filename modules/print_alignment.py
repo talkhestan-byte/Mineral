@@ -51,3 +51,24 @@ def draw_ticket_alignment_overlays(painter, overlays, page_width):
         # rectangle layout differences across PyQt5/Qt versions.
         painter.drawText(QPointF(x, baseline), text)
     painter.restore()
+
+
+def prepare_ticket_document_alignment(document, expected_copies=3):
+    """Apply a stable right-aligned base direction to each Persian address paragraph."""
+    count = 0
+    cursor = document.find("نشانی:")
+    while not cursor.isNull():
+        block_format = cursor.blockFormat()
+        block_format.setAlignment(Qt.AlignRight)
+        # Keep Persian shaping through Unicode bidi characters while giving Qt a
+        # left-to-right paragraph box whose right alignment is unambiguous.
+        block_format.setLayoutDirection(Qt.LeftToRight)
+        cursor.setBlockFormat(block_format)
+        count += 1
+        cursor = document.find("نشانی:", cursor)
+    if count != expected_copies:
+        raise RuntimeError(
+            "قالب چاپ باید {} نشانی داشته باشد؛ {} مورد پیدا شد.".format(
+                expected_copies, count
+            )
+        )
