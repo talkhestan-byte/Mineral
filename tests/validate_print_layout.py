@@ -31,6 +31,13 @@ def validate(target):
     else:
         fail("Target must be scale or server")
 
+    import faulthandler
+    faulthandler.enable(sys.stderr, all_threads=True)
+    print("Beginning app settings initialization", flush=True)
+    app_module.init_settings()
+    print("App settings initialization finished", flush=True)
+    app_module.init_settings = lambda: None
+
     sample_case = {
         "case_number": "1405-123",
         "case_date": "2026-12-13T08:35:20",
@@ -60,6 +67,7 @@ def validate(target):
 
     render = app_module.MineralScaleWindow.render_preview_layout
     for include_prices in (True, False):
+        print("Calling render_preview_layout include_prices={}".format(include_prices), flush=True)
         html = render(None, sample_case, include_prices=include_prices)
         print("HTML rendered include_prices={}".format(include_prices), flush=True)
 
