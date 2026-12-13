@@ -152,7 +152,7 @@ def validate(target):
     # Verify the actual rendered HTML layout using QTextLayout cursor geometry.
     # This avoids pixel-color masking and measures the real shaped RTL text runs.
     def rendered_text_bounds(markup, target_text):
-        markup = re.sub(r"<img\\b[^>]*>", "", markup, flags=re.IGNORECASE)
+        markup = re.sub(r"<img\b[^>]*>", "", markup, flags=re.IGNORECASE)
         probe = QTextDocument()
         probe.setDefaultFont(QFont("Tahoma", 9))
         probe.setDocumentMargin(0)
@@ -227,7 +227,7 @@ def validate(target):
             target, title_bounds, title_center, expected_title_center
         ))
 
-    address_bounds = rendered_text_bounds(html, "نشانی:\\u200f کیلومتر ۵۱ جاده همدان رزن")
+    address_bounds = rendered_text_bounds(html, "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن")
     print(
         "ALIGN_GEOMETRY address=({:.2f},{:.2f}) expected_right={:.2f}".format(
             address_bounds[0], address_bounds[1], expected_address_right
