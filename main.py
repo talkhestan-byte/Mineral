@@ -1483,12 +1483,6 @@ class MineralScaleWindow(QMainWindow):
         logo_image = QImage.fromData(logo_png_data)
         if logo_image.isNull():
             raise ValueError("خواندن فایل INSO.png ناموفق بود.")
-        # حاشیه سفید داخلی PNG باعث می‌شد با وجود بزرگ‌شدن عنصر، خود نشان کوچک و
-        # دور از لبه دیده شود. محدوده واقعی پیکسل‌های تیره را برش بده تا اندازه
-        # ۲۱٫۶ میلی‌متری روی خود نشان اعمال شود، نه فضای سفید اطراف آن.
-        logo_image = QImage.fromData(base64.b64decode(embedded_png.group(1)))
-        if logo_image.isNull():
-            raise ValueError("خواندن تصویر PNG نشان استاندارد ناموفق بود.")
         left, top = logo_image.width(), logo_image.height()
         right = bottom = -1
         for y in range(logo_image.height()):
@@ -1511,7 +1505,7 @@ class MineralScaleWindow(QMainWindow):
             image_buffer.close()
             logo_png = bytes(image_bytes)
         else:
-            logo_png = base64.b64decode(embedded_png.group(1))
+            logo_png = logo_png_data
         logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
         image_tag = 'src="{}" width="57" height="57" style="width:21.6mm;height:21.6mm;max-width:21.6mm;max-height:21.6mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
