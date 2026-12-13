@@ -185,8 +185,8 @@ def validate(target):
             found.mergeCharFormat(dark_format)
             matches += 1
             search.setPosition(found.selectionEnd())
-        if matches != 3:
         print("ALIGN_PROBE found {} matches".format(matches), flush=True)
+        if matches != 3:
             fail("{}: expected three visible instances of {!r}, found {}".format(
                 target, target_text, matches
             ))
@@ -206,8 +206,8 @@ def validate(target):
                 pixel = test_image.pixelColor(x, y)
                 if pixel.red() < 100 and pixel.green() < 100 and pixel.blue() < 100:
                     xs.append(x)
-        if not xs:
         print("ALIGN_PROBE scanned pixels {}..{}".format(min(xs), max(xs)) if xs else "ALIGN_PROBE no pixels", flush=True)
+        if not xs:
             fail("{}: no dark pixels found for {!r}; document size={:.1f}x{:.1f}".format(
                 target, target_text, size.width(), size.height()
             ))
@@ -219,16 +219,16 @@ def validate(target):
     expected_title_center = 105.0 * pixels_per_mm  # 10mm sheet margin + 95mm half-sheet
     expected_address_right = 199.0 * pixels_per_mm  # 10mm + 190mm - 1mm inset
 
-    title_bounds = rendered_dark_x(html, "شرکت تعاونی معدنی زرین ماسه")
     print("ALIGN_PROBE begin title measure", flush=True)
+    title_bounds = rendered_dark_x(html, "شرکت تعاونی معدنی زرین ماسه")
     title_center = (title_bounds[0] + title_bounds[1]) / 2.0
     if abs(title_center - expected_title_center) > 3:
         fail("{}: actual rendered title is not centered on A4 page; bounds={}, center={:.1f}, expected={:.1f}".format(
             target, title_bounds, title_center, expected_title_center
         ))
 
-    address_bounds = rendered_dark_x(html, "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن")
     print("ALIGN_PROBE begin address measure", flush=True)
+    address_bounds = rendered_dark_x(html, "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن")
     if abs(address_bounds[1] - expected_address_right) > 3:
         fail("{}: actual rendered address is not at the printable sheet right edge; bounds={}, right={:.1f}, expected={:.1f}".format(
             target, address_bounds, address_bounds[1], expected_address_right
