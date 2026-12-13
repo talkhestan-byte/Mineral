@@ -154,7 +154,7 @@ def validate(target):
     def rendered_dark_x(markup, target_text):
         # Remove raster logos and make borders white so only the selected text
         # contributes to the measured dark-pixel bounds.
-        markup = re.sub(r"<img\\b[^>]*>", "", markup, flags=re.IGNORECASE)
+        markup = re.sub(r"<img\b[^>]*>", "", markup, flags=re.IGNORECASE)
         markup = markup.replace("#222", "#fff")
         probe = QTextDocument()
         probe.setDefaultFont(QFont("Tahoma", 9))
