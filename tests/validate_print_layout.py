@@ -222,11 +222,6 @@ def validate(target):
         ),
         flush=True
     )
-    if abs(title_center - expected_title_center) > 3:
-        fail("{}: actual rendered title is not centered on A4 page; bounds={}, center={:.2f}, expected={:.2f}".format(
-            target, title_bounds, title_center, expected_title_center
-        ))
-
     address_bounds = rendered_text_bounds(html, "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن")
     print(
         "ALIGN_GEOMETRY address=({:.2f},{:.2f}) expected_right={:.2f}".format(
@@ -234,7 +229,17 @@ def validate(target):
         ),
         flush=True
     )
-    if abs(address_bounds[1] - expected_address_right) > 3:
+    title_error = abs(title_center - expected_title_center)
+    address_error = abs(address_bounds[1] - expected_address_right)
+    print(
+        "ALIGN_GEOMETRY errors title={:.2f}px address={:.2f}px".format(title_error, address_error),
+        flush=True
+    )
+    if title_error > 3:
+        fail("{}: actual rendered title is not centered on A4 page; bounds={}, center={:.2f}, expected={:.2f}".format(
+            target, title_bounds, title_center, expected_title_center
+        ))
+    if address_error > 3:
         fail("{}: actual rendered address is not at the printable sheet right edge; bounds={}, right={:.2f}, expected={:.2f}".format(
             target, address_bounds, address_bounds[1], expected_address_right
         ))
