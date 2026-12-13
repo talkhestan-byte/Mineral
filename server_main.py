@@ -285,10 +285,26 @@ class APIHandler(BaseHTTPRequestHandler):
             payload = self.read_json()
             payload["case_uuid"] = case_uuid
             with connect() as db:
-                row = db.execute("SELECT case_number FROM cases WHERE case_uuid=? AND is_deleted=0",
+                row = db.execute("SELECT case_number,payload_json FROM cases WHERE case_uuid=? AND is_deleted=0",
                                  (case_uuid,)).fetchone()
             if not row:
                 return self.send_json(404, {"success": False, "message": "بارنامه پیدا نشد."})
+            original_payload = json.loads(row["payload_json"] or "{}")
+            original_product = original_payload.get("product") or {}
+            new_product = payload.get("product") or {}
+            old_product_id = str(original_product.get("id") or "").strip()
+            new_product_id = str(new_product.get("id") or "").strip()
+            old_product_name = str(original_product.get("name") or "").strip()
+            new_product_name = str(new_product.get("name") or "").strip()
+            if (
+                (old_product_id and new_product_id and old_product_id != new_product_id)
+                or (old_product_name and new_product_name
+                    and old_product_name.casefold() != new_product_name.casefold())
+            ):
+                return self.send_json(409, {
+                    "success": False,
+                    "message": "مصالح بارنامه پس از صدور قابل تغییر نیست. برای مصالح متفاوت باید بارنامه جدید صادر شود."
+                })
             payload.setdefault("case_number", row["case_number"])
             store_case(payload)
             return self.send_json(200, {"success": True})
