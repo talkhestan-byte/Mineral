@@ -1654,9 +1654,10 @@ class MineralScaleWindow(QMainWindow):
                 if "مقصد:" in part:
                     destination = part.split("مقصد:", 1)[1].strip()
 
-        # فعلاً شماره بارنامه طبق درخواست ثابت و فقط «۱» چاپ می‌شود.
-        # شماره‌گذاری پویا در مرحله بعدی اضافه خواهد شد.
-        case_number_fa = "۱"
+        raw_case = str(case_data.get("case_number", "") or "").strip()
+        number_match = re.search(r"[0-9۰-۹]+", raw_case)
+        raw_sequence = number_match.group(0) if number_match else "1"
+        case_number_fa = fa_digits(raw_sequence)
 
         values = {
             "case_number": case_number_fa,
@@ -1694,7 +1695,7 @@ class MineralScaleWindow(QMainWindow):
         rendered_tickets = []
         for idx, ticket in enumerate(tickets):
             is_first = (idx == 0)
-            include_price_this = include_prices and not is_first
+            include_price_this = include_prices
             t = ticket
 
             t = t.replace("۱۴۰۵-۰۰۱۲۵", "@@CASE@@")
@@ -1719,9 +1720,12 @@ class MineralScaleWindow(QMainWindow):
                 t = t.replace("۳٬۹۹۶٬۰۰۰", "@@VAT@@")
                 t = t.replace("۱۰۰٬۰۰۰", "@@WEIGHFEE@@")
                 t = t.replace("۴۴٬۰۵۶٬۰۰۰", "@@TOTAL@@")
-                # هزینه حمل: در قالب مقدار ۰ است، در مالی اول
-                t = t.replace('<td class="value">۰</td><td class="label">هزینه حمل</td>',
-                              '<td class="value">@@FREIGHT@@</td><td class="label">هزینه حمل</td>')
+                # مقدار هزینه حمل در قالب، با وجود ویژگی‌های align/dir، دقیق جایگزین شود.
+                t = re.sub(
+                    r'(<td class="value"[^>]*>)۰(</td><td class="label"[^>]*>هزینه حمل</td>)',
+                    r'\1@@FREIGHT@@\2',
+                    t
+                )
             else:
                 t = t.replace("۱٬۲۰۰٬۰۰۰", "")
                 t = t.replace("۳۹٬۹۶۰٬۰۰۰", "")
