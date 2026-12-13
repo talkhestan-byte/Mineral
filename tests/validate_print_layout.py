@@ -149,94 +149,96 @@ def validate(target):
             target, include_prices, size.width(), size.height(), coverages
         ))
 
-    # Pixel-level proof: measure the actual HTML returned by render_preview_layout.
-    # This intentionally uses the full generated template and its real CSS rules.
-    def rendered_dark_x(markup, target_text):
-        print("ALIGN_PROBE start {}".format(target_text.encode("unicode_escape").decode("ascii")), flush=True)
-        # Remove raster logos and make borders white so only the selected text
-        # contributes to the measured dark-pixel bounds.
-        markup = re.sub(r"<img\b[^>]*>", "", markup, flags=re.IGNORECASE)
-        print("ALIGN_PROBE stripped images", flush=True)
-        markup = markup.replace("#222", "#fff")
+    # Verify the actual rendered HTML layout using QTextLayout cursor geometry.
+    # This avoids pixel-color masking and measures the real shaped RTL text runs.
+    def rendered_text_bounds(markup, target_text):
+        markup = re.sub(r"<img\\b[^>]*>", "", markup, flags=re.IGNORECASE)
         probe = QTextDocument()
         probe.setDefaultFont(QFont("Tahoma", 9))
         probe.setDocumentMargin(0)
         probe.setHtml(markup)
         probe.setTextWidth(800)
-        size = probe.documentLayout().documentSize()
-        print("ALIGN_PROBE HTML laid out size={:.1f}x{:.1f}".format(size.width(), size.height()), flush=True)
+        probe.documentLayout().documentSize()
 
-        white_format = QTextCharFormat()
-        white_format.setForeground(QColor(255, 255, 255))
-        whole_document = QTextCursor(probe)
-        whole_document.select(QTextCursor.Document)
-        whole_document.mergeCharFormat(white_format)
-        print("ALIGN_PROBE whitened document", flush=True)
-
-        dark_format = QTextCharFormat()
-        dark_format.setForeground(QColor(17, 17, 17))
         search = QTextCursor(probe)
         search.movePosition(QTextCursor.Start)
-        matches = 0
+        bounds = []
         while True:
             found = probe.find(target_text, search)
             if found.isNull():
                 break
-            found.mergeCharFormat(dark_format)
-            matches += 1
+            block = found.block()
+            layout = block.layout()
+            if layout.lineCount() != 1:
+                fail("{}: target text {!r} did not render on exactly one line".format(
+                    target, target_text.encode("unicode_escape").decode("ascii")
+                ))
+            line = layout.lineAt(0)
+            start_in_block = found.selectionStart() - block.position()
+            end_in_block = found.selectionEnd() - block.position()
+            start_x = line.cursorToX(start_in_block)
+            end_x = line.cursorToX(end_in_block)
+            if isinstance(start_x, tuple):
+                start_x = start_x[0]
+            if isinstance(end_x, tuple):
+                end_x = end_x[0]
+            layout_pos = layout.position()
+            line_pos = line.position()
+            absolute_start = layout_pos.x() + line_pos.x() + float(start_x)
+            absolute_end = layout_pos.x() + line_pos.x() + float(end_x)
+            left = min(absolute_start, absolute_end)
+            right = max(absolute_start, absolute_end)
+            bounds.append((left, right))
+            if len(bounds) == 1:
+                print(
+                    "ALIGN_GEOMETRY block=({:.2f},{:.2f},{:.2f},{:.2f}) "
+                    "layout=({:.2f},{:.2f}) line=({:.2f},{:.2f}) "
+                    "cursor=({:.2f},{:.2f})".format(
+                        probe.documentLayout().blockBoundingRect(block).x(),
+                        probe.documentLayout().blockBoundingRect(block).y(),
+                        probe.documentLayout().blockBoundingRect(block).width(),
+                        probe.documentLayout().blockBoundingRect(block).height(),
+                        layout_pos.x(), layout_pos.y(),
+                        line_pos.x(), line_pos.y(),
+                        left, right
+                    ),
+                    flush=True
+                )
             search.setPosition(found.selectionEnd())
-        print("ALIGN_PROBE found {} matches".format(matches), flush=True)
-        if matches != 3:
-            fail("{}: expected three visible instances of {!r}, found {}".format(
-                target, target_text, matches
-            ))
+        if len(bounds) != 3:
+            fail("{}: expected three rendered instances of text, found {}".format(target, len(bounds)))
+        return min(item[0] for item in bounds), max(item[1] for item in bounds)
 
-        test_image = QImage(800, 1200, QImage.Format_ARGB32_Premultiplied)
-        test_image.setDotsPerMeterX(3780)
-        test_image.setDotsPerMeterY(3780)
-        test_image.fill(Qt.white)
-        test_painter = QPainter(test_image)
-        probe.drawContents(test_painter)
-        test_painter.end()
-        print("ALIGN_PROBE painted image", flush=True)
-
-        xs = []
-        for y in range(test_image.height()):
-            for x in range(test_image.width()):
-                pixel = test_image.pixelColor(x, y)
-                if pixel.red() < 100 and pixel.green() < 100 and pixel.blue() < 100:
-                    xs.append(x)
-        print("ALIGN_PROBE scanned pixels {}..{}".format(min(xs), max(xs)) if xs else "ALIGN_PROBE no pixels", flush=True)
-        if not xs:
-            fail("{}: no dark pixels found for {!r}; document size={:.1f}x{:.1f}".format(
-                target, target_text, size.width(), size.height()
-            ))
-        return min(xs), max(xs)
-
-    # QImage is 96 dpi (3780 dots/m): convert the physical A4 coordinates
-    # to the same device-independent pixel scale used by QTextDocument.
+    # QImage's 96 dpi scale maps each millimeter to 3.78 device-independent pixels.
     pixels_per_mm = 3.78
-    expected_title_center = 105.0 * pixels_per_mm  # 10mm sheet margin + 95mm half-sheet
-    expected_address_right = 199.0 * pixels_per_mm  # 10mm + 190mm - 1mm inset
+    expected_title_center = 105.0 * pixels_per_mm
+    expected_address_right = 199.0 * pixels_per_mm
 
-    print("ALIGN_PROBE begin title measure", flush=True)
-    title_bounds = rendered_dark_x(html, "شرکت تعاونی معدنی زرین ماسه")
+    title_bounds = rendered_text_bounds(html, "شرکت تعاونی معدنی زرین ماسه")
     title_center = (title_bounds[0] + title_bounds[1]) / 2.0
+    print(
+        "ALIGN_GEOMETRY title=({:.2f},{:.2f}) center={:.2f} expected={:.2f}".format(
+            title_bounds[0], title_bounds[1], title_center, expected_title_center
+        ),
+        flush=True
+    )
     if abs(title_center - expected_title_center) > 3:
-        fail("{}: actual rendered title is not centered on A4 page; bounds={}, center={:.1f}, expected={:.1f}".format(
+        fail("{}: actual rendered title is not centered on A4 page; bounds={}, center={:.2f}, expected={:.2f}".format(
             target, title_bounds, title_center, expected_title_center
         ))
 
-    print("ALIGN_PROBE begin address measure", flush=True)
-    address_bounds = rendered_dark_x(html, "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن")
+    address_bounds = rendered_text_bounds(html, "نشانی:\\u200f کیلومتر ۵۱ جاده همدان رزن")
+    print(
+        "ALIGN_GEOMETRY address=({:.2f},{:.2f}) expected_right={:.2f}".format(
+            address_bounds[0], address_bounds[1], expected_address_right
+        ),
+        flush=True
+    )
     if abs(address_bounds[1] - expected_address_right) > 3:
-        fail("{}: actual rendered address is not at the printable sheet right edge; bounds={}, right={:.1f}, expected={:.1f}".format(
+        fail("{}: actual rendered address is not at the printable sheet right edge; bounds={}, right={:.2f}, expected={:.2f}".format(
             target, address_bounds, address_bounds[1], expected_address_right
         ))
-    print("{} actual HTML pixel bounds: title={}, address={}".format(
-        target, title_bounds, address_bounds
-    ))
-    print("Qt print-layout actual HTML alignment checks passed")
+    print("Qt print-layout actual HTML geometry checks passed")
 
 
 if __name__ == "__main__":
