@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import html as html_lib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -74,8 +75,23 @@ def validate(target):
 
         if html.count('<div class="ticket">') != 3:
             fail("{}: expected exactly three rendered ticket copies".format(target))
-        if html.count("۷۷۷") != 3:
-            fail("{}: the actual case number must appear identically on all three copies".format(target))
+        printed_case_numbers = re.findall(
+            r"شماره بارنامه:.*?<b>(.*?)</b>",
+            html,
+            flags=re.DOTALL
+        )
+        digit_translation = str.maketrans(
+            "0123456789٠١٢٣٤٥٦٧٨٩",
+            "۰۱۲۳۴۵۶۷۸۹۰۱۲۳۴۵۶۷۸۹"
+        )
+        normalized_case_numbers = [
+            html_lib.unescape(value).strip().translate(digit_translation)
+            for value in printed_case_numbers
+        ]
+        if normalized_case_numbers != ["۷۷۷", "۷۷۷", "۷۷۷"]:
+            fail("{}: the actual case number must appear identically on all three copies; found {}".format(
+                target, normalized_case_numbers
+            ))
         if html.count("شن کوهی بادامی") != 3:
             fail("{}: the selected material must appear identically on all three copies".format(target))
         if "@@" in html:
