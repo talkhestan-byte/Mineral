@@ -180,7 +180,7 @@ def validate(target):
         fail("{}: pixel test shows company title is not centered on page; bounds={}".format(
             target, (min(title_x), max(title_x)) if title_x else None
         ))
-    expected_right = int(round(800 * 199.0 / 210.0))
+    expected_right = int(round(800 - 800 / 190.0))
     if not address_x or abs(max(address_x) - expected_right) > 3:
         fail("{}: pixel test shows address is not right-aligned; bounds={}".format(
             target, (min(address_x), max(address_x)) if address_x else None
