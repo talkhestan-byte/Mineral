@@ -1558,7 +1558,7 @@ class MineralScaleWindow(QMainWindow):
         except Exception:
             # Keep printing available if Pillow cannot process the optional crop.
             logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png_data).decode("ascii")
-        image_tag = 'src="{}" width="95" height="95" style="width:19mm;height:19mm;max-width:19mm;max-height:19mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
+        image_tag = 'src="{}" width="95" height="95" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;margin:0;padding:0;border:0;"'.format(logo_data_uri)
         template = template.replace('src="INSO.svg"', image_tag)
 
         customer = case_data.get("customer", {}) or {}
@@ -1620,7 +1620,7 @@ class MineralScaleWindow(QMainWindow):
             # Separate fineness and moisture into their own rows; do not let
             # mixed Persian/Latin text reorder punctuation or values in Qt.
             raw_line = raw_line.strip().lstrip(":： ").strip()
-            moisture_match = re.search(r"(درصد\\s*رطوبت(?:\\s*موجود)?\\s*[:：]?\\s*.*)$", raw_line)
+            moisture_match = re.search(r"(درصد\s*رطوبت(?:\s*موجود)?\s*[:：]?\s*.*)$", raw_line)
             if moisture_match and "مدول نرمی" in raw_line:
                 fineness_part = raw_line[:moisture_match.start()].strip(" ؛،|:：")
                 moisture_part = moisture_match.group(1).strip(" ؛،|:：")
@@ -1633,10 +1633,10 @@ class MineralScaleWindow(QMainWindow):
 
         normalized_lines = []
         for line in technical_lines:
-            line = re.sub(r"^[:：]\\s*", "", line)
-            line = re.sub(r"(مدول\\s*نرمی(?:\\s*مبنا)?)\\s*[:：]?", r"\\1:", line)
-            line = re.sub(r"(درصد\\s*رطوبت(?:\\s*موجود)?)\\s*[:：]?", r"\\1:", line)
-            line = re.sub(r"\\s*[:：]\\s*", ": ", line).strip()
+            line = re.sub(r"^[:：]\s*", "", line)
+            line = re.sub(r"(مدول\s*نرمی(?:\s*مبنا)?)\s*[:：]?", r"\1:", line)
+            line = re.sub(r"(درصد\s*رطوبت(?:\s*موجود)?)\s*[:：]?", r"\1:", line)
+            line = re.sub(r"\s*[:：]\s*", ": ", line).strip()
             normalized_lines.append(fa_digits(line))
         technical_lines = normalized_lines[:4]
         technical_lines.extend([""] * (4 - len(technical_lines)))
