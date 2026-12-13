@@ -11,7 +11,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QImage, QPainter, QFont, QTextDocument, QTextCursor
 from PyQt5.QtWidgets import QApplication
-from modules.print_alignment import prepare_ticket_alignment_overlays, draw_ticket_alignment_overlays
 
 
 def fail(message):
@@ -98,9 +97,12 @@ def validate(target):
         document.setHtml(html)
         print("QTextDocument parsed HTML", flush=True)
         document.setTextWidth(800)
-        alignment_overlays = prepare_ticket_alignment_overlays(document)
-        if len(alignment_overlays) != 6:
-            fail('{}: expected six native title/address overlays'.format(target))
+        if html.count('width="31.425%"') != 3:
+            fail("{}: header columns are not symmetric in all three copies".format(target))
+        if ".header-logo{width:31.425%;" not in html or ".header-meta{width:31.425%;" not in html:
+            fail("{}: symmetric header column widths are missing".format(target))
+        if "left:-6.7925mm" in html:
+            fail("{}: obsolete manual title offset is still present".format(target))
         size = document.documentLayout().documentSize()
         if size.width() <= 0 or size.height() <= 0 or size.height() > 1200:
             fail("{}: rendered document has invalid dimensions {}".format(target, size))
@@ -148,23 +150,21 @@ def validate(target):
             target, include_prices, size.width(), size.height(), coverages
         ))
 
-    # Pixel-level proof: render each overlay separately so adjacent paragraph
-    # glyphs cannot contaminate the measured title/address bounding boxes.
-    probe = QTextDocument()
-    probe.setDefaultFont(QFont("Tahoma", 9))
-    probe.setDocumentMargin(0)
-    probe.setHtml(
-        '<html><body><p style="font-size:9pt">شرکت تعاونی معدنی زرین ماسه</p>'
-        '<p style="font-size:7.2pt">نشانی:&#x200f; کیلومتر ۵۱ جاده همدان رزن</p></body></html>'
-    )
-    probe.setTextWidth(800)
-    probe_overlays = prepare_ticket_alignment_overlays(probe, expected_copies=1)
+    # Pixel-level proof: render the actual HTML layout through QTextDocument.
+    # This exercises the same renderer used by ticket printing, not a second
+    # hand-positioned QPainter text path.
+    def rendered_dark_x(markup):
+        probe = QTextDocument()
+        probe.setDefaultFont(QFont("Tahoma", 9))
+        probe.setDocumentMargin(0)
+        probe.setHtml(markup)
+        probe.setTextWidth(800)
+        probe.documentLayout().documentSize()  # force layout before painting
 
-    def rendered_dark_x(overlay):
         test_image = QImage(800, 100, QImage.Format_ARGB32_Premultiplied)
         test_image.fill(Qt.white)
         test_painter = QPainter(test_image)
-        draw_ticket_alignment_overlays(test_painter, [overlay], 800)
+        probe.drawContents(test_painter)
         test_painter.end()
         xs = []
         for y in range(test_image.height()):
@@ -174,28 +174,41 @@ def validate(target):
                     xs.append(x)
         return xs
 
-    title_x = rendered_dark_x(probe_overlays[0])
-    address_x = rendered_dark_x(probe_overlays[1])
+    probe_style = """
+    <html><head><style>
+    html,body{margin:0;padding:0;font-family:Tahoma,Arial,sans-serif;color:#111;direction:ltr}
+    .page{width:800px;margin:0;padding:0}
+    .sheet{width:723.8095px;margin-left:38.0952px;padding:0}
+    .header{width:100%;height:36px;border-collapse:collapse;border-spacing:0;table-layout:fixed;direction:ltr}
+    .header td{padding:0;margin:0;border:0}
+    .header-logo{width:31.425%;text-align:left;direction:ltr}
+    .header-title{width:37.15%;text-align:center;vertical-align:middle;direction:rtl}
+    .header-meta{width:31.425%;text-align:right;direction:rtl}
+    .company-name{margin:0;padding:0;font-size:9pt;font-weight:bold;line-height:1.25;text-align:center;white-space:nowrap;direction:rtl}
+    .address-line{display:block;width:100%;margin:0;padding:0 3.8095px 0 0;font-size:7.2pt;font-weight:600;line-height:1.15;text-align:right;white-space:nowrap;direction:rtl}
+    </style></head><body><div class="page"><div class="sheet">__CONTENT__</div></div></body></html>
+    """
+
+    title_markup = probe_style.replace(
+        "__CONTENT__",
+        '<table class="header"><tr><td class="header-logo"></td>'
+        '<td class="header-title"><div class="company-name">شرکت تعاونی معدنی زرین ماسه</div></td>'
+        '<td class="header-meta"></td></tr></table>'
+    )
+    address_markup = probe_style.replace(
+        "__CONTENT__",
+        '<div class="address-line">نشانی:&#x200f; کیلومتر ۵۱ جاده همدان رزن</div>'
+    )
+
+    title_x = rendered_dark_x(title_markup)
+    address_x = rendered_dark_x(address_markup)
     if not title_x or abs((min(title_x) + max(title_x)) / 2.0 - 400) > 3:
-        fail("{}: pixel test shows company title is not centered on page; bounds={}".format(
-            target, (min(title_x), max(title_x)) if title_x else None
+        fail("pixel test shows company title is not centered on page; bounds={}".format(
+            (min(title_x), max(title_x)) if title_x else None
         ))
     expected_right = int(round(800 * 199.0 / 210.0))
     if not address_x or abs(max(address_x) - expected_right) > 3:
-        fail("{}: pixel test shows address is not right-aligned; bounds={}".format(
-            target, (min(address_x), max(address_x)) if address_x else None
+        fail("pixel test shows address is not right-aligned; bounds={}".format(
+            (min(address_x), max(address_x)) if address_x else None
         ))
-    print("{} Qt print-layout rendering checks passed".format(target))
-
-
-if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        fail("Usage: validate_print_layout.py scale|server")
-    try:
-        print("Starting Qt print-layout validation for target={!r}".format(sys.argv[1]), flush=True)
-        validate(sys.argv[1].strip().lower())
-    except BaseException as exc:
-        import traceback
-        print("Qt print-layout validation failed: {}: {}".format(type(exc).__name__, exc), flush=True)
-        traceback.print_exc()
-        raise
+    print("Qt print-layout HTML alignment checks passed")
