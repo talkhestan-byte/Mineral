@@ -297,9 +297,8 @@ class APIHandler(BaseHTTPRequestHandler):
             old_product_name = str(original_product.get("name") or "").strip()
             new_product_name = str(new_product.get("name") or "").strip()
             if (
-                (old_product_id and new_product_id and old_product_id != new_product_id)
-                or (old_product_name and new_product_name
-                    and old_product_name.casefold() != new_product_name.casefold())
+                (old_product_id and old_product_id != new_product_id)
+                or (old_product_name and old_product_name.casefold() != new_product_name.casefold())
             ):
                 return self.send_json(409, {
                     "success": False,
