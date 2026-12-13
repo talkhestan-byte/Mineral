@@ -1,0 +1,45 @@
+# -*- coding: utf-8 -*-
+"""Deterministic title/address positioning for native Qt ticket printing."""
+from PyQt5.QtCore import Qt, QRectF
+from PyQt5.QtGui import QColor
+
+COMPANY_TITLE = "شرکت تعاونی معدنی زرین ماسه"
+COMPANY_ADDRESS = "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن"
+
+
+def prepare_ticket_alignment_overlays(document, expected_copies=3):
+    """Hide the HTML-rendered copies and capture their exact vertical positions."""
+    overlays = []
+    for text, alignment in ((COMPANY_TITLE, "center"), (COMPANY_ADDRESS, "right")):
+        cursor = document.find(text)
+        while not cursor.isNull():
+            block_rect = document.documentLayout().blockBoundingRect(cursor.block())
+            font = cursor.charFormat().font()
+            hidden_format = cursor.charFormat()
+            hidden_format.setForeground(QColor(255, 255, 255))
+            cursor.mergeCharFormat(hidden_format)
+            overlays.append((text, alignment, block_rect, font))
+            cursor = document.find(text, cursor)
+    if len(overlays) != expected_copies * 2:
+        raise RuntimeError(
+            "قالب چاپ باید {} عنوان و نشانی داشته باشد؛ {} مورد پیدا شد.".format(
+                expected_copies * 2, len(overlays)
+            )
+        )
+    return overlays
+
+
+def draw_ticket_alignment_overlays(painter, overlays, page_width):
+    """Draw title at page center and address at the right edge of the 190mm sheet."""
+    # برگه ۱۹۰ میلی‌متر عرض دارد و از هر طرف ۱۰ میلی‌متر حاشیه دارد؛
+    # یک میلی‌متر نیز برای فاصله داخلی انتهای راست نشانی حفظ می‌شود.
+    right_edge = page_width * (199.0 / 210.0)
+    painter.save()
+    painter.setPen(QColor(17, 17, 17))
+    for text, alignment, block_rect, font in overlays:
+        painter.setFont(font)
+        width = page_width if alignment == "center" else right_edge
+        flags = Qt.AlignVCenter | Qt.TextSingleLine
+        flags |= Qt.AlignHCenter if alignment == "center" else Qt.AlignRight
+        painter.drawText(QRectF(0.0, block_rect.top(), width, block_rect.height()), flags, text)
+    painter.restore()

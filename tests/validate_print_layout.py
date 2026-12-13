@@ -11,6 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QImage, QPainter, QFont, QTextDocument, QTextCursor
 from PyQt5.QtWidgets import QApplication
+from modules.print_alignment import prepare_ticket_alignment_overlays, draw_ticket_alignment_overlays
 
 
 def fail(message):
@@ -97,6 +98,9 @@ def validate(target):
         document.setHtml(html)
         print("QTextDocument parsed HTML", flush=True)
         document.setTextWidth(800)
+        alignment_overlays = prepare_ticket_alignment_overlays(document)
+        if len(alignment_overlays) != 6:
+            fail('{}: expected six native title/address overlays'.format(target))
         size = document.documentLayout().documentSize()
         if size.width() <= 0 or size.height() <= 0 or size.height() > 1200:
             fail("{}: rendered document has invalid dimensions {}".format(target, size))
@@ -107,6 +111,7 @@ def validate(target):
         image.fill(Qt.white)
         painter = QPainter(image)
         document.drawContents(painter)
+        draw_ticket_alignment_overlays(painter, alignment_overlays, 800)
         painter.end()
         print("QTextDocument painted into QImage", flush=True)
 
@@ -143,6 +148,41 @@ def validate(target):
             target, include_prices, size.width(), size.height(), coverages
         ))
 
+    # Pixel-level proof on a minimal page, independent of surrounding ticket columns.
+    probe = QTextDocument()
+    probe.setDefaultFont(QFont("Tahoma", 9))
+    probe.setDocumentMargin(0)
+    probe.setHtml(
+        '<html><body><p style="font-size:9pt">شرکت تعاونی معدنی زرین ماسه</p>'
+        '<p style="font-size:7.2pt">نشانی:&#x200f; کیلومتر ۵۱ جاده همدان رزن</p></body></html>'
+    )
+    probe.setTextWidth(800)
+    probe_overlays = prepare_ticket_alignment_overlays(probe, expected_copies=1)
+    probe_image = QImage(800, 100, QImage.Format_ARGB32_Premultiplied)
+    probe_image.fill(Qt.white)
+    probe_painter = QPainter(probe_image)
+    probe.drawContents(probe_painter)
+    draw_ticket_alignment_overlays(probe_painter, probe_overlays, 800)
+    probe_painter.end()
+    title_rect = probe_overlays[0][2]
+    address_rect = probe_overlays[1][2]
+    def dark_x_values(rect):
+        values = []
+        top = max(0, int(rect.top()) - 2)
+        bottom = min(probe_image.height(), int(rect.bottom()) + 3)
+        for y in range(top, bottom):
+            for x in range(probe_image.width()):
+                pixel = probe_image.pixelColor(x, y)
+                if pixel.red() < 100 and pixel.green() < 100 and pixel.blue() < 100:
+                    values.append(x)
+        return values
+    title_x = dark_x_values(title_rect)
+    address_x = dark_x_values(address_rect)
+    if not title_x or abs((min(title_x) + max(title_x)) / 2.0 - 400) > 3:
+        fail("{}: pixel test shows company title is not centered on page".format(target))
+    expected_right = int(round(800 * 199.0 / 210.0))
+    if not address_x or abs(max(address_x) - expected_right) > 3:
+        fail("{}: pixel test shows address is not right-aligned".format(target))
     print("{} Qt print-layout rendering checks passed".format(target))
 
 
