@@ -1517,8 +1517,19 @@ class MineralScaleWindow(QMainWindow):
             image_buffer.close()
             logo_png = bytes(image_bytes)
         logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
-        image_tag = 'src="{}" width="57" height="57" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;object-fit:contain;margin:0;padding:0;"'.format(logo_data_uri)
-        template = template.replace('src="INSO.svg"', image_tag)
+        image_tag = '<img src="{}" width="57" height="57" alt="نشان سازمان ملی استاندارد" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;margin:0;padding:0;border:0;" />'.format(logo_data_uri)
+        template, logo_replacements = re.subn(
+            r'<img\b(?=[^>]*\bsrc="INSO\.svg")[^>]*>',
+            lambda _match: image_tag,
+            template,
+            count=3,
+        )
+        if logo_replacements != 3:
+            raise ValueError(
+                "قالب چاپ باید دقیقاً سه تصویر نشان استاندارد داشته باشد؛ {} مورد جایگزین شد.".format(
+                    logo_replacements
+                )
+            )
 
         customer = case_data.get("customer", {}) or {}
         driver = case_data.get("driver", {}) or {}
@@ -1766,7 +1777,7 @@ class MineralScaleWindow(QMainWindow):
             printer.setOutputFormat(QPrinter.NativeFormat)
             printer.setPageSize(QPrinter.A4)
             printer.setOrientation(QPrinter.Portrait)
-            printer.setFullPage(False)
+            printer.setFullPage(True)
             printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
 
             printer_name = default_info.printerName()
@@ -1827,9 +1838,8 @@ class MineralScaleWindow(QMainWindow):
                 dpi_x = float(printer.logicalDpiX() or 72)
                 dpi_y = float(printer.logicalDpiY() or 72)
                 painter.scale(dpi_x / 72.0, dpi_y / 72.0)
-                # در حالت FullPage=False مبدأ QPainter روی ناحیه قابل چاپ است؛
-                # افزودن page_rect.left/top حاشیه را دوبار اعمال می‌کند و محتوا را
-                # به پایین صفحه می‌راند. فقط ناحیه قابل چاپ را محدود می‌کنیم.
+                # FullPage=True مبدأ QPainter را گوشه کاغذ قرار می‌دهد؛ حاشیه ۱۰ میلی‌متری
+                # از قبل در قالب HTML تعریف شده و در هر دو برنامه یکسان حفظ می‌شود.
                 painter.setClipRect(
                     0, 0, int(page_rect.width()), int(page_rect.height())
                 )

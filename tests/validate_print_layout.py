@@ -1,0 +1,132 @@
+import os
+import re
+import sys
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QImage, QPainter, QFont, QTextDocument, QTextCursor
+from PyQt5.QtWidgets import QApplication
+
+
+def fail(message):
+    raise AssertionError(message)
+
+
+def validate(target):
+    QApplication.instance() or QApplication(["print-layout-validation"])
+    if target == "scale":
+        import main as app_module
+    elif target == "server":
+        import server_ui as app_module
+    else:
+        fail("Target must be scale or server")
+
+    sample_case = {
+        "case_number": "1405-123",
+        "case_date": "2026-12-13T08:35:20",
+        "created_at": "2026-12-13T08:35:20",
+        "customer": {"name": "مشتری آزمایشی", "destination": "مقصد آزمایشی"},
+        "driver": {"name": "راننده آزمایشی", "phone": "09121234567"},
+        "vehicle": {"plate": "18 34 پ 543"},
+        "product": {
+            "name": "شن کوهی بادامی",
+            "technical_details": "مدول نرمی: ۲٫۵\nدرصد رطوبت: ۳"
+        },
+        "weighing": {
+            "gross_weight_kg": 48500,
+            "tare_weight_kg": 15200,
+            "net_weight_kg": 33300
+        },
+        "sale": {
+            "sale_type": "cash",
+            "unit_price": 1200000,
+            "amount_without_vat": 39960000,
+            "vat_amount": 3996000,
+            "weighing_fee": 100000,
+            "freight_amount": 0,
+            "total_amount": 44056000
+        }
+    }
+
+    render = app_module.MineralScaleWindow.render_preview_layout
+    for include_prices in (True, False):
+        html = render(None, sample_case, include_prices=include_prices)
+
+        if html.count('<div class="ticket">') != 3:
+            fail("{}: expected exactly three rendered ticket copies".format(target))
+        if html.count('class="address-line"') != 3:
+            fail("{}: address row is not present in all three copies".format(target))
+        if 'class="address-rule"' in html:
+            fail("{}: obsolete background-only address rule still exists".format(target))
+        if html.count(".signature td{border-top:1px solid #222;") != 1:
+            fail("{}: signature table does not define the continuous top rule".format(target))
+
+        image_tags = re.findall(r"<img\b[^>]*>", html, flags=re.IGNORECASE)
+        if len(image_tags) != 3:
+            fail("{}: expected exactly three logo images".format(target))
+        for index, tag in enumerate(image_tags, start=1):
+            if tag.count('width="57"') != 1 or tag.count('height="57"') != 1:
+                fail("{}: logo {} does not have one deterministic 57x57 size: {}".format(target, index, tag))
+            if 'width="95"' in tag or 'height="95"' in tag:
+                fail("{}: original 95px logo dimensions survived in the generated image tag".format(target))
+            if "width:15mm" not in tag or "height:15mm" not in tag:
+                fail("{}: logo {} does not carry the 15mm display size".format(target, index))
+
+        document = QTextDocument()
+        document.setDefaultFont(QFont("Tahoma", 9))
+        document.setDocumentMargin(0)
+        document.setHtml(html)
+        document.setTextWidth(800)
+        size = document.documentLayout().documentSize()
+        if size.width() <= 0 or size.height() <= 0 or size.height() > 1200:
+            fail("{}: rendered document has invalid dimensions {}".format(target, size))
+
+        image = QImage(800, 1200, QImage.Format_ARGB32_Premultiplied)
+        image.setDotsPerMeterX(3780)
+        image.setDotsPerMeterY(3780)
+        image.fill(Qt.white)
+        painter = QPainter(image)
+        document.drawContents(painter)
+        painter.end()
+
+        signature_positions = []
+        search = QTextCursor(document)
+        search.movePosition(QTextCursor.Start)
+        while True:
+            found = document.find("امضا خریدار", search)
+            if found.isNull():
+                break
+            block_rect = document.documentLayout().blockBoundingRect(found.block())
+            signature_positions.append(int(round(block_rect.top())))
+            search.setPosition(found.selectionEnd())
+
+        if len(signature_positions) != 3:
+            fail("{}: expected three signature labels, found {}".format(target, len(signature_positions)))
+
+        coverages = []
+        for position in signature_positions:
+            best = 0
+            for y in range(max(0, position - 12), min(image.height(), position + 3)):
+                dark_pixels = 0
+                for x in range(10, 790):
+                    pixel = image.pixelColor(x, y)
+                    if pixel.red() < 150 and pixel.green() < 150 and pixel.blue() < 150:
+                        dark_pixels += 1
+                best = max(best, dark_pixels)
+            coverage = best / 780.0
+            coverages.append(round(coverage, 3))
+            if coverage < 0.70:
+                fail("{}: full-width separator not visible above a signature (coverage={:.3f}, y={})".format(target, coverage, position))
+
+        print("{} include_prices={}: document={:.1f}x{:.1f}px; separator coverages={}".format(
+            target, include_prices, size.width(), size.height(), coverages
+        ))
+
+    print("{} Qt print-layout rendering checks passed".format(target))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        fail("Usage: validate_print_layout.py scale|server")
+    validate(sys.argv[1].strip().lower())
