@@ -108,6 +108,23 @@ jobs:
           این بسته برنامه باسکول است و شامل برنامه سرور نمی‌شود.
           '@ | Set-Content -Encoding UTF8 "$package/README-SCALE.txt"
 
+      - name: Smoke-test packaged Qt WebEngine and PDF printing
+        shell: pwsh
+        env:
+          QTWEBENGINE_DISABLE_SANDBOX: "1"
+          QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu --disable-gpu-compositing"
+        run: |
+          $testRoot = Join-Path $env:RUNNER_TEMP "باسکول"
+          New-Item -ItemType Directory -Force $testRoot | Out-Null
+          Copy-Item "dist/BaskolZarin-Package/*" $testRoot -Recurse -Force
+          $exe = Join-Path $testRoot "BaskolZarin.exe"
+          $process = Start-Process -FilePath $exe -ArgumentList "--webengine-smoke-test" -WorkingDirectory $testRoot -PassThru -Wait
+          if ($process.ExitCode -ne 0) {
+            $log = Join-Path $env:LOCALAPPDATA "MineralZarin/logs/scale-startup.log"
+            if (Test-Path $log) { Get-Content $log -Tail 100 }
+            throw "Packaged Qt WebEngine/PDF smoke test failed with exit code $($process.ExitCode)."
+          }
+
       - name: Upload weighbridge artifact
         uses: actions/upload-artifact@v4
         with:
