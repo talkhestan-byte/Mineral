@@ -114,7 +114,7 @@ jobs:
           QTWEBENGINE_DISABLE_SANDBOX: "1"
           QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu"
         run: python -u -X faulthandler tests/validate_drag_drop_layout.py
-
+\n      - name: Verify compact four-row financial print layout in Chromium\n        env:\n          QTWEBENGINE_DISABLE_SANDBOX: "1"\n          QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu"\n        run: python -u -X faulthandler tests/validate_financial_print_layout.py\n
       - name: Build onedir weighbridge executable
         shell: pwsh
         run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --icon icon.ico --add-data "icon.ico;." --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --hidden-import PyQt6.QtWebEngineWidgets --hidden-import PyQt6.QtWebEngineCore main.py
