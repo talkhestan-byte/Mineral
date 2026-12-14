@@ -194,7 +194,7 @@ def inject_layout_runtime(html, editable=False, layout=None):
 def open_print_layout_editor(parent, html, asset_path):
     """Show an A4 WYSIWYG editor; dragging an item moves it on all three copies."""
     if QWebEngineView is None:
-        raise RuntimeError("ماژول نمایشگر ویرایش چیدمان نصب نیست. بسته PyQtWebEngine باید همراه برنامه نصب شود.")
+        raise RuntimeError("ماژول نمایشگر ویرایش چیدمان نصب نیست. بسته PyQt6-WebEngine باید همراه برنامه نصب شود.")
 
     dialog = QDialog(parent)
     dialog.setWindowTitle("ویرایش آزاد چیدمان بارنامه")
@@ -255,7 +255,7 @@ def open_print_layout_editor(parent, html, asset_path):
 def print_html_to_printer(parent, html, asset_path, printer=None):
     """Print the exact Chromium-rendered HTML used by the drag-and-drop editor."""
     if QWebEngineView is None:
-        raise RuntimeError("برای چاپ با چیدمان آزاد، نصب PyQtWebEngine الزامی است.")
+        raise RuntimeError("برای چاپ با چیدمان آزاد، نصب PyQt6-WebEngine الزامی است.")
 
     if printer is None:
         # Let Qt/Windows resolve the current default printer. Do not inspect,
