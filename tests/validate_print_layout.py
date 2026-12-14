@@ -146,8 +146,10 @@ def validate(target):
             fail("{}: address row is not present in all three copies".format(target))
         if 'class="address-rule"' in html:
             fail("{}: obsolete background-only address rule still exists".format(target))
-        if html.count(".signature td{border-top:1px solid #222;") != 1:
-            fail("{}: signature table does not define the continuous top rule".format(target))
+        if html.count('class="signature-rule"') != 3:
+            fail("{}: expected one full-width separator above each signature row".format(target))
+        if ".signature-rule{width:100%;height:0;border:0;border-top:1px solid #222;" not in html:
+            fail("{}: signature separator must be a full-width horizontal rule".format(target))
 
         image_tags = re.findall(r"<img\b[^>]*>", html, flags=re.IGNORECASE)
         if len(image_tags) != 3:
