@@ -2,11 +2,12 @@
 """Drag-and-drop editor and Chromium print renderer for the three-copy ticket."""
 import json
 import os
+import tempfile
 
 from PyQt6.QtCore import Qt, QEventLoop, QTimer, QUrl
 from PyQt6.QtGui import QPageSize, QPageLayout
 from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
+    QApplication, QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
 )
 from PyQt6.QtPrintSupport import QPrinter, QPrinterInfo
 
@@ -305,3 +306,93 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
     if not print_state["done"] or not print_state["ok"]:
         raise RuntimeError("ارسال بارنامه به چاپگر ناموفق بود.")
     return True
+
+
+
+def run_webengine_smoke_test():
+    """Exercise Chromium rendering and PDF printing in the packaged application."""
+    if QWebEngineView is None:
+        raise RuntimeError("Qt WebEngine is unavailable in this package.")
+
+    app = QApplication.instance()
+    if app is None:
+        QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+        app = QApplication(["BaskolZarin", "--webengine-smoke-test"])
+
+    fd, pdf_path = tempfile.mkstemp(prefix="mineral-webengine-", suffix=".pdf")
+    os.close(fd)
+    os.unlink(pdf_path)
+
+    view = QWebEngineView()
+    view.resize(900, 650)
+    view.setZoomFactor(1.0)
+    view.show()
+
+    try:
+        load_loop = QEventLoop()
+        load_state = {"ok": False}
+
+        def loaded(ok):
+            load_state["ok"] = bool(ok)
+            load_loop.quit()
+
+        view.loadFinished.connect(loaded)
+        view.setHtml(
+            "<!doctype html><html><head><meta charset='utf-8'>"
+            "<style>body{font-family:Arial;padding:24px}h1{color:#174a72}</style>"
+            "</head><body><h1>Mineral WebEngine OK</h1>"
+            "<p>PDF print pipeline verification.</p></body></html>"
+        )
+        QTimer.singleShot(30000, load_loop.quit)
+        load_loop.exec()
+        if not load_state["ok"]:
+            raise RuntimeError("Qt WebEngine failed to load the smoke-test HTML.")
+
+        js_loop = QEventLoop()
+        js_state = {"value": None}
+
+        def javascript_finished(value):
+            js_state["value"] = value
+            js_loop.quit()
+
+        view.page().runJavaScript("document.body.innerText", javascript_finished)
+        QTimer.singleShot(15000, js_loop.quit)
+        js_loop.exec()
+        if "Mineral WebEngine OK" not in str(js_state["value"] or ""):
+            raise RuntimeError("Qt WebEngine JavaScript/DOM smoke test failed.")
+
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+        printer.setOutputFileName(pdf_path)
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        printer.setPageOrientation(QPageLayout.Orientation.Portrait)
+
+        print_loop = QEventLoop()
+        print_state = {"done": False, "ok": False}
+
+        def printed(ok):
+            print_state["done"] = True
+            print_state["ok"] = bool(ok)
+            print_loop.quit()
+
+        view.page().print(printer, printed)
+        QTimer.singleShot(45000, print_loop.quit)
+        print_loop.exec()
+        if not print_state["done"] or not print_state["ok"]:
+            raise RuntimeError("Qt WebEngine failed to print the smoke-test PDF.")
+
+        if not os.path.isfile(pdf_path) or os.path.getsize(pdf_path) < 1000:
+            raise RuntimeError("Qt WebEngine produced an empty or missing PDF.")
+        with open(pdf_path, "rb") as pdf_file:
+            pdf_data = pdf_file.read()
+        if not pdf_data.startswith(b"%PDF-") or b"%%EOF" not in pdf_data[-2048:]:
+            raise RuntimeError("The generated smoke-test file is not a valid PDF.")
+
+        print("WEBENGINE_SMOKE_TEST_OK")
+        return True
+    finally:
+        view.close()
+        view.deleteLater()
+        app.processEvents()
+        if os.path.exists(pdf_path):
+            os.remove(pdf_path)
