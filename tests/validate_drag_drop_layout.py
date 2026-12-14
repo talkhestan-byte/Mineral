@@ -60,7 +60,7 @@ def main():
           document.dispatchEvent(new PointerEvent("pointerup", {
             bubbles:true, cancelable:true, button:0, clientX:35, clientY:50
           }));
-          const values = nodes.map(node => node.style.translate);
+          const values = nodes.map(node => node.getAttribute("data-ml-x") + "px " + node.getAttribute("data-ml-y") + "px");
           return JSON.stringify({
             count:nodes.length,
             values:values,
