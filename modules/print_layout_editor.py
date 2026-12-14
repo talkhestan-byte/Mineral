@@ -27,14 +27,12 @@ _LAYOUT_RUNTIME = r"""
   const saved = window.__MINERAL_LAYOUT__ || {};
   const editable = !!window.__MINERAL_EDIT_MODE__;
   const selectors = [
+    // Table cells and their contents are deliberately fixed: they define the
+    // printed form's grid and must never inherit drag offsets from the editor.
     [".header-logo img", "logo"],
     [".company-name", "company-title"],
     [".standard-inquiry", "standard-inquiry"],
     [".header-meta .meta-line", "header-meta"],
-    [".info .ml-info-line", "customer-info"],
-    [".goods th", "goods-heading"],
-    [".goods td", "goods-value"],
-    [".financial td", "financial-cell"],
     [".spec-line", "technical-line"],
     [".address-line", "address"],
     [".signature td", "signature"]
@@ -89,11 +87,10 @@ _LAYOUT_RUNTIME = r"""
     });
   }
   applySavedPositions();
-  const freeMoveStyle = document.createElement("style");
-  freeMoveStyle.textContent = ".ticket{overflow:visible!important}";
-  document.head.appendChild(freeMoveStyle);
-
   if (editable) {
+    const freeMoveStyle = document.createElement("style");
+    freeMoveStyle.textContent = ".ticket{overflow:visible!important}";
+    document.head.appendChild(freeMoveStyle);
     const style = document.createElement("style");
     style.textContent =
       "body{background:#d9dde2!important;padding:12px!important}" +

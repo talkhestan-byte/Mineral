@@ -91,12 +91,20 @@ def validate(target):
             fail("{}: drag editor save/reset controls are missing".format(target))
         if '[".spec-line", "technical-line"]' not in editable_html:
             fail("{}: technical specification lines are not individually selectable".format(target))
-        if '[".info .ml-info-line", "customer-info"]' not in editable_html:
-            fail("{}: individual customer information lines are not selectable".format(target))
+        for fixed_selector in (
+            '[".info .ml-info-line", "customer-info"]',
+            '[".goods th", "goods-heading"]',
+            '[".goods td", "goods-value"]',
+            '[".financial td", "financial-cell"]'
+        ):
+            if fixed_selector in editable_html:
+                fail("{}: fixed PDF table cells must not be draggable: {}".format(target, fixed_selector))
         if "window.__MINERAL_EDIT_MODE__=false" not in printable_html:
             fail("{}: print renderer was not switched to non-edit mode".format(target))
-        if ".ticket{overflow:visible!important}" not in printable_html:
-            fail("{}: print output still clips moved elements at ticket borders".format(target))
+        editable_guard = printable_html.find("if (editable) {")
+        overflow_style = printable_html.find('freeMoveStyle.textContent = ".ticket{overflow:visible!important}";')
+        if editable_guard < 0 or overflow_style < editable_guard:
+            fail("{}: overflow-visible styling must be guarded by editor mode only".format(target))
 
         ticket_count = html.count('<div class="ticket">')
         print("PRINT_DIAG ticket_count={}".format(ticket_count), flush=True)
