@@ -69,7 +69,7 @@ jobs:
           python -m pip install pyinstaller pypdf
 
       - name: Validate bundled PDFium renderer
-        run: python -c "import pypdfium2, pypdfium2_raw; print('PDFium renderer available:', pypdfium2.__version__)"
+        run: python -c "import pypdfium2 as pdfium, pypdfium2_raw; print('PDFium renderer available:', pdfium.PdfDocument)"
 
       - name: Validate uploaded Barnameh PDF
         run: |
