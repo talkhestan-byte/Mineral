@@ -48,7 +48,9 @@ for filename in ("main.py", "server_ui.py"):
     assert source.index('customer_code_label_layout.addWidget(QLabel("کد مشتری:"))') < source.index(
         'customer_code_label_layout.addWidget(QLabel("🆔"))'
     ), "Customer-code icon must follow its label in RTL reading order"
-    assert 'self.net_value.setText(to_persian_digits("{:,} کیلوگرم".format(' in source
+    assert 'self.net_value.setText(to_persian_digits("{:,}".format(values[2])))' in source, (
+        "{} must display net weight without the removed kilogram suffix".format(filename)
+    )
     assert 'self.total_value.setText(to_persian_digits("{:,.0f}".format(' in source
     assert 'self.scale_overlay_weight.display(to_persian_digits(' not in source, (
         "Live scale display must remain unchanged"
