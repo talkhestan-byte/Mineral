@@ -61,7 +61,7 @@ from PyQt5.QtWidgets import (
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
     QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
     QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter,
-    QTextBrowser, QSizePolicy, QScrollArea, QFrame, QLCDNumber
+    QTextBrowser, QSizePolicy, QScrollArea, QFrame, QLCDNumber, QStyle
 )
 
 from modules.master_data import (
@@ -463,10 +463,10 @@ class MineralScaleWindow(QMainWindow):
         self.customer_combo.hide()
 
 
-        self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
+        self.customer_code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_name_label = QLabel("—")
-        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[0-9۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
+        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
         self.vehicle_plate_input.setPlaceholderText("شماره پلاک؛ برای انتخاب Space بزنید")
         self.vehicle_plate_input.editingFinished.connect(self.lookup_vehicle_by_plate)
         self.vehicle_plate_input.installEventFilter(self)
@@ -478,7 +478,7 @@ class MineralScaleWindow(QMainWindow):
         
         self.driver_name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
         self.driver_name_input.setPlaceholderText("نام راننده")
-        self.driver_phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
+        self.driver_phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
         
         for widget in (self.customer_code_input, self.vehicle_combo, self.driver_name_input,
@@ -489,7 +489,7 @@ class MineralScaleWindow(QMainWindow):
 
 
         # ردیف اول
-        top.addWidget(QLabel("🆔 کد مشتری:"), 0, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
+        top.addWidget(QLabel("کد مشتری: 🆔"), 0, 3, alignment=Qt.AlignRight | Qt.AlignVCenter)
         top.addWidget(self.customer_code_input, 0, 2)
         top.addWidget(QLabel("🚛 خودرو:"), 0, 1, alignment=Qt.AlignRight | Qt.AlignVCenter)
         self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
@@ -718,7 +718,8 @@ class MineralScaleWindow(QMainWindow):
         self.save_button = QPushButton("💾 ثبت و ذخیره فاکتور")
         self.save_button.setObjectName("primaryButton")
         self.save_button.clicked.connect(self.save_invoice)
-        self.print_button = QPushButton("🖨️ چاپ آخرین فاکتور")
+        self.print_button = QPushButton("چاپ")
+        self.print_button.setIcon(self.style().standardIcon(QStyle.SP_PrinterIcon))
         self.print_button.setEnabled(False)
         self.print_button.clicked.connect(self.print_last_invoice)
         self.refresh_button = QPushButton("📊 آمار روز")
@@ -2068,7 +2069,7 @@ class MineralScaleWindow(QMainWindow):
             QLineEdit(str(customer.get("name") or "")), r"[\p{L}\p{M} .'-]{0,80}", 80
         )
         phone_input = configure_line_input(
-            QLineEdit(str(customer.get("phone") or "")), r"[0-9۰-۹]{0,11}", 11
+            QLineEdit(str(customer.get("phone") or "")), r"[۰-۹]{0,11}", 11
         )
         national_id_input = configure_line_input(
             QLineEdit(str(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
@@ -2508,9 +2509,9 @@ class MineralScaleWindow(QMainWindow):
                 form = QFormLayout(dialog)
                 form.setHorizontalSpacing(0)
                 form.setVerticalSpacing(4)
-                code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
+                code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
                 name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
-                phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
+                phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
                 destination_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100)
                 credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
                 code_input.setPlaceholderText("کد مشتری")
@@ -2609,7 +2610,7 @@ class MineralScaleWindow(QMainWindow):
         driver_name_input.setPlaceholderText("نام راننده")
         driver_phone_input = configure_line_input(
             QLineEdit(str((vehicle or {}).get("driver_phone") or "")),
-            r"[0-9۰-۹]{0,11}", 11
+            r"[۰-۹]{0,11}", 11
         )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
         scale_hint = QLabel(
@@ -3251,7 +3252,7 @@ class MineralScaleWindow(QMainWindow):
         try:
             import csv
             with open(path, "w", newline="", encoding="utf-8-sig") as handle:
-                writer = csv.writer(handle)
+                writer = csv.writer(handle, delimiter=";", quoting=csv.QUOTE_MINIMAL)
                 writer.writerow([to_persian_digits(value) for value in self.current_report_headers])
                 writer.writerows([
                     [to_persian_digits(value) for value in row]
