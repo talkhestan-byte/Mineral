@@ -173,7 +173,7 @@ def validate(target):
         image = QImage(800, 1200, QImage.Format.Format_ARGB32_Premultiplied)
         image.setDotsPerMeterX(3780)
         image.setDotsPerMeterY(3780)
-        image.fill(Qt.white)
+        image.fill(Qt.GlobalColor.white)
         painter = QPainter(image)
         document.drawContents(painter)
         painter.end()
