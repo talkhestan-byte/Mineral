@@ -2015,7 +2015,7 @@ class MineralScaleWindow(QMainWindow):
             QLineEdit(str(customer.get("name") or "")), r"[\p{L}\p{M} .'-]{0,80}", 80
         )
         phone_input = configure_line_input(
-            QLineEdit(str(customer.get("phone") or "")), r"[۰-۹]{0,11}", 11
+            QLineEdit(to_persian_digits(customer.get("phone") or "")), r"[۰-۹]{0,11}", 11
         )
         national_id_input = configure_line_input(
             QLineEdit(to_persian_digits(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
