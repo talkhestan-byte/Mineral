@@ -1596,8 +1596,23 @@ class MineralScaleWindow(QMainWindow):
         fineness_line = next((line for line in technical_lines if "مدول نرمی" in line), "")
         moisture_line = next((line for line in technical_lines if "درصد رطوبت" in line or "رطوبت" in line), "")
         if fineness_line and moisture_line and fineness_line != moisture_line:
+            def canonical_spec_line(source, label_pattern, canonical_label):
+                match = re.search(
+                    r"(?:" + label_pattern + r")\\s*[:：]?\\s*(.*)$",
+                    source,
+                    flags=re.IGNORECASE
+                )
+                value = match.group(1).strip(" \\t:：؛،|") if match else ""
+                return canonical_label + ": " + value
+
+            fineness_display = canonical_spec_line(
+                fineness_line, r"مدول\\s*نرمی(?:\\s*مبنا)?", "مدول نرمی مبنا"
+            )
+            moisture_display = canonical_spec_line(
+                moisture_line, r"درصد\\s*رطوبت(?:\\s*موجود)?", "درصد رطوبت موجود"
+            )
             technical_lines = [line for line in technical_lines if line not in (fineness_line, moisture_line)]
-            technical_lines.insert(0, fineness_line.rstrip(" ؛،|") + "  |  " + moisture_line.lstrip(" ؛،|"))
+            technical_lines.insert(0, fineness_display + "\\u241f" + moisture_display)
         # نشانه‌گذاری یکدست: دونقطه بلافاصله پس از عنوان و یک فاصله پس از آن.
         normalized_lines = []
         for line in technical_lines:
@@ -1621,11 +1636,11 @@ class MineralScaleWindow(QMainWindow):
         def technical_line_html(line):
             if not line:
                 return '<p class="spec-line" align="right" dir="rtl">&nbsp;</p>'
-            segments = re.split(r"(\s+\|\s+)", line)
+            segments = re.split(r"(\\u241f)", line)
             rendered = []
             for segment in segments:
-                if re.fullmatch(r"\s+\|\s+", segment):
-                    rendered.append('<span dir="ltr" style="unicode-bidi:isolate"> | </span>')
+                if segment == "\\u241f":
+                    rendered.append('<span aria-hidden="true" dir="ltr" style="display:inline-block;width:12mm;min-width:12mm"></span>')
                     continue
                 if ":" in segment or "：" in segment:
                     label, value = re.split(r"[:：]", segment, maxsplit=1)
