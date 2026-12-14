@@ -96,14 +96,22 @@ def check_template(app, view, filename):
 
 
 def main():
+    target = sys.argv[1].strip().lower() if len(sys.argv) > 1 else "scale"
+    templates = {
+        "scale": ("preview_print_layout.html",),
+        "server": ("preview_print_layout_server.html",),
+    }
+    if target not in templates:
+        raise SystemExit("Usage: validate_financial_print_layout.py [scale|server]")
+
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication.instance() or QApplication(["financial-print-layout-validation"])
     view = QWebEngineView()
     view.resize(1200, 900)
     view.show()
     try:
-        check_template(app, view, "preview_print_layout.html")
-        check_template(app, view, "preview_print_layout_server.html")
+        for filename in templates[target]:
+            check_template(app, view, filename)
     finally:
         view.close()
         view.deleteLater()
