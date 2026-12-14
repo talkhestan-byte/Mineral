@@ -2,21 +2,23 @@
 """Drag-and-drop editor and Chromium print renderer for the three-copy ticket."""
 import json
 import os
+import tempfile
 
-from PyQt5.QtCore import Qt, QEventLoop, QTimer, QUrl
-from PyQt5.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
+from PyQt6.QtCore import Qt, QEventLoop, QTimer, QUrl, QMarginsF
+from PyQt6.QtGui import QPageSize, QPageLayout
+from PyQt6.QtWidgets import (
+    QApplication, QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
 )
-from PyQt5.QtPrintSupport import QPrinter, QPrinterInfo
+from PyQt6.QtPrintSupport import QPrinter
 
 # Qt WebEngine must be imported before QApplication is constructed. Importing it
 # lazily from a button callback can crash the Windows process (native access violation).
 try:
-    from PyQt5.QtWebEngineWidgets import QWebEngineView
+    from PyQt6.QtWebEngineWidgets import QWebEngineView
 except ImportError:
     QWebEngineView = None
 
-from modules.settings import get_setting, set_setting
+from modules.settings import get_setting, set_setting, init_settings
 
 LAYOUT_SETTING_KEY = "print_layout_positions_v1"
 
@@ -247,7 +249,7 @@ def open_print_layout_editor(parent, html, asset_path):
     save_button.clicked.connect(save_layout)
     reset_button.clicked.connect(reset_layout)
     close_button.clicked.connect(dialog.accept)
-    dialog.exec_()
+    dialog.exec()
 
 
 def print_html_to_printer(parent, html, asset_path, printer=None):
@@ -256,16 +258,14 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
         raise RuntimeError("برای چاپ با چیدمان آزاد، نصب PyQtWebEngine الزامی است.")
 
     if printer is None:
-        printer_info = QPrinterInfo.defaultPrinter()
-        if printer_info.isNull() or not printer_info.printerName().strip():
-            raise RuntimeError("چاپگر پیش‌فرض ویندوز پیدا نشد.")
-        printer = QPrinter(QPrinter.HighResolution)
-        printer.setPrinterName(printer_info.printerName())
-        printer.setOutputFormat(QPrinter.NativeFormat)
-        printer.setPageSize(QPrinter.A4)
-        printer.setOrientation(QPrinter.Portrait)
+        # Let Qt/Windows resolve the current default printer. Do not inspect,
+        # classify, or hard-code a physical/virtual printer model.
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setOutputFormat(QPrinter.OutputFormat.NativeFormat)
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        printer.setPageOrientation(QPageLayout.Orientation.Portrait)
         printer.setFullPage(True)
-        printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
+        printer.setPageMargins(QMarginsF(0.0, 0.0, 0.0, 0.0), QPageLayout.Unit.Millimeter)
 
     view = QWebEngineView(parent)
     view.resize(1000, 1400)
@@ -281,7 +281,7 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
     view.loadFinished.connect(loaded)
     view.setHtml(print_html, base_url)
     QTimer.singleShot(90000, loop.quit)
-    loop.exec_()
+    loop.exec()
     if not load_state["ok"]:
         view.close()
         view.deleteLater()
@@ -295,12 +295,118 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
         print_state["ok"] = bool(ok)
         print_loop.quit()
 
-    view.page().print(printer, printed)
+    view.printFinished.connect(printed)
+    view.print(printer)
     QTimer.singleShot(90000, print_loop.quit)
-    print_loop.exec_()
+    print_loop.exec()
     view.close()
     view.deleteLater()
 
     if not print_state["done"] or not print_state["ok"]:
         raise RuntimeError("ارسال بارنامه به چاپگر ناموفق بود.")
     return True
+
+
+
+def run_webengine_smoke_test():
+    """Exercise Chromium rendering and PDF printing in the packaged application."""
+    if QWebEngineView is None:
+        raise RuntimeError("Qt WebEngine is unavailable in this package.")
+
+    app = QApplication.instance()
+    if app is None:
+        QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+        app = QApplication(["BaskolZarin", "--webengine-smoke-test"])
+
+    # The smoke-test entry point bypasses normal startup; initialize settings
+    # because the production print path reads the saved editor layout.
+    init_settings()
+
+    fd, pdf_path = tempfile.mkstemp(prefix="mineral-webengine-", suffix=".pdf")
+    os.close(fd)
+    os.unlink(pdf_path)
+
+    view = QWebEngineView()
+    view.resize(900, 650)
+    view.setZoomFactor(1.0)
+    view.show()
+
+    try:
+        load_loop = QEventLoop()
+        load_state = {"ok": False}
+
+        def loaded(ok):
+            load_state["ok"] = bool(ok)
+            load_loop.quit()
+
+        view.loadFinished.connect(loaded)
+        view.setHtml(
+            "<!doctype html><html><head><meta charset='utf-8'>"
+            "<style>body{font-family:Arial;padding:24px}h1{color:#174a72}</style>"
+            "</head><body><h1>Mineral WebEngine OK</h1>"
+            "<p>PDF print pipeline verification.</p></body></html>"
+        )
+        QTimer.singleShot(30000, load_loop.quit)
+        load_loop.exec()
+        if not load_state["ok"]:
+            raise RuntimeError("Qt WebEngine failed to load the smoke-test HTML.")
+
+        js_loop = QEventLoop()
+        js_state = {"value": None}
+
+        def javascript_finished(value):
+            js_state["value"] = value
+            js_loop.quit()
+
+        view.page().runJavaScript("document.body.innerText", javascript_finished)
+        QTimer.singleShot(15000, js_loop.quit)
+        js_loop.exec()
+        if "Mineral WebEngine OK" not in str(js_state["value"] or ""):
+            raise RuntimeError("Qt WebEngine JavaScript/DOM smoke test failed.")
+
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+        printer.setOutputFileName(pdf_path)
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        printer.setPageOrientation(QPageLayout.Orientation.Portrait)
+
+        print_loop = QEventLoop()
+        print_state = {"done": False, "ok": False}
+
+        def printed(ok):
+            print_state["done"] = True
+            print_state["ok"] = bool(ok)
+            print_loop.quit()
+
+        view.printFinished.connect(printed)
+        view.print(printer)
+        QTimer.singleShot(45000, print_loop.quit)
+        print_loop.exec()
+        if not print_state["done"] or not print_state["ok"]:
+            raise RuntimeError("Qt WebEngine failed to print the smoke-test PDF.")
+
+        if not os.path.isfile(pdf_path) or os.path.getsize(pdf_path) < 1000:
+            raise RuntimeError("Qt WebEngine produced an empty or missing PDF.")
+        with open(pdf_path, "rb") as pdf_file:
+            pdf_data = pdf_file.read()
+        if not pdf_data.startswith(b"%PDF-") or b"%%EOF" not in pdf_data[-2048:]:
+            raise RuntimeError("The generated smoke-test file is not a valid PDF.")
+
+        # Also exercise the real production path: let Qt/Windows choose its
+        # default printer, using NativeFormat and QMarginsF page margins.
+        default_printer_html = (
+            "<!doctype html><html><head><meta charset='utf-8'></head>"
+            "<body dir='rtl'><h2>Mineral default-printer smoke test</h2>"
+            "<p>Windows default printer routing and PyQt6 page margins.</p>"
+            "</body></html>"
+        )
+        print_html_to_printer(None, default_printer_html, os.path.abspath(__file__))
+
+        print("WEBENGINE_SMOKE_TEST_OK")
+        return True
+    finally:
+        view.close()
+        view.deleteLater()
+        app.processEvents()
+        if os.path.exists(pdf_path):
+            os.remove(pdf_path)

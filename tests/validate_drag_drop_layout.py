@@ -12,9 +12,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from PyQt5.QtCore import Qt, QEventLoop, QTimer
-from PyQt5.QtWidgets import QApplication
-from PyQt5.QtWebEngineWidgets import QWebEngineView
+from PyQt6.QtCore import Qt, QEventLoop, QTimer
+from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWebEngineWidgets import QWebEngineView
 
 from modules.print_layout_editor import inject_layout_runtime
 
@@ -24,7 +24,7 @@ def fail(message):
 
 
 def main():
-    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication.instance() or QApplication(["drag-layout-validation"])
     html = """<!doctype html><html><head><meta charset="utf-8"></head><body>
     <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p></div>
@@ -80,7 +80,7 @@ def main():
     view.loadFinished.connect(loaded)
     view.setHtml(inject_layout_runtime(html, editable=True, layout=initial))
     QTimer.singleShot(30000, loop.quit)
-    loop.exec_()
+    loop.exec()
 
     result = state["result"] or {}
     if state["error"]:
