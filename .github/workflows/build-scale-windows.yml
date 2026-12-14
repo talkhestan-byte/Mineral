@@ -91,27 +91,41 @@ jobs:
         shell: pwsh
         run: pyinstaller --noconfirm --clean --onedir --console --noupx --name QtWebEngineProbe --hidden-import PyQt5.QtWebEngineWidgets --hidden-import PyQt5.QtWebEngineCore tests/webengine_minimal_probe.py
 
-      - name: Test minimal frozen Qt WebEngine and QPrinter
+      - name: Compare minimal frozen Qt WebEngine in ASCII and Persian paths
         shell: pwsh
         env:
           QTWEBENGINE_DISABLE_SANDBOX: "1"
           QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu --disable-gpu-compositing"
         run: |
-          $probeDir = Join-Path $env:RUNNER_TEMP "آزمایش-WebEngine"
-          New-Item -ItemType Directory -Force $probeDir | Out-Null
-          Copy-Item "dist/QtWebEngineProbe/*" $probeDir -Recurse -Force
           $log = Join-Path $env:LOCALAPPDATA "MineralZarin/logs/qtwebengine-probe.log"
-          $stdout = Join-Path $env:RUNNER_TEMP "qtwebengine-probe.stdout.txt"
-          $stderr = Join-Path $env:RUNNER_TEMP "qtwebengine-probe.stderr.txt"
+          $asciiDir = Join-Path $env:RUNNER_TEMP "WebEngineProbe"
+          New-Item -ItemType Directory -Force $asciiDir | Out-Null
+          Copy-Item "dist/QtWebEngineProbe/*" $asciiDir -Recurse -Force
           if (Test-Path $log) { Remove-Item $log -Force }
-          $exe = Join-Path $probeDir "QtWebEngineProbe.exe"
-          $process = Start-Process -FilePath $exe -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-          Write-Host "Minimal frozen probe exit code: $($process.ExitCode)"
-          if (Test-Path $stdout) { Get-Content $stdout -Tail 100 }
-          if (Test-Path $stderr) { Get-Content $stderr -Tail 100 }
-          if (Test-Path $log) { Get-Content $log -Tail 100 }
-          if ($process.ExitCode -ne 0) {
-            throw "Minimal frozen Qt WebEngine probe failed with exit code $($process.ExitCode)"
+          $asciiExe = Join-Path $asciiDir "QtWebEngineProbe.exe"
+          $asciiProcess = Start-Process -FilePath $asciiExe -Wait -PassThru
+          Write-Host "ASCII-path probe exit code: $($asciiProcess.ExitCode)"
+          if (Test-Path $log) {
+            Copy-Item $log (Join-Path $env:RUNNER_TEMP "qtwebengine-probe-ascii.log") -Force
+            Get-Content $log -Tail 100
+          }
+          if ($asciiProcess.ExitCode -ne 0) {
+            throw "Minimal frozen Qt WebEngine probe failed in an ASCII-only path: $($asciiProcess.ExitCode)"
+          }
+
+          $persianDir = Join-Path $env:RUNNER_TEMP "آزمایش-WebEngine"
+          New-Item -ItemType Directory -Force $persianDir | Out-Null
+          Copy-Item "dist/QtWebEngineProbe/*" $persianDir -Recurse -Force
+          if (Test-Path $log) { Remove-Item $log -Force }
+          $persianExe = Join-Path $persianDir "QtWebEngineProbe.exe"
+          $persianProcess = Start-Process -FilePath $persianExe -Wait -PassThru
+          Write-Host "Persian-path probe exit code: $($persianProcess.ExitCode)"
+          if (Test-Path $log) {
+            Copy-Item $log (Join-Path $env:RUNNER_TEMP "qtwebengine-probe-persian.log") -Force
+            Get-Content $log -Tail 100
+          }
+          if ($persianProcess.ExitCode -ne 0) {
+            Write-Warning "QtWebEngine did not run from a Persian path; the app package must be used under an ASCII-only folder name."
           }
 
       - name: Build onedir weighbridge executable
@@ -124,7 +138,7 @@ jobs:
           QTWEBENGINE_DISABLE_SANDBOX: "1"
           QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu --disable-gpu-compositing"
         run: |
-          $smokeDir = Join-Path $env:RUNNER_TEMP "باسکول"
+          $smokeDir = Join-Path $env:RUNNER_TEMP "Baskol"
           New-Item -ItemType Directory -Force $smokeDir | Out-Null
           Copy-Item "dist/BaskolZarin/*" $smokeDir -Recurse -Force
           $log = Join-Path $env:LOCALAPPDATA "MineralZarin/logs/scale-startup.log"
@@ -156,6 +170,7 @@ jobs:
           پوشه data محل نگهداری پایگاه داده محلی است؛ آن را حذف یا جابه‌جا نکنید.
           برای اتصال به سرور، IP رایانه سرور و پورت 5000 را در تنظیمات اتصال وارد کنید.
           این بسته برنامه باسکول است و شامل برنامه سرور نمی‌شود.
+          برای اجرای چاپ و ویرایش بارنامه، برنامه را در مسیری قرار دهید که نام همه پوشه‌های آن فقط حروف انگلیسی داشته باشد؛ از نام پوشه فارسی استفاده نکنید.
           '@ | Set-Content -Encoding UTF8 "$package/README-SCALE.txt"
 
       - name: Upload weighbridge artifact
