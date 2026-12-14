@@ -96,12 +96,22 @@ jobs:
         env:
           QTWEBENGINE_CHROMIUM_FLAGS: "--disable-gpu --disable-gpu-compositing"
         run: |
-          & "dist/BaskolZarin/BaskolZarin.exe" --webengine-smoke-test
-          if ($LASTEXITCODE -ne 0) {
-            $log = Join-Path $env:LOCALAPPDATA "MineralZarin/logs/scale-startup.log"
+          $smokeDir = Join-Path $env:RUNNER_TEMP "باسکول"
+          New-Item -ItemType Directory -Force $smokeDir | Out-Null
+          Copy-Item "dist/BaskolZarin/*" $smokeDir -Recurse -Force
+          $log = Join-Path $env:LOCALAPPDATA "MineralZarin/logs/scale-startup.log"
+          if (Test-Path $log) { Remove-Item $log -Force }
+          $exe = Join-Path $smokeDir "BaskolZarin.exe"
+          $process = Start-Process -FilePath $exe -ArgumentList "--webengine-smoke-test" -Wait -PassThru
+          Write-Host "Packaged smoke-test process exit code: $($process.ExitCode)"
+          if ($process.ExitCode -ne 0) {
             if (Test-Path $log) { Get-Content $log -Tail 200 }
-            throw "Packaged Qt WebEngine smoke test failed with exit code $LASTEXITCODE"
+            throw "Packaged Qt WebEngine smoke test failed with exit code $($process.ExitCode)"
           }
+          if (-not (Test-Path $log)) {
+            throw "Packaged Qt WebEngine smoke test did not create its diagnostic log."
+          }
+          Get-Content $log -Tail 60
 
       - name: Package weighbridge application
         shell: pwsh
