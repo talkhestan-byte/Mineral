@@ -25,6 +25,9 @@ def _configure_webengine_environment():
         if flag not in flags:
             flags.append(flag)
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(flags).strip()
+    # Use Qt's software OpenGL implementation as well; Chromium flags alone
+    # do not disable the Qt-side OpenGL context created by QWebEngineView.
+    os.environ.setdefault("QT_OPENGL", "software")
 
     # PyInstaller's onedir layout places the Qt WebEngine helper and Chromium
     # resources below _MEIPASS/PyQt5/Qt5. Resolve them explicitly so Qt does
@@ -73,6 +76,7 @@ def _configure_startup_logging():
     logging.info("========== MineralScale startup ==========")
     logging.info("Python=%s frozen=%s executable=%s", sys.version, getattr(sys, "frozen", False), sys.executable)
     logging.info("QtWebEngine Chromium flags=%s", os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", ""))
+    logging.info("Qt OpenGL mode=%s", os.environ.get("QT_OPENGL", ""))
     logging.info("QtWebEngine process path=%s exists=%s", os.environ.get("QTWEBENGINEPROCESS_PATH", ""), os.path.isfile(os.environ.get("QTWEBENGINEPROCESS_PATH", "")))
     logging.info("QtWebEngine resources path=%s", os.environ.get("QTWEBENGINE_RESOURCES_PATH", ""))
     logging.info("QtWebEngine locales path=%s", os.environ.get("QTWEBENGINE_LOCALES_PATH", ""))
@@ -3519,6 +3523,7 @@ def main():
     # توابع is_sync_enabled و get_server_url پیش از ساخت پنجره اصلی نیز فراخوانی می‌شوند.
     init_db()
     # تنظیم لازم برای استفاده امن از Qt WebEngine در برنامه دسکتاپ.
+    QApplication.setAttribute(Qt.AA_UseSoftwareOpenGL)
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     logging.info("Creating QApplication")
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
