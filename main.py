@@ -55,7 +55,7 @@ from modules.print_layout_editor import open_print_layout_editor, print_html_to_
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
+    QGridLayout, QFormLayout, QBoxLayout, QLabel, QPushButton, QComboBox,
     QLineEdit, QTabWidget, QTableWidget, QTableWidgetItem,
     QMessageBox, QInputDialog, QGroupBox, QSpinBox, QDoubleSpinBox, QAbstractSpinBox,
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
@@ -218,16 +218,16 @@ class PlateInput(QWidget):
         layout.setSpacing(5)
         self.left = QLineEdit()
         self.left.setMaxLength(2)
-        self.left.setPlaceholderText("18")
+        self.left.setPlaceholderText("۱۸")
         self.middle = QLineEdit()
         self.middle.setMaxLength(2)
-        self.middle.setPlaceholderText("34")
+        self.middle.setPlaceholderText("۳۴")
         self.letter = QLineEdit()
         self.letter.setMaxLength(1)
         self.letter.setPlaceholderText("پ")
         self.right = QLineEdit()
         self.right.setMaxLength(3)
-        self.right.setPlaceholderText("543")
+        self.right.setPlaceholderText("۵۴۳")
         for field, width, pattern, max_length in (
             (self.right, 58, r"[0-9۰-۹]{0,3}", 3),
             (self.letter, 42, r"[\p{L}]{0,1}", 1),
@@ -470,7 +470,15 @@ class MineralScaleWindow(QMainWindow):
 
 
         # ردیف اول
-        top.addWidget(QLabel("کد مشتری: 🆔"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        customer_code_label_widget = QWidget(top_widget)
+        customer_code_label_widget.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        customer_code_label_layout = QHBoxLayout(customer_code_label_widget)
+        customer_code_label_layout.setContentsMargins(0, 0, 0, 0)
+        customer_code_label_layout.setSpacing(2)
+        customer_code_label_layout.setDirection(QBoxLayout.Direction.RightToLeft)
+        customer_code_label_layout.addWidget(QLabel("کد مشتری:"))
+        customer_code_label_layout.addWidget(QLabel("🆔"))
+        top.addWidget(customer_code_label_widget, 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.customer_code_input, 0, 2)
         top.addWidget(QLabel("🚛 خودرو:"), 0, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
@@ -654,7 +662,7 @@ class MineralScaleWindow(QMainWindow):
         self.freight_type = QComboBox()
         self.freight_type.addItems(["بدون حمل", "حمل با خودرو", "حمل با خریدار", "حمل با فروشنده"])
         
-        self.total_value = QLabel("0")
+        self.total_value = QLabel("۰")
         self.total_value.setObjectName("totalAmount")
         self.vat_rate.setValue(float(get_setting("vat_percent", "0") or 0))
         
@@ -915,7 +923,7 @@ class MineralScaleWindow(QMainWindow):
                       if (self.vehicle_combo.itemData(i) or {}).get("id") == vehicle.get("id")), -1)
         if index >= 0:
             self.vehicle_combo.setCurrentIndex(index)
-        self.vehicle_plate_input.setText(str(vehicle.get("plate") or ""))
+        self.vehicle_plate_input.setText(to_persian_digits(vehicle.get("plate") or ""))
         self.vehicle_changed()
         self.update_master_selection_label()
 
@@ -1158,7 +1166,7 @@ class MineralScaleWindow(QMainWindow):
         values = self.weighing_values()
         net = values[2] if values else 0
         if values:
-            self.net_value.setText("{:,} kg".format(values[2]))
+            self.net_value.setText(to_persian_digits("{:,} کیلوگرم".format(values[2])))
         else:
             self.net_value.setText("—")
         base = (net / 1000.0) * self.unit_price.value()
@@ -1166,7 +1174,7 @@ class MineralScaleWindow(QMainWindow):
         goods_total = max(0, base + vat)
         self.goods_amount_with_vat.setValue(max(0, vat))
         total = goods_total + self.freight.value() - self.discount.value()
-        self.total_value.setText("{:,.0f}".format(max(0, total)))
+        self.total_value.setText(to_persian_digits("{:,.0f}".format(max(0, total))))
 
     def selected_record(self, combo):
         return combo.currentData()
@@ -1458,7 +1466,7 @@ class MineralScaleWindow(QMainWindow):
             self.print_button.setEnabled(True)
             QMessageBox.information(
                 self, "ثبت فاکتور",
-                "فاکتور با موفقیت در این رایانه ذخیره شد.\nشماره حواله: {}".format(result["case_number"])
+                to_persian_digits("فاکتور با موفقیت در این رایانه ذخیره شد.\nشماره حواله: {}".format(result["case_number"]))
             )
             self.ask_print_mode_and_print(case_data)
             self.reset_weighing()
@@ -1873,7 +1881,7 @@ class MineralScaleWindow(QMainWindow):
             for row in rows:
                 label = row.get("name") or row.get("plate") or ""
                 if row.get("plate"):
-                    label = row["plate"]
+                    label = to_persian_digits(row["plate"])
                 combo.addItem(label, row)
             combo.setCurrentIndex(0 if combo is self.product_combo and combo.count() else -1)
             if old:
@@ -1884,7 +1892,7 @@ class MineralScaleWindow(QMainWindow):
                         break
             combo.blockSignals(False)
         customer_codes = sorted(set(
-            str(item.get("code") or "").strip()
+            to_persian_digits(item.get("code") or "").strip()
             for item in list_customers() if str(item.get("code") or "").strip()
         ))
         self.customer_code_completer = QCompleter(customer_codes, self)
@@ -1926,7 +1934,7 @@ class MineralScaleWindow(QMainWindow):
         self.customer_name_label.setText(customer_name)
         self.customer_code_input.setText(to_persian_digits((customer or {}).get("code") or ""))
         vehicle = self.selected_record(self.vehicle_combo) or {}
-        self.vehicle_plate_input.setText(str(vehicle.get("plate") or ""))
+        self.vehicle_plate_input.setText(to_persian_digits(vehicle.get("plate") or ""))
 
 
     def customer_credit_status(self, customer):
@@ -2001,7 +2009,7 @@ class MineralScaleWindow(QMainWindow):
         form.setVerticalSpacing(5)
 
         code_input = configure_line_input(
-            QLineEdit(str(customer.get("code") or "")), r"[0-9۰-۹A-Za-z-]{0,20}", 20
+            QLineEdit(to_persian_digits(customer.get("code") or "")), r"[0-9۰-۹A-Za-z-]{0,20}", 20
         )
         name_input = configure_line_input(
             QLineEdit(str(customer.get("name") or "")), r"[\p{L}\p{M} .'-]{0,80}", 80
@@ -2010,7 +2018,7 @@ class MineralScaleWindow(QMainWindow):
             QLineEdit(str(customer.get("phone") or "")), r"[۰-۹]{0,11}", 11
         )
         national_id_input = configure_line_input(
-            QLineEdit(str(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
+            QLineEdit(to_persian_digits(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
         )
         address_input = configure_line_input(
             QLineEdit(str(customer.get("address") or "")),
@@ -2039,9 +2047,9 @@ class MineralScaleWindow(QMainWindow):
         form.addRow(credit_enabled_input)
         form.addRow("سقف اعتبار (ریال):", limit_input)
         form.addRow("مصرف‌شده از اعتبار (ریال):",
-                    QLabel("{:,.0f}".format(status["used"])))
+                    QLabel(to_persian_digits("{:,.0f}".format(status["used"]))))
         form.addRow("مانده اعتبار (ریال):",
-                    QLabel("{:,.0f}".format(status["remaining"])))
+                    QLabel(to_persian_digits("{:,.0f}".format(status["remaining"]))))
 
         buttons = QHBoxLayout()
         save_btn = QPushButton("ذخیره تغییرات")
@@ -2161,9 +2169,9 @@ class MineralScaleWindow(QMainWindow):
         limit_input.setEnabled(credit_enabled_input.isChecked())
         credit_enabled_input.toggled.connect(limit_input.setEnabled)
         form.addRow("مصرف‌شده از بارنامه‌های اعتباری (ریال):",
-                    QLabel("{:,.0f} ریال".format(status["used"])))
+                    QLabel(to_persian_digits("{:,.0f} ریال".format(status["used"]))))
         form.addRow("مانده اعتبار فعلی (ریال):",
-                    QLabel("{:,.0f} ریال".format(status["remaining"])))
+                    QLabel(to_persian_digits("{:,.0f} ریال".format(status["remaining"]))))
         note = QLabel(
             "مصرف اعتبار از مجموع بارنامه‌های اعتباری ثبت‌شده محاسبه می‌شود. "
             "تغییر سقف، سوابق قبلی را حذف نمی‌کند."
@@ -2514,7 +2522,7 @@ class MineralScaleWindow(QMainWindow):
 
         plate_input = PlateInput((vehicle or {}).get("plate", ""))
         tractor_number_input = configure_line_input(
-            QLineEdit(str((vehicle or {}).get("plate") or "")), r"[0-9۰-۹]{0,12}", 12
+            QLineEdit(to_persian_digits((vehicle or {}).get("plate") or "")), r"[0-9۰-۹]{0,12}", 12
         )
         tractor_number_input.setPlaceholderText("شماره عددی تراکتور")
         tare_input = QSpinBox()
@@ -2545,7 +2553,7 @@ class MineralScaleWindow(QMainWindow):
         )
         driver_name_input.setPlaceholderText("نام راننده")
         driver_phone_input = configure_line_input(
-            QLineEdit(str((vehicle or {}).get("driver_phone") or "")),
+            QLineEdit(to_persian_digits((vehicle or {}).get("driver_phone") or "")),
             r"[۰-۹]{0,11}", 11
         )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
@@ -2630,7 +2638,7 @@ class MineralScaleWindow(QMainWindow):
             tractor_number_input.setFocus()
             return
         if not tractor_mode and not plate:
-            QMessageBox.warning(self, "پلاک نامعتبر", "هر چهار قسمت پلاک را کامل کنید؛ نمونه: 18 34پ543")
+            QMessageBox.warning(self, "پلاک نامعتبر", "هر چهار قسمت پلاک را کامل کنید؛ نمونه: ۱۸ ۳۴پ۵۴۳")
             plate_input.setFocus()
             return
         if driver_name_input.text().strip() and not re.fullmatch(r"[\w\s.'’-]+", driver_name_input.text().strip(), re.UNICODE):
@@ -3024,7 +3032,7 @@ class MineralScaleWindow(QMainWindow):
             self.report_window_title.setText("یک گزارش از زیرشاخه‌های درختواره انتخاب کنید")
             self.report_window_table.setRowCount(0)
             self.report_window_table.setColumnCount(0)
-            self.report_summary_label.setText("تعداد بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows)))
+            self.report_summary_label.setText(to_persian_digits("تعداد بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows))))
             self.current_report_headers = []
             self.current_report_rows = []
             return
@@ -3301,7 +3309,7 @@ class MineralScaleWindow(QMainWindow):
         dialog.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         dialog.resize(920, 520)
         layout = QVBoxLayout(dialog)
-        summary = QLabel("تاریخ انتخابی: {}  |  تعداد فاکتور و بارنامه: {}".format(to_persian_digits(today_raw), len(daily_rows)))
+        summary = QLabel(to_persian_digits("تاریخ انتخابی: {}  |  تعداد فاکتور و بارنامه: {}".format(today_raw, len(daily_rows))))
         layout.addWidget(summary)
 
         table = QTableWidget(max(1, len(daily_rows)), 7)
@@ -3468,7 +3476,7 @@ class MineralScaleWindow(QMainWindow):
         net = int(float(inputs.get("net_weight_kg") or weighing.get("net_weight_kg") or max(0, gross - tare)))
         self.manual_tare.setValue(tare)
         self.gross_weight_input.setValue(gross)
-        self.net_value.setText("{:,} kg".format(net))
+        self.net_value.setText(to_persian_digits("{:,} کیلوگرم".format(net)))
         self.tare_captured_from_scale = True
         self.gross_captured_from_scale = True
 
@@ -3484,8 +3492,8 @@ class MineralScaleWindow(QMainWindow):
         self.freight.setValue(float(inputs.get("freight_amount_rial", sale.get("freight_amount", 0)) or 0))
         self.discount.setValue(float(inputs.get("discount_amount_rial", sale.get("discount_amount", 0)) or 0))
         total = float(inputs.get("total_amount_rial", sale.get("total_amount", 0)) or 0)
-        self.total_value.setText("{:,.0f}".format(total))
-        self.master_selection_label.setText("بارنامه انتخاب‌شده (فقط مشاهده): {}".format(row.get("case_number", payload.get("case_number", ""))))
+        self.total_value.setText(to_persian_digits("{:,.0f}".format(total)))
+        self.master_selection_label.setText(to_persian_digits("بارنامه انتخاب‌شده (فقط مشاهده): {}".format(row.get("case_number", payload.get("case_number", "")))))
         self.print_button.setEnabled(True)
         self.previous_invoice_button.setEnabled(self.report_index < len(self.report_rows) - 1)
         self.next_invoice_button.setEnabled(self.report_index > 0)
