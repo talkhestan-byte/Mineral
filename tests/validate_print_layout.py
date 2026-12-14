@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import sqlite3
 import html as html_lib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -14,6 +15,7 @@ from PyQt6.QtGui import QColor, QImage, QPainter, QFont, QTextDocument, QTextCur
 from PyQt6.QtWidgets import QApplication
 from modules.print_alignment import prepare_ticket_document_alignment
 from modules.print_layout_editor import inject_layout_runtime
+from client.database import generate_case_number
 
 
 def fail(message):
@@ -74,6 +76,11 @@ def validate(target):
         html = render(None, sample_case, include_prices=include_prices)
         print("HTML rendered include_prices={}".format(include_prices), flush=True)
 
+        if target == "scale":
+            if "مدول نرمی مبنا:" not in html or "درصد رطوبت موجود:" not in html:
+                fail("scale: technical specifications must use the canonical labels and colon placement")
+            if 'width:12mm;min-width:12mm' not in html:
+                fail("scale: technical specifications must have a clear fixed-width visual gap")
         # The WYSIWYG editor and the print renderer must share the same persisted offsets.
         saved_positions = {"technical-line:0": {"x": 120.5, "y": -33}}
         editable_html = inject_layout_runtime(html, editable=True, layout=saved_positions)
@@ -312,6 +319,31 @@ def validate(target):
             target, address_bounds, address_bounds[1], expected_address_right
         ))
     print("Qt print-layout actual HTML geometry checks passed")
+
+    if target == "scale":
+        with open(os.path.join(ROOT, "preview_print_layout.html"), "r", encoding="utf-8") as handle:
+            page_css = handle.read()
+        if ".page-frame td:last-child{padding-top:10mm}" not in page_css:
+            fail("scale: top page inset must be exactly 10mm")
+        if ".sheet{width:190mm;height:277mm" not in page_css:
+            fail("scale: A4 content area must be exactly 190mm x 277mm")
+        if "@page{size:A4 portrait;margin:0}" not in page_css:
+            fail("scale: CSS page box must not add margins on top of the explicit 10mm layout")
+
+    print("Beginning continuous case-number sequence validation", flush=True)
+    sequence_db = sqlite3.connect(":memory:")
+    sequence_db.row_factory = sqlite3.Row
+    sequence_db.execute("CREATE TABLE client_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)")
+    sequence_db.execute("CREATE TABLE local_cases (case_number TEXT NOT NULL UNIQUE)")
+    sequence_db.execute("INSERT INTO client_settings VALUES ('global_case_sequence', '87654321')")
+    sequence_db.execute("INSERT INTO local_cases VALUES ('87654321')")
+    first_number = generate_case_number(sequence_db)
+    sequence_db.execute("INSERT INTO local_cases VALUES (?)", (first_number,))
+    second_number = generate_case_number(sequence_db)
+    if (first_number, second_number) != ("1", "2"):
+        fail("scale: new bill numbers must restart at 1 after legacy eight-digit numbering and increase continuously; got {!r}, {!r}".format(first_number, second_number))
+    sequence_db.close()
+    print("CASE_NUMBER_SEQUENCE_OK first=1 second=2", flush=True)
 
 
 if __name__ == "__main__":
