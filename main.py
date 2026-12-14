@@ -3531,6 +3531,7 @@ def main():
     if "--webengine-smoke-test" in sys.argv:
         logging.info("Starting packaged Qt WebEngine smoke test")
         try:
+            init_settings()
             run_webengine_smoke_test()
         except Exception:
             logging.exception("Packaged Qt WebEngine smoke test failed")
