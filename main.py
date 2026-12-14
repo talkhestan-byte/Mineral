@@ -1877,7 +1877,7 @@ class MineralScaleWindow(QMainWindow):
         self.customer_code_completer.setCaseSensitivity(Qt.CaseInsensitive)
         self.customer_code_input.setCompleter(self.customer_code_completer)
         self.customer_code_completer.activated[str].connect(
-            lambda code: (self.customer_code_input.setText(code), self.lookup_customer_by_code())
+            lambda code: (self.customer_code_input.setText(to_persian_digits(code)), self.lookup_customer_by_code())
         )
         self.product_changed()
         self.vehicle_changed()
@@ -3436,7 +3436,7 @@ class MineralScaleWindow(QMainWindow):
         select_by_data(self.product_combo, product_id)
         self._last_vehicle_id = vehicle_id
 
-        self.customer_code_input.setText(str(inputs.get("customer_code") or customer.get("code") or ""))
+        self.customer_code_input.setText(to_persian_digits(inputs.get("customer_code") or customer.get("code") or ""))
         self.vehicle_plate_input.setText(to_persian_digits(inputs.get("vehicle_plate") or vehicle.get("plate") or ""))
         self.customer_name_label.setText(str(inputs.get("customer_name") or customer.get("name") or "—"))
         self.driver_name_input.setText(str(inputs.get("driver_name") or driver.get("name") or ""))
