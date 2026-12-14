@@ -376,7 +376,8 @@ def run_webengine_smoke_test():
             print_state["ok"] = bool(ok)
             print_loop.quit()
 
-        view.page().print(printer, printed)
+        view.printFinished.connect(printed)
+        view.print(printer)
         QTimer.singleShot(45000, print_loop.quit)
         print_loop.exec()
         if not print_state["done"] or not print_state["ok"]:
