@@ -68,6 +68,9 @@ jobs:
           python -m pip install -r requirements-screen.txt
           python -m pip install pyinstaller pypdf
 
+      - name: Validate bundled PDFium renderer
+        run: python -c "import pypdfium2, pypdfium2_raw; print('PDFium renderer available:', pypdfium2.__version__)"
+
       - name: Validate uploaded Barnameh PDF
         run: |
           python -c "from pathlib import Path; from pypdf import PdfReader; p=Path('Barnameh.pdf'); b=p.read_bytes(); assert b.startswith(b'%PDF-'), 'Invalid PDF header'; assert b.rstrip().endswith(b'%%EOF'), 'PDF is missing EOF marker'; r=PdfReader(str(p), strict=True); assert len(r.pages) > 0, 'PDF has no pages'; print(f'Barnameh.pdf is valid: {len(r.pages)} page(s), {len(b):,} bytes')"
@@ -130,7 +133,7 @@ jobs:
 
       - name: Build onedir weighbridge executable
         shell: pwsh
-        run: pyinstaller --noconfirm --clean --onedir --console --noupx --name BaskolZarin --icon icon.ico --add-data "icon.ico;." --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --hidden-import PyQt5.QtWebEngineWidgets --hidden-import PyQt5.QtWebEngineCore main.py
+        run: pyinstaller --noconfirm --clean --onedir --console --noupx --name BaskolZarin --icon icon.ico --add-data "icon.ico;." --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --hidden-import PyQt5.QtWebEngineWidgets --hidden-import PyQt5.QtWebEngineCore --collect-all pypdfium2 --collect-all pypdfium2_raw main.py
 
       - name: Smoke test packaged Qt WebEngine and Chromium print path
         shell: pwsh
