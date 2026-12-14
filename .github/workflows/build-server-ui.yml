@@ -99,7 +99,7 @@ jobs:
         env:
           QTWEBENGINE_DISABLE_SANDBOX: "1"
           QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu"
-        run: python -u -X faulthandler tests/validate_financial_print_layout.py
+        run: python -u -X faulthandler tests/validate_financial_print_layout.py server
 
       - name: Build shared PyQt server application
         shell: pwsh
