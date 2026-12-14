@@ -999,7 +999,7 @@ class MineralScaleWindow(QMainWindow):
             edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
             edit_btn.clicked.connect(self.edit_selected_vehicle)
             table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-            table.setSelectionMode(QTableWidget.SingleSelection)
+            table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
             table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_vehicle())
             buttons.addWidget(edit_btn)
 
