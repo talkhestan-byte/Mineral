@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Gregorian/Jalali date conversion helpers and a Jalali text date editor."""
 from datetime import date
-from PyQt5.QtCore import QDate, pyqtSignal
-from PyQt5.QtWidgets import QLineEdit
+from PyQt6.QtCore import QDate, pyqtSignal
+from PyQt6.QtWidgets import QLineEdit
 
 
 def to_persian_digits(value):
