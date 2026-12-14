@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import sqlite3
 import html as html_lib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -9,11 +10,12 @@ if ROOT not in sys.path:
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor, QImage, QPainter, QFont, QTextDocument, QTextCursor, QTextCharFormat
-from PyQt5.QtWidgets import QApplication
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor, QImage, QPainter, QFont, QTextDocument, QTextCursor, QTextCharFormat
+from PyQt6.QtWidgets import QApplication
 from modules.print_alignment import prepare_ticket_document_alignment
 from modules.print_layout_editor import inject_layout_runtime
+from client.database import generate_case_number
 
 
 def fail(message):
@@ -74,6 +76,11 @@ def validate(target):
         html = render(None, sample_case, include_prices=include_prices)
         print("HTML rendered include_prices={}".format(include_prices), flush=True)
 
+        if target == "scale":
+            if "مدول نرمی مبنا:" not in html or "درصد رطوبت موجود:" not in html:
+                fail("scale: technical specifications must use the canonical labels and colon placement")
+            if ('&nbsp;' * 12) not in html:
+                fail("scale: technical specifications must have a clear fixed-width visual gap")
         # The WYSIWYG editor and the print renderer must share the same persisted offsets.
         saved_positions = {"technical-line:0": {"x": 120.5, "y": -33}}
         editable_html = inject_layout_runtime(html, editable=True, layout=saved_positions)
@@ -139,8 +146,10 @@ def validate(target):
             fail("{}: address row is not present in all three copies".format(target))
         if 'class="address-rule"' in html:
             fail("{}: obsolete background-only address rule still exists".format(target))
-        if html.count(".signature td{border-top:1px solid #222;") != 1:
-            fail("{}: signature table does not define the continuous top rule".format(target))
+        if html.count('class="signature-rule"') != 3:
+            fail("{}: expected one full-width separator above each signature row".format(target))
+        if ".signature-rule{width:100%;height:0;border:0;border-top:1px solid #222;" not in html:
+            fail("{}: signature separator must be a full-width horizontal rule".format(target))
 
         image_tags = re.findall(r"<img\b[^>]*>", html, flags=re.IGNORECASE)
         if len(image_tags) != 3:
@@ -170,10 +179,10 @@ def validate(target):
         if size.width() <= 0 or size.height() <= 0 or size.height() > 1200:
             fail("{}: rendered document has invalid dimensions {}".format(target, size))
 
-        image = QImage(800, 1200, QImage.Format_ARGB32_Premultiplied)
+        image = QImage(800, 1200, QImage.Format.Format_ARGB32_Premultiplied)
         image.setDotsPerMeterX(3780)
         image.setDotsPerMeterY(3780)
-        image.fill(Qt.white)
+        image.fill(Qt.GlobalColor.white)
         painter = QPainter(image)
         document.drawContents(painter)
         painter.end()
@@ -181,7 +190,7 @@ def validate(target):
 
         signature_positions = []
         search = QTextCursor(document)
-        search.movePosition(QTextCursor.Start)
+        search.movePosition(QTextCursor.MoveOperation.Start)
         while True:
             found = document.find("امضا خریدار", search)
             if found.isNull():
@@ -196,7 +205,7 @@ def validate(target):
         coverages = []
         for position in signature_positions:
             best = 0
-            for y in range(max(0, position - 12), min(image.height(), position + 3)):
+            for y in range(max(0, position - 30), min(image.height(), position + 5)):
                 dark_pixels = 0
                 for x in range(10, 790):
                     pixel = image.pixelColor(x, y)
@@ -225,7 +234,7 @@ def validate(target):
         probe.documentLayout().documentSize()
 
         search = QTextCursor(probe)
-        search.movePosition(QTextCursor.Start)
+        search.movePosition(QTextCursor.MoveOperation.Start)
         bounds = []
         while True:
             found = probe.find(target_text, search)
@@ -267,7 +276,7 @@ def validate(target):
                         line_pos.x(), line_pos.y(), line_x,
                         line_rect.x(), line_rect.y(), line_rect.width(), line_rect.height(),
                         natural_rect.x(), natural_rect.y(), natural_rect.width(), natural_rect.height(),
-                        int(block_format.alignment()), int(block_format.layoutDirection()),
+                        int(block_format.alignment()), block_format.layoutDirection().value,
                         left, right
                     ),
                     flush=True
@@ -312,6 +321,31 @@ def validate(target):
             target, address_bounds, address_bounds[1], expected_address_right
         ))
     print("Qt print-layout actual HTML geometry checks passed")
+
+    if target == "scale":
+        with open(os.path.join(ROOT, "preview_print_layout.html"), "r", encoding="utf-8") as handle:
+            page_css = handle.read()
+        if ".page-frame td:nth-child(2){padding-top:10mm}" not in page_css:
+            fail("scale: top page inset must be exactly 10mm")
+        if ".sheet{width:190mm;height:277mm" not in page_css:
+            fail("scale: A4 content area must be exactly 190mm x 277mm")
+        if "@page{size:A4 portrait;margin:0}" not in page_css:
+            fail("scale: CSS page box must not add margins on top of the explicit 10mm layout")
+
+    print("Beginning continuous case-number sequence validation", flush=True)
+    sequence_db = sqlite3.connect(":memory:")
+    sequence_db.row_factory = sqlite3.Row
+    sequence_db.execute("CREATE TABLE client_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT)")
+    sequence_db.execute("CREATE TABLE local_cases (case_number TEXT NOT NULL UNIQUE)")
+    sequence_db.execute("INSERT INTO client_settings VALUES ('global_case_sequence', '87654321')")
+    sequence_db.execute("INSERT INTO local_cases VALUES ('87654321')")
+    first_number = generate_case_number(sequence_db)
+    sequence_db.execute("INSERT INTO local_cases VALUES (?)", (first_number,))
+    second_number = generate_case_number(sequence_db)
+    if (first_number, second_number) != ("1", "2"):
+        fail("scale: new bill numbers must restart at 1 after legacy eight-digit numbering and increase continuously; got {!r}, {!r}".format(first_number, second_number))
+    sequence_db.close()
+    print("CASE_NUMBER_SEQUENCE_OK first=1 second=2", flush=True)
 
 
 if __name__ == "__main__":

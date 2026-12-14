@@ -1,5 +1,5 @@
-PyQt5==5.15.11
+PyQt6==6.8.1
 requests==2.31.0
 pyserial==3.5
 Pillow==11.1.0
-PyQtWebEngine==5.15.7
+PyQt6-WebEngine==6.8.0

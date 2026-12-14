@@ -46,6 +46,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   build-scale:
@@ -54,6 +55,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Remove legacy PyQt5 Windows build artifacts
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integrate/pyqt6-server-ui'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repo = "${{ github.repository }}"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = "application/vnd.github+json"; "X-GitHub-Api-Version" = "2022-11-28" }
+          $cutoff = [DateTimeOffset]::Parse("2026-12-14T10:13:20Z")
+          $response = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$repo/actions/artifacts?per_page=100"
+          $legacy = @($response.artifacts | Where-Object { $_.name -in @("BaskolZarin-Windows", "MineralServer-Windows", "MineralScale-Windows") -and [DateTimeOffset]::Parse($_.created_at) -lt $cutoff })
+          foreach ($artifact in $legacy) {
+            Invoke-RestMethod -Method Delete -Headers $headers -Uri "https://api.github.com/repos/$repo/actions/artifacts/$($artifact.id)"
+          }
+          Write-Host "Removed $($legacy.Count) pre-migration Windows executable artifacts."
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -73,6 +90,12 @@ jobs:
           python -c "from pathlib import Path; from pypdf import PdfReader; p=Path('Barnameh.pdf'); b=p.read_bytes(); assert b.startswith(b'%PDF-'), 'Invalid PDF header'; assert b.rstrip().endswith(b'%%EOF'), 'PDF is missing EOF marker'; r=PdfReader(str(p), strict=True); assert len(r.pages) > 0, 'PDF has no pages'; print(f'Barnameh.pdf is valid: {len(r.pages)} page(s), {len(b):,} bytes')"
 
       # Build includes the Qt-compatible three-copy print layout and Jalali report fixes.
+      - name: Verify PyQt6-only runtime and source imports
+        shell: pwsh
+        run: |
+          python -c "import importlib.util; assert importlib.util.find_spec('PyQt6') is not None, 'PyQt6 is not installed'; assert importlib.util.find_spec('PyQt5') is None, 'Legacy PyQt5 is still installed'"
+          python -c "from pathlib import Path; files=[p for p in Path('.').rglob('*.py') if '.git' not in p.parts]; hits=[(str(p), i, line) for p in files for i, line in enumerate(p.read_text(encoding='utf-8').splitlines(), 1) if 'PyQt5' in line or 'PyQtWebEngine' in line]; assert not hits, hits"
+
       - name: Validate Python sources
         run: python -m compileall -q main.py modules client
 
@@ -89,7 +112,7 @@ jobs:
 
       - name: Build onedir weighbridge executable
         shell: pwsh
-        run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --icon icon.ico --add-data "icon.ico;." --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --hidden-import PyQt5.QtWebEngineWidgets --hidden-import PyQt5.QtWebEngineCore main.py
+        run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --icon icon.ico --add-data "icon.ico;." --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --hidden-import PyQt6.QtWebEngineWidgets --hidden-import PyQt6.QtWebEngineCore main.py
 
       - name: Package weighbridge application
         shell: pwsh
@@ -107,6 +130,23 @@ jobs:
           برای اتصال به سرور، IP رایانه سرور و پورت 5000 را در تنظیمات اتصال وارد کنید.
           این بسته برنامه باسکول است و شامل برنامه سرور نمی‌شود.
           '@ | Set-Content -Encoding UTF8 "$package/README-SCALE.txt"
+
+      - name: Smoke-test packaged Qt WebEngine and PDF printing
+        shell: pwsh
+        env:
+          QTWEBENGINE_DISABLE_SANDBOX: "1"
+          QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu --disable-gpu-compositing"
+        run: |
+          $testRoot = Join-Path $env:RUNNER_TEMP "باسکول"
+          New-Item -ItemType Directory -Force $testRoot | Out-Null
+          Copy-Item "dist/BaskolZarin-Package/*" $testRoot -Recurse -Force
+          $exe = Join-Path $testRoot "BaskolZarin.exe"
+          $process = Start-Process -FilePath $exe -ArgumentList "--webengine-smoke-test" -WorkingDirectory $testRoot -PassThru -Wait
+          if ($process.ExitCode -ne 0) {
+            $log = Join-Path $env:LOCALAPPDATA "MineralZarin/logs/scale-startup.log"
+            if (Test-Path $log) { Get-Content $log -Tail 100 }
+            throw "Packaged Qt WebEngine/PDF smoke test failed with exit code $($process.ExitCode)."
+          }
 
       - name: Upload weighbridge artifact
         uses: actions/upload-artifact@v4

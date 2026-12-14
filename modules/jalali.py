@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Gregorian/Jalali date conversion helpers and a Jalali text date editor."""
 from datetime import date
-from PyQt5.QtCore import QDate, pyqtSignal
-from PyQt5.QtWidgets import QLineEdit
+from PyQt6.QtCore import QDate, pyqtSignal, QRegularExpression
+from PyQt6.QtWidgets import QLineEdit
+from PyQt6.QtGui import QRegularExpressionValidator
 
 
 def to_persian_digits(value):
@@ -89,6 +90,7 @@ class JalaliDateInput(QLineEdit):
         super().__init__(parent)
         self._date = QDate.currentDate()
         self.setMaxLength(10)
+        self.setValidator(QRegularExpressionValidator(QRegularExpression(r"[۰-۹]{0,4}(?:/[۰-۹]{0,2}){0,2}"), self))
         self.setPlaceholderText("۱۴۰۵/۰۹/۱۸")
         self.editingFinished.connect(self._commit_text)
         self.setDate(self._date)

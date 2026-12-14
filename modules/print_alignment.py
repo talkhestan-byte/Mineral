@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Deterministic title/address positioning for native Qt ticket printing."""
-from PyQt5.QtCore import Qt, QPointF
-from PyQt5.QtGui import QColor, QFont, QFontMetricsF
+from PyQt6.QtCore import Qt, QPointF
+from PyQt6.QtGui import QColor, QFont, QFontMetricsF
 
 COMPANY_TITLE = "شرکت تعاونی معدنی زرین ماسه"
 COMPANY_ADDRESS = "نشانی:\u200f کیلومتر ۵۱ جاده همدان رزن"
@@ -48,7 +48,7 @@ def draw_ticket_alignment_overlays(painter, overlays, page_width):
         x = (page_width - text_width) / 2.0 if alignment == "center" else right_edge - text_width
         baseline = block_rect.top() + metrics.ascent()
         # QPointF overload uses the font's baseline directly and avoids QTextOption
-        # rectangle layout differences across PyQt5/Qt versions.
+        # rectangle layout differences across PyQt6/Qt versions.
         painter.drawText(QPointF(x, baseline), text)
     painter.restore()
 
@@ -59,7 +59,7 @@ def prepare_ticket_document_alignment(document, expected_copies=3):
     cursor = document.find("نشانی:")
     while not cursor.isNull():
         block_format = cursor.blockFormat()
-        block_format.setAlignment(Qt.AlignRight)
+        block_format.setAlignment(Qt.AlignmentFlag.AlignRight)
         # QTextDocument ignores CSS padding on this nested table paragraph on
         # Windows. Set the 1mm physical inset in document coordinates instead.
         page_width = float(document.textWidth() or 0.0)
@@ -68,7 +68,7 @@ def prepare_ticket_document_alignment(document, expected_copies=3):
         block_format.setRightMargin(page_width / 210.0)
         # Keep Persian shaping through Unicode bidi characters while giving Qt a
         # left-to-right paragraph box whose right alignment is unambiguous.
-        block_format.setLayoutDirection(Qt.LeftToRight)
+        block_format.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         cursor.setBlockFormat(block_format)
         count += 1
         cursor = document.find("نشانی:", cursor)
