@@ -89,6 +89,8 @@ class JalaliDateInput(QLineEdit):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._date = QDate.currentDate()
+        self.setReadOnly(False)
+        self.setEnabled(True)
         self.setMaxLength(10)
         self.setValidator(QRegularExpressionValidator(QRegularExpression(r"[۰-۹]{0,4}(?:/[۰-۹]{0,2}){0,2}"), self))
         self.setPlaceholderText("۱۴۰۵/۰۹/۱۸")
