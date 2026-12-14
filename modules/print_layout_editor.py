@@ -3,16 +3,16 @@
 import json
 import os
 
-from PyQt5.QtCore import Qt, QEventLoop, QTimer, QUrl
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import Qt, QEventLoop, QTimer, QUrl
+from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
 )
-from PyQt5.QtPrintSupport import QPrinter, QPrinterInfo
+from PyQt6.QtPrintSupport import QPrinter, QPrinterInfo
 
 # Qt WebEngine must be imported before QApplication is constructed. Importing it
 # lazily from a button callback can crash the Windows process (native access violation).
 try:
-    from PyQt5.QtWebEngineWidgets import QWebEngineView
+    from PyQt6.QtWebEngineWidgets import QWebEngineView
 except ImportError:
     QWebEngineView = None
 
@@ -247,7 +247,7 @@ def open_print_layout_editor(parent, html, asset_path):
     save_button.clicked.connect(save_layout)
     reset_button.clicked.connect(reset_layout)
     close_button.clicked.connect(dialog.accept)
-    dialog.exec_()
+    dialog.exec()
 
 
 def print_html_to_printer(parent, html, asset_path, printer=None):
@@ -259,13 +259,13 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
         printer_info = QPrinterInfo.defaultPrinter()
         if printer_info.isNull() or not printer_info.printerName().strip():
             raise RuntimeError("چاپگر پیش‌فرض ویندوز پیدا نشد.")
-        printer = QPrinter(QPrinter.HighResolution)
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
         printer.setPrinterName(printer_info.printerName())
-        printer.setOutputFormat(QPrinter.NativeFormat)
-        printer.setPageSize(QPrinter.A4)
-        printer.setOrientation(QPrinter.Portrait)
+        printer.setOutputFormat(QPrinter.OutputFormat.NativeFormat)
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        printer.setPageOrientation(QPageLayout.Orientation.Portrait)
         printer.setFullPage(True)
-        printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
+        printer.setPageMargins(0, 0, 0, 0, QPageLayout.Unit.Millimeter)
 
     view = QWebEngineView(parent)
     view.resize(1000, 1400)
@@ -281,7 +281,7 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
     view.loadFinished.connect(loaded)
     view.setHtml(print_html, base_url)
     QTimer.singleShot(90000, loop.quit)
-    loop.exec_()
+    loop.exec()
     if not load_state["ok"]:
         view.close()
         view.deleteLater()
@@ -297,7 +297,7 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
 
     view.page().print(printer, printed)
     QTimer.singleShot(90000, print_loop.quit)
-    print_loop.exec_()
+    print_loop.exec()
     view.close()
     view.deleteLater()
 
