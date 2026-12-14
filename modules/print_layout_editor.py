@@ -4,6 +4,7 @@ import json
 import os
 
 from PyQt6.QtCore import Qt, QEventLoop, QTimer, QUrl
+from PyQt6.QtGui import QPageSize, QPageLayout
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
 )
