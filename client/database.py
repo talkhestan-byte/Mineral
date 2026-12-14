@@ -107,7 +107,7 @@ def generate_case_number(connection, now=None):
     شمارنده مستقل از تاریخ است و داخل تراکنش save_case افزایش می‌یابد.
     """
     row = connection.execute("""
-        SELECT last_number
+        SELECT setting_value
         FROM client_settings
         WHERE setting_key = 'global_case_sequence'
     """).fetchone()
