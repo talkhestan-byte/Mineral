@@ -1427,7 +1427,7 @@ class MineralScaleWindow(QMainWindow):
                 projected_amount = used_amount + invoice_amount
                 if projected_amount >= limit_amount:
                     remaining = limit_amount - used_amount
-                    message = (
+                    message = to_persian_digits((
                         "اعتبار قابل استفاده مشتری کافی نیست یا به پایان رسیده است.\n"
                         "در صورت تأیید کاربر، بارنامه صادر و مانده اعتبار منفی ثبت می‌شود.\n\n"
                         "مشتری: {name}\n"
@@ -1444,7 +1444,7 @@ class MineralScaleWindow(QMainWindow):
                         invoice=invoice_amount, limit=limit_amount,
                         used=used_amount, remaining=remaining,
                         projected=projected_amount
-                    )
+                    ))
                     answer = QMessageBox.warning(
                         self, "هشدار سقف اعتبار مشتری", message,
                         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No
@@ -2607,8 +2607,8 @@ class MineralScaleWindow(QMainWindow):
                 auto_tare_state["captured"] = True
                 tare_timer.stop()
                 scale_hint.setText(
-                    "وزن خالی {:,} کیلوگرم از باسکول خوانده شد؛ "
-                    "برای اصلاح، مقدار را دستی تغییر دهید.".format(live_weight)
+                    to_persian_digits("وزن خالی {:,} کیلوگرم از باسکول خوانده شد؛ "
+                    "برای اصلاح، مقدار را دستی تغییر دهید.".format(live_weight))
                 )
         if self.is_scale_station:
             tare_timer.timeout.connect(read_initial_vehicle_tare)
@@ -3342,7 +3342,7 @@ class MineralScaleWindow(QMainWindow):
             table.item(r, 0).setData(Qt.ItemDataRole.UserRole, r)
         if not daily_rows:
             table.setSpan(0, 0, 1, 7)
-            table.setItem(0, 0, QTableWidgetItem("برای تاریخ انتخاب‌شده بارنامه‌ای پیدا نشد. تعداد کل بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows))))
+            table.setItem(0, 0, QTableWidgetItem(to_persian_digits("برای تاریخ انتخاب‌شده بارنامه‌ای پیدا نشد. تعداد کل بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows)))))
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(table)
