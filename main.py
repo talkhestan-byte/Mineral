@@ -51,7 +51,7 @@ from PyQt6.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, Q
 from PyQt6.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QDesktopServices, QPainter, QImage, QPageSize, QPageLayout
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from modules.print_alignment import prepare_ticket_document_alignment
-from modules.print_layout_editor import open_print_layout_editor, print_html_to_printer
+from modules.print_layout_editor import open_print_layout_editor, print_html_to_printer, run_webengine_smoke_test
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -3481,6 +3481,14 @@ class MineralScaleWindow(QMainWindow):
 
 
 def main():
+    if "--webengine-smoke-test" in sys.argv:
+        try:
+            run_webengine_smoke_test()
+        except Exception:
+            logging.exception("Packaged Qt WebEngine smoke test failed")
+            raise SystemExit(1)
+        raise SystemExit(0)
+
     logging.info("Initializing local database")
     # پایگاه داده باید پیش از هر بررسی تنظیمات اتصال آماده باشد.
     # توابع is_sync_enabled و get_server_url پیش از ساخت پنجره اصلی نیز فراخوانی می‌شوند.
