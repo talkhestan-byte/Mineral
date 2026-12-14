@@ -755,7 +755,7 @@ class MineralScaleWindow(QMainWindow):
         for label in self.invoice_tab.findChildren(QLabel):
             label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     def eventFilter(self, watched, event):
-        if event.type() == QEvent.KeyPress:
+        if event.type() == QEvent.Type.KeyPress:
             if watched is getattr(self, "customer_code_input", None) and event.key() == Qt.Key.Key_Space:
                 self.open_customer_picker()
                 return True
@@ -805,7 +805,7 @@ class MineralScaleWindow(QMainWindow):
         table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         layout.addWidget(table)
         customers = list_customers()
 
@@ -872,7 +872,7 @@ class MineralScaleWindow(QMainWindow):
         table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         layout.addWidget(table)
         vehicles = list_vehicles()
 
@@ -992,7 +992,7 @@ class MineralScaleWindow(QMainWindow):
         else:
             table.setColumnCount(4)
             table.setHorizontalHeaderLabels(["شناسه", "عنوان / نام", "مشخصه", "نوع خودرو"])
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         layout.addWidget(table)
         setattr(self, kind + "_table", table)
@@ -1061,7 +1061,7 @@ class MineralScaleWindow(QMainWindow):
         self.report_table.setHorizontalHeaderLabels(
             ["شماره حواله", "تاریخ ثبت", "مشتری", "خودرو", "وزن خالص (kg)", "مبلغ نهایی (ریال)"]
         )
-        self.report_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.report_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.report_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         layout.addWidget(self.report_table)
 
@@ -1585,14 +1585,14 @@ class MineralScaleWindow(QMainWindow):
             )
             image_bytes = QByteArray()
             image_buffer = QBuffer(image_bytes)
-            image_buffer.open(QIODevice.WriteOnly)
+            image_buffer.open(QIODevice.OpenModeFlag.WriteOnly)
             crop.save(image_buffer, "PNG")
             image_buffer.close()
             logo_png = bytes(image_bytes)
         else:
             image_bytes = QByteArray()
             image_buffer = QBuffer(image_bytes)
-            image_buffer.open(QIODevice.WriteOnly)
+            image_buffer.open(QIODevice.OpenModeFlag.WriteOnly)
             logo_image.save(image_buffer, "PNG")
             image_buffer.close()
             logo_png = bytes(image_bytes)
@@ -2395,7 +2395,7 @@ class MineralScaleWindow(QMainWindow):
         table.setColumnCount(3)
         table.setHorizontalHeaderLabels(["مصالح", "استفاده از قیمت اختصاصی", "قیمت اختصاصی هر تن (ریال)"])
         table.setRowCount(len(products))
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         controls = []
         for row, product in enumerate(products):
             table.setItem(row, 0, QTableWidgetItem(to_persian_digits(product.get("name", ""))))
@@ -2993,7 +2993,7 @@ class MineralScaleWindow(QMainWindow):
         self.report_window_table = QTableWidget()
         self.report_window_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.report_window_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.report_window_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.report_window_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.report_window_table.horizontalHeader().setStretchLastSection(True)
         panel_layout.addWidget(self.report_window_table)
 
@@ -3392,7 +3392,7 @@ class MineralScaleWindow(QMainWindow):
         if not daily_rows:
             table.setSpan(0, 0, 1, 7)
             table.setItem(0, 0, QTableWidgetItem("برای تاریخ انتخاب‌شده بارنامه‌ای پیدا نشد. تعداد کل بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows))))
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(table)
 
