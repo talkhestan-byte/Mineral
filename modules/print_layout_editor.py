@@ -217,6 +217,7 @@ def inject_layout_runtime(html, editable=False, layout=None):
 
 def open_print_layout_editor(parent, html, asset_path):
     """Show an A4 WYSIWYG editor; dragging an item moves it on all three copies."""
+    _require_ascii_webengine_path(asset_path)
     if QWebEngineView is None:
         raise RuntimeError("ماژول نمایشگر ویرایش چیدمان نصب نیست. بسته PyQtWebEngine باید همراه برنامه نصب شود.")
 
