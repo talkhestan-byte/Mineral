@@ -27,7 +27,7 @@ on:
       - "server_ui.py"
       - "server_ui_entry.py"
       - "server_main.py"
-      - "preview_print_layout_server.html"
+      - "preview_print_layout.html"
       - "requirements-server-ui.txt"
       - "modules/**"
       - "client/**"
