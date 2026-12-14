@@ -1,0 +1,29 @@
+name: Inspect Barnameh PDF template
+on:
+  push:
+    branches:
+      - fix/pdf-template-migration
+    paths:
+      - "tools/inspect_barnameh_pdf.py"
+      - ".github/workflows/inspect-barnameh-pdf.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install pypdf pymupdf
+      - name: Inspect PDF geometry and text
+        run: python tools/inspect_barnameh_pdf.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barnameh-pdf-inspection
+          path: |
+            pdf-inspection.json
+            Barnameh-page-*.png
+            render-error.txt
+          if-no-files-found: error
