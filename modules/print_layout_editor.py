@@ -388,6 +388,16 @@ def run_webengine_smoke_test():
         if not pdf_data.startswith(b"%PDF-") or b"%%EOF" not in pdf_data[-2048:]:
             raise RuntimeError("The generated smoke-test file is not a valid PDF.")
 
+        # Also exercise the real production path: let Qt/Windows choose its
+        # default printer, using NativeFormat and QMarginsF page margins.
+        default_printer_html = (
+            "<!doctype html><html><head><meta charset='utf-8'></head>"
+            "<body dir='rtl'><h2>Mineral default-printer smoke test</h2>"
+            "<p>Windows default printer routing and PyQt6 page margins.</p>"
+            "</body></html>"
+        )
+        print_html_to_printer(None, default_printer_html, os.path.abspath(__file__))
+
         print("WEBENGINE_SMOKE_TEST_OK")
         return True
     finally:
