@@ -22,7 +22,7 @@ _LAYOUT_RUNTIME = r"""
     [".company-name", "company-title"],
     [".standard-inquiry", "standard-inquiry"],
     [".header-meta .meta-line", "header-meta"],
-    [".info td", "customer-info"],
+    [".info .ml-info-line", "customer-info"],
     [".goods th", "goods-heading"],
     [".goods td", "goods-value"],
     [".financial td", "financial-cell"],
@@ -32,6 +32,26 @@ _LAYOUT_RUNTIME = r"""
   ];
 
   document.querySelectorAll(".ticket").forEach(function (ticket) {
+    ticket.querySelectorAll(".info td").forEach(function (cell) {
+      let line = document.createElement("span");
+      line.className = "ml-info-line";
+      line.style.display = "block";
+      const lines = [];
+      while (cell.firstChild) {
+        const node = cell.firstChild;
+        if (node.nodeType === 1 && node.tagName === "BR") {
+          if (line.childNodes.length) lines.push(line);
+          line = document.createElement("span");
+          line.className = "ml-info-line";
+          line.style.display = "block";
+          cell.removeChild(node);
+        } else {
+          line.appendChild(node);
+        }
+      }
+      if (line.childNodes.length) lines.push(line);
+      lines.forEach(function (part) { cell.appendChild(part); });
+    });
     selectors.forEach(function (entry) {
       const nodes = ticket.querySelectorAll(entry[0]);
       nodes.forEach(function (node, index) {
@@ -51,6 +71,9 @@ _LAYOUT_RUNTIME = r"""
     });
   }
   applySavedPositions();
+  const freeMoveStyle = document.createElement("style");
+  freeMoveStyle.textContent = ".ticket{overflow:visible!important}";
+  document.head.appendChild(freeMoveStyle);
 
   if (editable) {
     const style = document.createElement("style");
