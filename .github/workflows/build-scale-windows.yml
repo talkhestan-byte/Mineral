@@ -99,6 +99,11 @@ jobs:
       - name: Validate Python sources
         run: python -m compileall -q main.py modules client
 
+      - name: Validate Persian UI dates and numeric display
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -u tests/validate_persian_ui.py
+
       - name: Render and verify three-copy Qt print layout
         env:
           QT_QPA_PLATFORM: offscreen
