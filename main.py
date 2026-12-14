@@ -26,6 +26,22 @@ def _configure_webengine_environment():
             flags.append(flag)
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(flags).strip()
 
+    # PyInstaller's onedir layout places the Qt WebEngine helper and Chromium
+    # resources below _MEIPASS/PyQt5/Qt5. Resolve them explicitly so Qt does
+    # not depend on the launching working directory or a system Qt install.
+    bundle_root = getattr(sys, "_MEIPASS", None)
+    if bundle_root:
+        qt_root = os.path.join(bundle_root, "PyQt5", "Qt5")
+        process_path = os.path.join(qt_root, "bin", "QtWebEngineProcess.exe")
+        resources_path = os.path.join(qt_root, "resources")
+        locales_path = os.path.join(qt_root, "translations", "qtwebengine_locales")
+        if os.path.isfile(process_path):
+            os.environ["QTWEBENGINEPROCESS_PATH"] = process_path
+        if os.path.isdir(resources_path):
+            os.environ["QTWEBENGINE_RESOURCES_PATH"] = resources_path
+        if os.path.isdir(locales_path):
+            os.environ["QTWEBENGINE_LOCALES_PATH"] = locales_path
+
 
 _configure_webengine_environment()
 
@@ -57,6 +73,9 @@ def _configure_startup_logging():
     logging.info("========== MineralScale startup ==========")
     logging.info("Python=%s frozen=%s executable=%s", sys.version, getattr(sys, "frozen", False), sys.executable)
     logging.info("QtWebEngine Chromium flags=%s", os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", ""))
+    logging.info("QtWebEngine process path=%s exists=%s", os.environ.get("QTWEBENGINEPROCESS_PATH", ""), os.path.isfile(os.environ.get("QTWEBENGINEPROCESS_PATH", "")))
+    logging.info("QtWebEngine resources path=%s", os.environ.get("QTWEBENGINE_RESOURCES_PATH", ""))
+    logging.info("QtWebEngine locales path=%s", os.environ.get("QTWEBENGINE_LOCALES_PATH", ""))
 
 
 _configure_startup_logging()
