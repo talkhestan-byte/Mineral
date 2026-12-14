@@ -9,9 +9,9 @@ if ROOT not in sys.path:
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor, QImage, QPainter, QFont, QTextDocument, QTextCursor, QTextCharFormat
-from PyQt5.QtWidgets import QApplication
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor, QImage, QPainter, QFont, QTextDocument, QTextCursor, QTextCharFormat
+from PyQt6.QtWidgets import QApplication
 from modules.print_alignment import prepare_ticket_document_alignment
 from modules.print_layout_editor import inject_layout_runtime
 
