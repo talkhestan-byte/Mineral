@@ -32,7 +32,7 @@ on:
       - "modules/**"
       - "client/**"
       - "requirements-server-ui.txt"
-      - "preview_print_layout_server.html"
+      - "preview_print_layout.html"
       - "icon.ico"
       - "INSO.svg"
       - "tests/**"
