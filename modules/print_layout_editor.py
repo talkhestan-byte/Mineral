@@ -29,6 +29,7 @@ _LAYOUT_RUNTIME = r"""
   const selectors = [
     // Table cells and their contents are deliberately fixed: they define the
     // printed form's grid and must never inherit drag offsets from the editor.
+    [".info .ml-info-line", "info-line"],
     [".header-logo img", "logo"],
     [".company-name", "company-title"],
     [".standard-inquiry", "standard-inquiry"],
