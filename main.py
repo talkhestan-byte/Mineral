@@ -16,6 +16,19 @@ import logging
 import faulthandler
 from datetime import datetime
 
+# Chromium's hardware-accelerated compositor can terminate the Qt host process
+# on some Windows GPU/driver combinations. Keep WebEngine on its stable
+# software-rendering path before importing any Qt/WebEngine modules.
+def _configure_webengine_environment():
+    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").split()
+    for flag in ("--disable-gpu", "--disable-gpu-compositing"):
+        if flag not in flags:
+            flags.append(flag)
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(flags).strip()
+
+
+_configure_webengine_environment()
+
 
 def _configure_startup_logging():
     """Write startup and native-crash diagnostics outside the install directory."""
@@ -43,6 +56,7 @@ def _configure_startup_logging():
         )
     logging.info("========== MineralScale startup ==========")
     logging.info("Python=%s frozen=%s executable=%s", sys.version, getattr(sys, "frozen", False), sys.executable)
+    logging.info("QtWebEngine Chromium flags=%s", os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", ""))
 
 
 _configure_startup_logging()
@@ -51,7 +65,7 @@ from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, Q
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QDesktopServices, QPainter, QImage
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from modules.print_alignment import prepare_ticket_document_alignment
-from modules.print_layout_editor import open_print_layout_editor, print_html_to_printer
+from modules.print_layout_editor import open_print_layout_editor, print_html_to_printer, run_webengine_smoke_test
 
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -3490,6 +3504,15 @@ def main():
     logging.info("Creating QApplication")
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
+    if "--webengine-smoke-test" in sys.argv:
+        logging.info("Starting packaged Qt WebEngine smoke test")
+        try:
+            run_webengine_smoke_test()
+        except Exception:
+            logging.exception("Packaged Qt WebEngine smoke test failed")
+            sys.exit(1)
+        logging.info("Packaged Qt WebEngine smoke test passed")
+        sys.exit(0)
     app.setApplicationName("معدن زرین ماسه")
     app.setWindowIcon(application_icon())
     QLocale.setDefault(QLocale(QLocale.Persian, QLocale.Iran))
