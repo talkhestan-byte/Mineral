@@ -34,6 +34,7 @@ def main():
     initial = {"technical-line:0": {"x": 30, "y": -5}}
     view = QWebEngineView()
     view.resize(900, 900)
+    view.show()
     loop = QEventLoop()
     state = {"loaded": False, "result": None, "error": None}
 
