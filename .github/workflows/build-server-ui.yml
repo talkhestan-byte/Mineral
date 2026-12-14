@@ -80,7 +80,6 @@ jobs:
 
       - name: Validate drag-and-drop print editor
         env:
-          QT_QPA_PLATFORM: offscreen
           QTWEBENGINE_DISABLE_SANDBOX: "1"
           QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu"
         run: python -u -X faulthandler tests/validate_drag_drop_layout.py
