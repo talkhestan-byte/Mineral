@@ -170,7 +170,7 @@ def validate(target):
         if size.width() <= 0 or size.height() <= 0 or size.height() > 1200:
             fail("{}: rendered document has invalid dimensions {}".format(target, size))
 
-        image = QImage(800, 1200, QImage.Format_ARGB32_Premultiplied)
+        image = QImage(800, 1200, QImage.Format.Format_ARGB32_Premultiplied)
         image.setDotsPerMeterX(3780)
         image.setDotsPerMeterY(3780)
         image.fill(Qt.white)
