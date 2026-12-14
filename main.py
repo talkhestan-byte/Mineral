@@ -57,7 +57,7 @@ from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QGridLayout, QFormLayout, QLabel, QPushButton, QComboBox,
     QLineEdit, QTabWidget, QTableWidget, QTableWidgetItem,
-    QMessageBox, QInputDialog, QGroupBox, QSpinBox, QDoubleSpinBox,
+    QMessageBox, QInputDialog, QGroupBox, QSpinBox, QDoubleSpinBox, QAbstractSpinBox,
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
     QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
     QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter,
@@ -103,7 +103,7 @@ def configure_line_input(widget, pattern, max_length=80):
 
 def configure_money_input(widget):
     """نمایش مبالغ با جداکننده هزارگان و ارقام خوانا."""
-    widget.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
+    widget.setLocale(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
     widget.setGroupSeparatorShown(True)
     widget.setAlignment(Qt.AlignmentFlag.AlignRight)
     widget.setKeyboardTracking(False)
@@ -116,7 +116,7 @@ def company_logo_data():
 
 def get_validated_text(parent, title, label, pattern, max_length=80, initial=""):
     dialog = QInputDialog(parent)
-    dialog.setInputMode(QInputDialog.TextInput)
+    dialog.setInputMode(QInputDialog.InputMode.TextInput)
     dialog.setWindowTitle(title)
     dialog.setLabelText(label)
     dialog.setTextValue(initial)
@@ -403,7 +403,7 @@ class MineralScaleWindow(QMainWindow):
             label = QLabel(text)
             label.setObjectName(obj_name)
             label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            label.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+            label.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
             hbox.addWidget(label)
             hbox.addStretch(1) # ایجاد فضای خالی در سمت چپ تا لیبل به راست بچسبد
             return container
@@ -466,7 +466,7 @@ class MineralScaleWindow(QMainWindow):
                        self.driver_phone_input, self.sale_type):
             widget.setMinimumWidth(165)
             widget.setMaximumWidth(16777215)
-            widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
 
         # ردیف اول
@@ -529,30 +529,30 @@ class MineralScaleWindow(QMainWindow):
         self.net_value.setStyleSheet("font-size: 13pt; font-weight: 700; color: #176b45;")
         
         self.manual_tare = QSpinBox()
-        self.manual_tare.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
+        self.manual_tare.setLocale(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
         self.manual_tare.setRange(0, 1000000)
         self.manual_tare.setSpecialValueText(" ")
         self.manual_tare.setSuffix("")
         self.manual_tare.setMinimumWidth(125)
         self.manual_tare.setMaximumWidth(16777215)
         self.manual_tare.setMinimumHeight(27)
-        self.manual_tare.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.manual_tare.setButtonSymbols(QSpinBox.NoButtons)
+        self.manual_tare.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.manual_tare.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.manual_tare.setReadOnly(True)
         self.manual_tare.setToolTip("وزن خالی فقط از مشخصات خودروی انتخاب‌شده در صفحه خودروها خوانده می‌شود.")
         self.manual_tare.valueChanged.connect(self.update_totals)
         
         self.gross_weight_input = QSpinBox()
-        self.gross_weight_input.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
+        self.gross_weight_input.setLocale(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
         self.gross_weight_input.setRange(0, 1000000)
         self.gross_weight_input.setSpecialValueText(" ")
         self.gross_weight_input.setSuffix("")
         self.gross_weight_input.setMinimumWidth(125)
         self.gross_weight_input.setMaximumWidth(16777215)
         self.gross_weight_input.setMinimumHeight(27)
-        self.gross_weight_input.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.gross_weight_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.gross_weight_input.setReadOnly(True)
-        self.gross_weight_input.setButtonSymbols(QSpinBox.NoButtons)
+        self.gross_weight_input.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.gross_weight_input.setToolTip("وزن پر فقط از ورودی باسکول دریافت می‌شود و ورود دستی غیرفعال است.")
         self.gross_weight_input.valueChanged.connect(self.update_totals)
         
@@ -573,8 +573,8 @@ class MineralScaleWindow(QMainWindow):
         display_layout.setContentsMargins(8, 5, 8, 5)
         self.scale_overlay_weight = QLCDNumber(self.scale_display_frame)
         self.scale_overlay_weight.setDigitCount(5)
-        self.scale_overlay_weight.setSegmentStyle(QLCDNumber.Flat)
-        self.scale_overlay_weight.setMode(QLCDNumber.Dec)
+        self.scale_overlay_weight.setSegmentStyle(QLCDNumber.SegmentStyle.Flat)
+        self.scale_overlay_weight.setMode(QLCDNumber.Mode.Dec)
         self.scale_overlay_weight.setSmallDecimalPoint(False)
         self.scale_overlay_weight.display(0)
         display_layout.addWidget(self.scale_overlay_weight)
@@ -612,7 +612,7 @@ class MineralScaleWindow(QMainWindow):
         self.unit_price.setDecimals(0)
         self.unit_price.setSuffix("")
         self.unit_price.setReadOnly(True)
-        self.unit_price.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.unit_price.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
 
         # این فیلد فقط مبلغ مالیات بر ارزش افزوده را نشان می‌دهد.
         self.goods_amount_with_vat = configure_money_input(QDoubleSpinBox())
@@ -620,15 +620,15 @@ class MineralScaleWindow(QMainWindow):
         self.goods_amount_with_vat.setDecimals(0)
         self.goods_amount_with_vat.setSuffix("")
         self.goods_amount_with_vat.setReadOnly(True)
-        self.goods_amount_with_vat.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.goods_amount_with_vat.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
 
         self.vat_rate = QDoubleSpinBox()
-        self.vat_rate.setLocale(QLocale(QLocale.Persian, QLocale.Iran))
+        self.vat_rate.setLocale(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
         self.vat_rate.setRange(0, 100)
         self.vat_rate.setSpecialValueText(" ")
         self.vat_rate.setDecimals(2)
         self.vat_rate.setSuffix(" %")
-        self.vat_rate.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.vat_rate.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.vat_rate.valueChanged.connect(self.update_totals)
         # درصد واردشده فوراً به‌عنوان پیش‌فرض سراسری بارنامه‌های بعدی ذخیره می‌شود.
         self.vat_rate.valueChanged.connect(
@@ -640,7 +640,7 @@ class MineralScaleWindow(QMainWindow):
         self.discount.setSpecialValueText(" ")
         self.discount.setDecimals(0)
         self.discount.setSuffix("")
-        self.discount.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.discount.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.discount.valueChanged.connect(self.update_totals)
         
         self.freight = configure_money_input(QDoubleSpinBox())
@@ -648,7 +648,7 @@ class MineralScaleWindow(QMainWindow):
         self.freight.setSpecialValueText(" ")
         self.freight.setDecimals(0)
         self.freight.setSuffix("")
-        self.freight.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.freight.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.freight.valueChanged.connect(self.update_totals)
         
         self.freight_type = QComboBox()
@@ -662,7 +662,7 @@ class MineralScaleWindow(QMainWindow):
                        self.vat_rate, self.freight_type, self.freight, self.discount):
             widget.setMinimumWidth(155)
             widget.setMaximumWidth(16777215)
-            widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         goods.addWidget(QLabel("🧱 مصالح:"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         goods.addWidget(self.product_combo, 0, 2)
@@ -716,7 +716,7 @@ class MineralScaleWindow(QMainWindow):
         for index, button in enumerate(footer_buttons):
             button.setMinimumHeight(28)
             button.setMaximumHeight(30)
-            button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             actions.addWidget(button, index // 3, index % 3)
         root.addLayout(actions)
         
@@ -734,7 +734,7 @@ class MineralScaleWindow(QMainWindow):
         for label in self.invoice_tab.findChildren(QLabel):
             label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
     def eventFilter(self, watched, event):
-        if event.type() == QEvent.KeyPress:
+        if event.type() == QEvent.Type.KeyPress:
             if watched is getattr(self, "customer_code_input", None) and event.key() == Qt.Key.Key_Space:
                 self.open_customer_picker()
                 return True
@@ -781,10 +781,10 @@ class MineralScaleWindow(QMainWindow):
         table.setColumnCount(4)
         table.setHorizontalHeaderLabels(["شناسه", "کد مشتری", "نام مشتری", "شماره تماس"])
         table.setColumnHidden(0, True)
-        table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        table.setSelectionMode(QAbstractItemView.SingleSelection)
-        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         layout.addWidget(table)
         customers = list_customers()
 
@@ -848,10 +848,10 @@ class MineralScaleWindow(QMainWindow):
         table.setColumnCount(4)
         table.setHorizontalHeaderLabels(["شناسه", "شماره پلاک", "نام راننده", "تلفن راننده"])
         table.setColumnHidden(0, True)
-        table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        table.setSelectionMode(QAbstractItemView.SingleSelection)
-        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         layout.addWidget(table)
         vehicles = list_vehicles()
 
@@ -954,13 +954,13 @@ class MineralScaleWindow(QMainWindow):
                 "شناسه", "نام مشتری", "تلفن", "کد مشتری", "مقصد",
                 "سقف اعتبار (ریال)", "مصرف اعتبار (ریال)", "قیمت اختصاصی"
             ])
-            table.setSelectionBehavior(QAbstractItemView.SelectRows)
-            table.setSelectionMode(QAbstractItemView.SingleSelection)
+            table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+            table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         elif kind == "products":
             table.setColumnCount(3)
             table.setHorizontalHeaderLabels(["شناسه", "نام مصالح", "قیمت عمومی هر تن (ریال)"])
-            table.setSelectionBehavior(QAbstractItemView.SelectRows)
-            table.setSelectionMode(QAbstractItemView.SingleSelection)
+            table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+            table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         elif kind == "vehicles":
             table.setColumnCount(6)
             table.setHorizontalHeaderLabels([
@@ -971,8 +971,8 @@ class MineralScaleWindow(QMainWindow):
         else:
             table.setColumnCount(4)
             table.setHorizontalHeaderLabels(["شناسه", "عنوان / نام", "مشخصه", "نوع خودرو"])
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        table.setEditTriggers(QTableWidget.NoEditTriggers)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         layout.addWidget(table)
         setattr(self, kind + "_table", table)
         buttons = QHBoxLayout()
@@ -998,7 +998,7 @@ class MineralScaleWindow(QMainWindow):
         if kind == "vehicles":
             edit_btn = QPushButton("ویرایش خودروی انتخاب‌شده")
             edit_btn.clicked.connect(self.edit_selected_vehicle)
-            table.setSelectionBehavior(QTableWidget.SelectRows)
+            table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
             table.setSelectionMode(QTableWidget.SingleSelection)
             table.cellDoubleClicked.connect(lambda row, col: self.edit_selected_vehicle())
             buttons.addWidget(edit_btn)
@@ -1033,8 +1033,8 @@ class MineralScaleWindow(QMainWindow):
         self.report_table.setHorizontalHeaderLabels(
             ["شماره حواله", "تاریخ ثبت", "مشتری", "خودرو", "وزن خالص (kg)", "مبلغ نهایی (ریال)"]
         )
-        self.report_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.report_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.report_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.report_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         layout.addWidget(self.report_table)
 
     def start_scale_connection(self):
@@ -1202,7 +1202,7 @@ class MineralScaleWindow(QMainWindow):
                 customer.get("name", ""), product.get("name", "")
             )
         )
-        price_dialog.setInputMode(QInputDialog.DoubleInput)
+        price_dialog.setInputMode(QInputDialog.InputMode.DoubleInput)
         price_dialog.setDoubleRange(0, 999999999999999)
         price_dialog.setDoubleDecimals(0)
         price_dialog.setDoubleStep(1000)
@@ -1438,9 +1438,9 @@ class MineralScaleWindow(QMainWindow):
                     )
                     answer = QMessageBox.warning(
                         self, "هشدار سقف اعتبار مشتری", message,
-                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No
                     )
-                    if answer != QMessageBox.Yes:
+                    if answer != QMessageBox.StandardButton.Yes:
                         return
                     case_data["credit_override"] = {
                         "approved": True,
@@ -1484,7 +1484,7 @@ class MineralScaleWindow(QMainWindow):
         svg_renderer = QSvgRenderer(QByteArray(logo_svg_data))
         if not svg_renderer.isValid():
             raise ValueError("فایل برداری INSO.svg معتبر یا قابل خواندن نیست.")
-        logo_image = QImage(512, 512, QImage.Format_ARGB32)
+        logo_image = QImage(512, 512, QImage.Format.Format_ARGB32)
         logo_image.fill(Qt.transparent)
         svg_painter = QPainter(logo_image)
         svg_renderer.render(svg_painter)
@@ -1512,14 +1512,14 @@ class MineralScaleWindow(QMainWindow):
             )
             image_bytes = QByteArray()
             image_buffer = QBuffer(image_bytes)
-            image_buffer.open(QIODevice.WriteOnly)
+            image_buffer.open(QIODevice.OpenModeFlag.WriteOnly)
             crop.save(image_buffer, "PNG")
             image_buffer.close()
             logo_png = bytes(image_bytes)
         else:
             image_bytes = QByteArray()
             image_buffer = QBuffer(image_bytes)
-            image_buffer.open(QIODevice.WriteOnly)
+            image_buffer.open(QIODevice.OpenModeFlag.WriteOnly)
             logo_image.save(image_buffer, "PNG")
             image_buffer.close()
             logo_png = bytes(image_bytes)
@@ -1781,10 +1781,10 @@ class MineralScaleWindow(QMainWindow):
         dialog = QMessageBox(self)
         dialog.setWindowTitle("چاپ بارنامه سه‌نسخه‌ای")
         dialog.setText("نوع چاپ بارنامه را انتخاب کنید:")
-        dialog.setIcon(QMessageBox.Question)
-        with_prices = dialog.addButton("چاپ با قیمت", QMessageBox.AcceptRole)
-        without_prices = dialog.addButton("چاپ بدون قیمت", QMessageBox.ActionRole)
-        dialog.addButton("انصراف", QMessageBox.RejectRole)
+        dialog.setIcon(QMessageBox.Icon.Question)
+        with_prices = dialog.addButton("چاپ با قیمت", QMessageBox.ButtonRole.AcceptRole)
+        without_prices = dialog.addButton("چاپ بدون قیمت", QMessageBox.ButtonRole.ActionRole)
+        dialog.addButton("انصراف", QMessageBox.ButtonRole.RejectRole)
         dialog.exec()
         selected = dialog.clickedButton()
         if selected not in (with_prices, without_prices):
@@ -2316,7 +2316,7 @@ class MineralScaleWindow(QMainWindow):
         table.setColumnCount(3)
         table.setHorizontalHeaderLabels(["مصالح", "استفاده از قیمت اختصاصی", "قیمت اختصاصی هر تن (ریال)"])
         table.setRowCount(len(products))
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         controls = []
         for row, product in enumerate(products):
             table.setItem(row, 0, QTableWidgetItem(to_persian_digits(product.get("name", ""))))
@@ -2664,9 +2664,9 @@ class MineralScaleWindow(QMainWindow):
             self, "تأیید حذف خودرو",
             "خودروی با پلاک «{}» از فهرست خودروهای فعال خارج شود؟\n"
             "سوابق توزین و بارنامه‌های قبلی حفظ خواهند شد.".format(vehicle.get("plate", "")),
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No
         )
-        if answer != QMessageBox.Yes:
+        if answer != QMessageBox.StandardButton.Yes:
             return
         try:
             deactivate_vehicle(int(vehicle["id"]))
@@ -2913,9 +2913,9 @@ class MineralScaleWindow(QMainWindow):
         self.report_window_title.setObjectName("pageTitle")
         panel_layout.addWidget(self.report_window_title)
         self.report_window_table = QTableWidget()
-        self.report_window_table.setEditTriggers(QTableWidget.NoEditTriggers)
-        self.report_window_table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.report_window_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.report_window_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.report_window_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.report_window_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.report_window_table.horizontalHeader().setStretchLastSection(True)
         panel_layout.addWidget(self.report_window_table)
 
@@ -3293,9 +3293,9 @@ class MineralScaleWindow(QMainWindow):
             "شماره بارنامه", "مشتری", "پلاک خودرو", "مصالح",
             "وزن خالص (کیلوگرم)", "مبلغ کل (ریال)", "تاریخ ثبت"
         ])
-        table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        table.setSelectionMode(QAbstractItemView.SingleSelection)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         table.setAlternatingRowColors(True)
         for r, row in enumerate(daily_rows):
             payload = self.report_payload(row)
@@ -3319,7 +3319,7 @@ class MineralScaleWindow(QMainWindow):
         if not daily_rows:
             table.setSpan(0, 0, 1, 7)
             table.setItem(0, 0, QTableWidgetItem("برای تاریخ انتخاب‌شده بارنامه‌ای پیدا نشد. تعداد کل بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows))))
-        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(table)
 
@@ -3492,7 +3492,7 @@ def main():
     app = QApplication([sys.argv[0]])
     app.setApplicationName("معدن زرین ماسه")
     app.setWindowIcon(application_icon())
-    QLocale.setDefault(QLocale(QLocale.Persian, QLocale.Iran))
+    QLocale.setDefault(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
     app.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     init_settings()
@@ -3508,7 +3508,7 @@ def main():
     parent.resize(1000, 700)
     parent.setMinimumSize(920, 660)
     mdi = QMdiArea()
-    mdi.setViewMode(QMdiArea.SubWindowView)
+    mdi.setViewMode(QMdiArea.ViewMode.SubWindowView)
     parent.setCentralWidget(mdi)
 
     # پنل اتصال شبکه در پنجره والد؛ چراغ فقط پس از پاسخ واقعی API سبز می‌شود.
@@ -3556,7 +3556,7 @@ def main():
         current = get_server_url().rstrip("/") if is_sync_enabled() else ""
         address, accepted = QInputDialog.getText(
             parent, "اتصال به سرور", "IP رایانه سرور (پورت 5000 به‌صورت خودکار اضافه می‌شود):",
-            QLineEdit.Normal, current
+            QLineEdit.EchoMode.Normal, current
         )
         if not accepted:
             return
