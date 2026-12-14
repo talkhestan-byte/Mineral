@@ -9,6 +9,13 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtPrintSupport import QPrinter, QPrinterInfo
 
+# Qt WebEngine must be imported before QApplication is constructed. Importing it
+# lazily from a button callback can crash the Windows process (native access violation).
+try:
+    from PyQt5.QtWebEngineWidgets import QWebEngineView
+except ImportError:
+    QWebEngineView = None
+
 from modules.settings import get_setting, set_setting
 
 LAYOUT_SETTING_KEY = "print_layout_positions_v1"
@@ -184,12 +191,8 @@ def inject_layout_runtime(html, editable=False, layout=None):
 
 def open_print_layout_editor(parent, html, asset_path):
     """Show an A4 WYSIWYG editor; dragging an item moves it on all three copies."""
-    try:
-        from PyQt5.QtWebEngineWidgets import QWebEngineView
-    except ImportError as exc:
-        raise RuntimeError(
-            "ماژول نمایشگر ویرایش چیدمان نصب نیست. بسته PyQtWebEngine باید همراه برنامه نصب شود."
-        ) from exc
+    if QWebEngineView is None:
+        raise RuntimeError("ماژول نمایشگر ویرایش چیدمان نصب نیست. بسته PyQtWebEngine باید همراه برنامه نصب شود.")
 
     dialog = QDialog(parent)
     dialog.setWindowTitle("ویرایش آزاد چیدمان بارنامه")
@@ -249,12 +252,8 @@ def open_print_layout_editor(parent, html, asset_path):
 
 def print_html_to_printer(parent, html, asset_path, printer=None):
     """Print the exact Chromium-rendered HTML used by the drag-and-drop editor."""
-    try:
-        from PyQt5.QtWebEngineWidgets import QWebEngineView
-    except ImportError as exc:
-        raise RuntimeError(
-            "برای چاپ با چیدمان آزاد، نصب PyQtWebEngine الزامی است."
-        ) from exc
+    if QWebEngineView is None:
+        raise RuntimeError("برای چاپ با چیدمان آزاد، نصب PyQtWebEngine الزامی است.")
 
     if printer is None:
         printer_info = QPrinterInfo.defaultPrinter()
