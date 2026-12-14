@@ -412,7 +412,12 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
                     raise RuntimeError("تبدیل صفحهٔ PDF به تصویر چاپ ناموفق بود.")
 
                 scaled_size = image.size()
-                scaled_size.scale(target_rect.size(), Qt.KeepAspectRatio)
+                # QPrinter.pageRect(DevicePixel) may return QRectF in PyQt5, while
+                # QSize.scale() only accepts QSize. Convert explicitly before scaling.
+                target_size = target_rect.size()
+                if hasattr(target_size, "toSize"):
+                    target_size = target_size.toSize()
+                scaled_size.scale(target_size, Qt.KeepAspectRatio)
                 x = target_rect.x() + (target_rect.width() - scaled_size.width()) // 2
                 y = target_rect.y() + (target_rect.height() - scaled_size.height()) // 2
                 painter.drawImage(
