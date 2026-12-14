@@ -75,7 +75,7 @@ from modules.settings import init_settings, get_setting, set_setting
 from modules.auth import authenticate_application
 from modules.jalali import JalaliDateInput, format_jalali_date, gregorian_to_jalali, jalali_to_gregorian, to_persian_digits
 from modules.sales import build_sale_case, save_sale_case
-from client.database import init_db, get_connection
+from client.database import init_db, get_connection, get_case_count
 from client.scale_reader import ScaleReader
 from client.sync import run_sync_loop, get_server_url, is_sync_enabled
 
@@ -3543,15 +3543,52 @@ def main():
             connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 15pt; padding: 0 6px;")
             connection_led.setToolTip(detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید.")
 
-    def check_network_connection():
+    def show_connection_report(connected, detail=""):
+        """نمایش نتیجه بررسی ارتباط سرور و آمار صف همگام‌سازی."""
+        set_connection_state(connected, detail)
+        try:
+            stats = get_case_count()
+        except Exception:
+            stats = {"total": 0, "pending": 0, "synced": 0}
+        server_url = get_server_url() if is_sync_enabled() else "ثبت نشده"
+        message = (
+            "وضعیت ارتباط: {}\n"
+            "نشانی سرور: {}\n\n"
+            "تعداد کل بارنامه‌های این باسکول: {}\n"
+            "در انتظار ارسال: {}\n"
+            "همگام‌سازی‌شده: {}"
+        ).format(
+            "متصل" if connected else "قطع",
+            server_url,
+            stats.get("total", 0),
+            stats.get("pending", 0),
+            stats.get("synced", 0)
+        )
+        if connected:
+            QMessageBox.information(parent, "وضعیت ارتباط سرور و باسکول", message)
+        else:
+            message += "\n\nراهنما: IP و پورت ۵۰۰۰، روشن بودن برنامه سرور، اتصال شبکه و اجازه دسترسی در فایروال را بررسی کنید.\n"
+            if detail:
+                message += "\nجزئیات: " + detail
+            QMessageBox.warning(parent, "وضعیت ارتباط سرور و باسکول", message)
+
+    def check_network_connection(show_dialog=False):
         # تا زمانی که IP یک‌بار ذخیره نشده، هیچ آدرس پیش‌فرضی امتحان نمی‌شود.
         if not is_sync_enabled():
-            set_connection_state(False, "برای شروع، IP سرور را یک‌بار از دکمه «ثبت IP / اتصال» وارد کنید.")
+            detail = "برای شروع، IP سرور را یک‌بار از دکمه «اتصال» وارد کنید."
+            set_connection_state(False, detail)
+            if show_dialog:
+                show_connection_report(False, detail)
             return
         if hasattr(parent, "_connection_worker") and parent._connection_worker.isRunning():
+            if show_dialog:
+                # در صورت اجرای بررسی دوره‌ای، نتیجه همان بررسی به پنجره گزارش وصل می‌شود.
+                parent._connection_worker.result_ready.connect(show_connection_report)
             return
         parent._connection_worker = NetworkCheckWorker(get_server_url(), parent)
         parent._connection_worker.result_ready.connect(set_connection_state)
+        if show_dialog:
+            parent._connection_worker.result_ready.connect(show_connection_report)
         parent._connection_worker.start()
 
     def connect_to_server():
@@ -3576,7 +3613,7 @@ def main():
         check_network_connection()
 
     connection_menu.addAction("اتصال", connect_to_server)
-    connection_menu.addAction("بررسی وضعیت", check_network_connection)
+    connection_menu.addAction("بررسی وضعیت", lambda: check_network_connection(show_dialog=True))
     connection_timer = QTimer(parent)
     connection_timer.timeout.connect(check_network_connection)
     connection_timer.start(5000)
