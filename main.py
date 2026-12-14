@@ -819,7 +819,7 @@ class MineralScaleWindow(QMainWindow):
                           if (self.customer_combo.itemData(i) or {}).get("id") == customer.get("id")), -1)
             if index >= 0:
                 self.customer_combo.setCurrentIndex(index)
-            self.customer_code_input.setText(str(customer.get("code") or ""))
+            self.customer_code_input.setText(to_persian_digits(customer.get("code") or ""))
             self.update_master_selection_label()
             self.product_changed()
             dialog.accept()
@@ -921,7 +921,7 @@ class MineralScaleWindow(QMainWindow):
         self.update_master_selection_label()
 
     def lookup_customer_by_code(self):
-        code = self.customer_code_input.text().strip()
+        code = self.customer_code_input.text().strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
         if not code:
             return
         customer = next((item for item in list_customers()
@@ -1262,7 +1262,7 @@ class MineralScaleWindow(QMainWindow):
             self.gross_weight_input.setValue(live_weight)
             self.gross_weight_input.setReadOnly(True)
             self.driver_name_input.setText(str(vehicle.get("driver_name") or ""))
-            self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
+            self.driver_phone_input.setText(to_persian_digits(vehicle.get("driver_phone") or ""))
         elif vehicle:
             refreshed_tare = int(float(vehicle.get("current_tare_weight") or 0))
             if refreshed_tare != int(self.manual_tare.value()):
@@ -1910,7 +1910,7 @@ class MineralScaleWindow(QMainWindow):
         customer_name = str((customer or {}).get("name") or "—")
         self.master_selection_label.setText("مشتری: {}".format(customer_name))
         self.customer_name_label.setText(customer_name)
-        self.customer_code_input.setText(str((customer or {}).get("code") or ""))
+        self.customer_code_input.setText(to_persian_digits((customer or {}).get("code") or ""))
         vehicle = self.selected_record(self.vehicle_combo) or {}
         self.vehicle_plate_input.setText(str(vehicle.get("plate") or ""))
 
@@ -3440,7 +3440,7 @@ class MineralScaleWindow(QMainWindow):
         self.vehicle_plate_input.setText(to_persian_digits(inputs.get("vehicle_plate") or vehicle.get("plate") or ""))
         self.customer_name_label.setText(str(inputs.get("customer_name") or customer.get("name") or "—"))
         self.driver_name_input.setText(str(inputs.get("driver_name") or driver.get("name") or ""))
-        self.driver_phone_input.setText(str(inputs.get("driver_phone") or driver.get("phone") or ""))
+        self.driver_phone_input.setText(to_persian_digits(inputs.get("driver_phone") or driver.get("phone") or ""))
         self.destination_label.setText(str(inputs.get("destination") or customer.get("destination") or vehicle.get("destination") or "—"))
 
         sale_type = inputs.get("sale_type") or sale.get("sale_type")
