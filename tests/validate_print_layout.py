@@ -13,6 +13,7 @@ from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor, QImage, QPainter, QFont, QTextDocument, QTextCursor, QTextCharFormat
 from PyQt5.QtWidgets import QApplication
 from modules.print_alignment import prepare_ticket_document_alignment
+from modules.print_layout_editor import inject_layout_runtime
 
 
 def fail(message):
@@ -72,6 +73,23 @@ def validate(target):
         print("Calling render_preview_layout include_prices={}".format(include_prices), flush=True)
         html = render(None, sample_case, include_prices=include_prices)
         print("HTML rendered include_prices={}".format(include_prices), flush=True)
+
+        # The WYSIWYG editor and the print renderer must share the same persisted offsets.
+        saved_positions = {"technical-line:0": {"x": 120.5, "y": -33}}
+        editable_html = inject_layout_runtime(html, editable=True, layout=saved_positions)
+        printable_html = inject_layout_runtime(html, editable=False, layout=saved_positions)
+        if '"technical-line:0":{"x":120.5,"y":-33}' not in editable_html:
+            fail("{}: saved drag offsets were not embedded in the editor preview".format(target))
+        if "window.__mineralGetLayout" not in editable_html or "window.__mineralResetLayout" not in editable_html:
+            fail("{}: drag editor save/reset controls are missing".format(target))
+        if '[".spec-line", "technical-line"]' not in editable_html:
+            fail("{}: technical specification lines are not individually selectable".format(target))
+        if '[".info .ml-info-line", "customer-info"]' not in editable_html:
+            fail("{}: individual customer information lines are not selectable".format(target))
+        if "window.__MINERAL_EDIT_MODE__=false" not in printable_html:
+            fail("{}: print renderer was not switched to non-edit mode".format(target))
+        if ".ticket{overflow:visible!important}" not in printable_html:
+            fail("{}: print output still clips moved elements at ticket borders".format(target))
 
         ticket_count = html.count('<div class="ticket">')
         print("PRINT_DIAG ticket_count={}".format(ticket_count), flush=True)

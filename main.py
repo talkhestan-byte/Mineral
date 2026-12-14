@@ -51,6 +51,7 @@ from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, Q
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QDesktopServices, QPainter, QImage
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from modules.print_alignment import prepare_ticket_document_alignment
+from modules.print_layout_editor import open_print_layout_editor, print_html_to_printer
 
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -1744,115 +1745,38 @@ class MineralScaleWindow(QMainWindow):
 
         return template
     def _print_html_directly(self, html):
-        """چاپ سه نسخه بارنامه در ابعاد واقعی صفحه با حفظ عرض سند HTML."""
+        """چاپ بارنامه با همان موتور Chromium که پیش‌نمایش ویرایشگر را نمایش می‌دهد."""
         try:
-            default_info = QPrinterInfo.defaultPrinter()
-            if default_info.isNull() or not default_info.printerName().strip():
-                raise RuntimeError("چاپگر پیش‌فرض ویندوز تنظیم نشده است.")
-            printer = QPrinter(QPrinter.HighResolution)
-            printer.setPrinterName(default_info.printerName())
-            printer.setOutputFormat(QPrinter.NativeFormat)
-            printer.setPageSize(QPrinter.A4)
-            printer.setOrientation(QPrinter.Portrait)
-            printer.setFullPage(True)
-            printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
-
-            printer_name = default_info.printerName()
-            logging.info("Preparing A4 ticket with native Qt document layout: %s", printer_name)
-
-            document = QTextDocument()
-            document.setDocumentMargin(0)
-            document.setHtml(str(html or ""))
-
-            page_rect = printer.pageRect(QPrinter.Point)
-
-            # مهم: adjustSize() عرض تحمیلی صفحه را به عرض طبیعی متن تغییر می‌دهد.
-            # همین باعث شده بود کل بارنامه به شکل یک تصویر بسیار کوچک چاپ شود.
-            # setTextWidth را حفظ می‌کنیم و سند را با عرض قابل چاپ اندازه می‌گیریم.
-            document.setTextWidth(page_rect.width())
-            prepare_ticket_document_alignment(document)
-
-            # QTextDocument.begin() فقط بلوک‌های سطح اصلی را می‌بیند و وارد
-            # سلول‌های جدول نمی‌شود؛ بنابراین متن مشخصات فنی قبلاً اصلاً پیدا نمی‌شد.
-            # QTextCursor.find در کل سند، از جمله داخل سلول‌های جدول جست‌وجو می‌کند.
-            for technical_text in (
-                "مدول نرمی", "درصد رطوبت", "رطوبت",
-                "دانه‌بندی", "وزن مخصوص", "چگالی", "عیار", "نوع مصالح"
-            ):
-                search_cursor = QTextCursor(document)
-                while True:
-                    search_cursor = document.find(technical_text, search_cursor)
-                    if search_cursor.isNull():
-                        break
-                    block_format = search_cursor.blockFormat()
-                    block_format.setAlignment(Qt.AlignRight)
-                    block_format.setLayoutDirection(Qt.RightToLeft)
-                    search_cursor.setBlockFormat(block_format)
-
-            document_size = document.documentLayout().documentSize()
-            content_width = document_size.width()
-            content_height = document_size.height()
-            if content_width <= 0 or content_height <= 0:
-                raise RuntimeError("ابعاد محتوای بارنامه برای چاپ معتبر نیست.")
-
-            # عرض و ارتفاع جداگانه تنظیم می‌شوند تا ارتفاع سه نسخه در A4 جا شود
-            # ولی عرض فرم به خاطر کمبود ارتفاع بی‌دلیل کوچک نشود.
-            width_scale = min(1.0, page_rect.width() / content_width)
-            height_scale = min(1.0, page_rect.height() / content_height)
-
-            logging.info(
-                "A4 layout measured: page=%.1fx%.1fpt document=%.1fx%.1fpt scale_x=%.4f scale_y=%.4f",
-                page_rect.width(), page_rect.height(), content_width, content_height,
-                width_scale, height_scale
-            )
-
-            painter = QPainter()
-            if not painter.begin(printer):
-                raise RuntimeError("شروع موتور چاپگر ویندوز ناموفق بود.")
-            try:
-                # page_rect با واحد Point اندازه‌گیری شده است، اما QPrinter با
-                # HighResolution مختصات QPainter را بر اساس DPI چاپگر تفسیر می‌کند.
-                # تبدیل نقطه به واحد منطقی چاپگر جلوی کوچک‌شدن چندبرابری خروجی PDF را می‌گیرد.
-                dpi_x = float(printer.logicalDpiX() or 72)
-                dpi_y = float(printer.logicalDpiY() or 72)
-                painter.scale(dpi_x / 72.0, dpi_y / 72.0)
-                # FullPage=True مبدأ QPainter را گوشه کاغذ قرار می‌دهد؛ حاشیه ۱۰ میلی‌متری
-                # از قبل در قالب HTML تعریف شده و در هر دو برنامه یکسان حفظ می‌شود.
-                painter.setClipRect(
-                    0, 0, int(page_rect.width()), int(page_rect.height())
-                )
-                painter.scale(width_scale, height_scale)
-                document.drawContents(painter)
-            finally:
-                painter.end()
-
-            if printer.printerState() == QPrinter.Error:
-                raise RuntimeError("Windows print subsystem reported a printer error")
-            logging.info(
-                "A4 three-copy ticket submitted; printer=%s document=%.1fx%.1fpt scale_x=%.4f scale_y=%.4f",
-                printer_name, content_width, content_height, width_scale, height_scale
-            )
-            return True
+            asset_path = resource_path("INSO.svg")
+            result = print_html_to_printer(self, str(html or ""), asset_path)
+            logging.info("Three-copy ticket submitted using Chromium print engine")
+            return result
         except Exception as exc:
-            logging.exception("Native Qt ticket printing failed")
+            logging.exception("Chromium ticket printing failed")
             QMessageBox.warning(
                 self,
                 "چاپ",
                 "ارسال بارنامه به چاپگر پیش‌فرض ویندوز ناموفق بود. "
-                "برنامه باز می‌ماند. جزئیات خطا در گزارش برنامه ثبت شد.\n{}".format(exc)
+                "برنامه باز می‌ماند. جزئیات خطا در گزارش برنامه ثبت شد.\\n{}".format(exc)
             )
             return False
 
     def open_print_sheet(self):
-        """ارسال مستقیم برگه چاپ به پرینتر پیش‌فرض؛ بدون باز کردن صفحه HTML."""
+        """باز کردن ویرایشگر آزاد چیدمان سه نسخه بارنامه."""
         case_data = getattr(self, "last_case_data", None)
         if not case_data:
-            QMessageBox.information(self, "برگه چاپ", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
+            QMessageBox.information(self, "ویرایش چیدمان", "ابتدا یک بارنامه را ثبت یا از فهرست بارنامه‌های قبلی انتخاب کنید.")
             return
         try:
-            self._print_html_directly(self.render_preview_layout(case_data))
+            open_print_layout_editor(
+                self,
+                self.render_preview_layout(case_data),
+                resource_path("INSO.svg")
+            )
         except Exception as exc:
-            QMessageBox.critical(self, "خطا در چاپ برگه", str(exc))
+            logging.exception("Print layout editor failed")
+            QMessageBox.critical(self, "خطا در ویرایش چیدمان", str(exc))
+
     def ask_print_mode_and_print(self, case_data):
         dialog = QMessageBox(self)
         dialog.setWindowTitle("چاپ بارنامه سه‌نسخه‌ای")

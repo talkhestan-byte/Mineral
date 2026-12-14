@@ -1,0 +1,107 @@
+# -*- coding: utf-8 -*-
+"""Exercise the actual Chromium drag runtime without opening the desktop application."""
+import json
+import os
+import sys
+
+os.environ.setdefault("QT_QPA_PLATFORM", "windows")
+os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
+os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox --disable-gpu")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from PyQt5.QtCore import Qt, QEventLoop, QTimer
+from PyQt5.QtWidgets import QApplication
+from PyQt5.QtWebEngineWidgets import QWebEngineView
+
+from modules.print_layout_editor import inject_layout_runtime
+
+
+def fail(message):
+    raise AssertionError(message)
+
+
+def main():
+    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
+    app = QApplication.instance() or QApplication(["drag-layout-validation"])
+    html = """<!doctype html><html><head><meta charset="utf-8"></head><body>
+    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p></div>
+    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p></div>
+    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p></div>
+    </body></html>"""
+    initial = {"technical-line:0": {"x": 30, "y": -5}}
+    view = QWebEngineView()
+    view.resize(900, 900)
+    view.show()
+    loop = QEventLoop()
+    state = {"loaded": False, "result": None, "error": None}
+
+    def loaded(ok):
+        state["loaded"] = bool(ok)
+        if not ok:
+            state["error"] = "Chromium could not load the editor test document."
+            loop.quit()
+            return
+
+        javascript = r"""
+        (function () {
+          const nodes = Array.from(document.querySelectorAll('[data-layout-id="technical-line:0"]'));
+          if (nodes.length !== 3) return JSON.stringify({error:"expected three linked ticket elements", count:nodes.length});
+          if (typeof window.__mineralGetLayout !== "function") return JSON.stringify({error:"save function missing"});
+          const first = nodes[0];
+          first.dispatchEvent(new PointerEvent("pointerdown", {
+            bubbles:true, cancelable:true, button:0, clientX:10, clientY:20
+          }));
+          document.dispatchEvent(new PointerEvent("pointermove", {
+            bubbles:true, cancelable:true, button:0, clientX:35, clientY:50
+          }));
+          document.dispatchEvent(new PointerEvent("pointerup", {
+            bubbles:true, cancelable:true, button:0, clientX:35, clientY:50
+          }));
+          const values = nodes.map(node => node.getAttribute("data-ml-x") + "px " + node.getAttribute("data-ml-y") + "px");
+          return JSON.stringify({
+            count:nodes.length,
+            values:values,
+            saved:JSON.parse(window.__mineralGetLayout())
+          });
+        })()
+        """
+        view.page().runJavaScript(javascript, evaluated)
+
+    def evaluated(value):
+        try:
+            state["result"] = json.loads(value or "{}")
+        except (TypeError, ValueError) as exc:
+            state["error"] = "Invalid JavaScript result: {}".format(exc)
+        loop.quit()
+
+    view.loadFinished.connect(loaded)
+    view.setHtml(inject_layout_runtime(html, editable=True, layout=initial))
+    QTimer.singleShot(30000, loop.quit)
+    loop.exec_()
+
+    result = state["result"] or {}
+    if state["error"]:
+        fail(state["error"])
+    if not state["loaded"]:
+        fail("Chromium editor test timed out while loading.")
+    if result.get("error"):
+        fail(result["error"])
+    if result.get("count") != 3:
+        fail("Expected the same field on all three copies; got {}".format(result))
+    if result.get("values") != ["55px 25px"] * 3:
+        fail("Dragging did not move all three copies together: {}".format(result))
+    saved = result.get("saved", {}).get("technical-line:0", {})
+    if saved != {"x": 55, "y": 25}:
+        fail("Dragged offsets were not returned for saving: {}".format(saved))
+
+    print("Chromium drag-and-drop validation passed: three copies moved together; saved offsets={}".format(saved))
+    view.close()
+    view.deleteLater()
+    app.quit()
+
+
+if __name__ == "__main__":
+    main()

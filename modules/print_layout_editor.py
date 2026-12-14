@@ -1,0 +1,307 @@
+# -*- coding: utf-8 -*-
+"""Drag-and-drop editor and Chromium print renderer for the three-copy ticket."""
+import json
+import os
+
+from PyQt5.QtCore import Qt, QEventLoop, QTimer, QUrl
+from PyQt5.QtWidgets import (
+    QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
+)
+from PyQt5.QtPrintSupport import QPrinter, QPrinterInfo
+
+from modules.settings import get_setting, set_setting
+
+LAYOUT_SETTING_KEY = "print_layout_positions_v1"
+
+_LAYOUT_RUNTIME = r"""
+(function () {
+  const saved = window.__MINERAL_LAYOUT__ || {};
+  const editable = !!window.__MINERAL_EDIT_MODE__;
+  const selectors = [
+    [".header-logo img", "logo"],
+    [".company-name", "company-title"],
+    [".standard-inquiry", "standard-inquiry"],
+    [".header-meta .meta-line", "header-meta"],
+    [".info .ml-info-line", "customer-info"],
+    [".goods th", "goods-heading"],
+    [".goods td", "goods-value"],
+    [".financial td", "financial-cell"],
+    [".spec-line", "technical-line"],
+    [".address-line", "address"],
+    [".signature td", "signature"]
+  ];
+
+  document.querySelectorAll(".ticket").forEach(function (ticket) {
+    ticket.querySelectorAll(".info td").forEach(function (cell) {
+      let line = document.createElement("span");
+      line.className = "ml-info-line";
+      line.style.display = "block";
+      const lines = [];
+      while (cell.firstChild) {
+        const node = cell.firstChild;
+        if (node.nodeType === 1 && node.tagName === "BR") {
+          if (line.childNodes.length) lines.push(line);
+          line = document.createElement("span");
+          line.className = "ml-info-line";
+          line.style.display = "block";
+          cell.removeChild(node);
+        } else {
+          line.appendChild(node);
+        }
+      }
+      if (line.childNodes.length) lines.push(line);
+      lines.forEach(function (part) { cell.appendChild(part); });
+    });
+    selectors.forEach(function (entry) {
+      const nodes = ticket.querySelectorAll(entry[0]);
+      nodes.forEach(function (node, index) {
+        const id = entry[1] + ":" + index;
+        node.setAttribute("data-layout-id", id);
+      });
+    });
+  });
+
+  function positionNode(node, x, y) {
+    if (!node.hasAttribute("data-layout-base-transform")) {
+      const base = window.getComputedStyle(node).transform;
+      node.setAttribute("data-layout-base-transform", base === "none" ? "" : base);
+    }
+    const base = node.getAttribute("data-layout-base-transform") || "";
+    node.style.transform = "translate(" + x + "px, " + y + "px)" + (base ? " " + base : "");
+    node.setAttribute("data-ml-x", String(x));
+    node.setAttribute("data-ml-y", String(y));
+  }
+
+  function applySavedPositions() {
+    document.querySelectorAll("[data-layout-id]").forEach(function (node) {
+      const id = node.getAttribute("data-layout-id");
+      const point = saved[id] || {x: 0, y: 0};
+      positionNode(node, Number(point.x) || 0, Number(point.y) || 0);
+    });
+  }
+  applySavedPositions();
+  const freeMoveStyle = document.createElement("style");
+  freeMoveStyle.textContent = ".ticket{overflow:visible!important}";
+  document.head.appendChild(freeMoveStyle);
+
+  if (editable) {
+    const style = document.createElement("style");
+    style.textContent =
+      "body{background:#d9dde2!important;padding:12px!important}" +
+      ".sheet{margin:0 auto 16px!important;box-shadow:0 2px 12px #555!important}" +
+      "[data-layout-id]{cursor:move!important;touch-action:none!important}" +
+      "[data-layout-id]:hover{outline:1px dashed #1769aa!important;outline-offset:1px!important}" +
+      "[data-layout-id].ml-selected{outline:2px solid #e07a18!important;outline-offset:1px!important}" +
+      "body.ml-dragging{cursor:grabbing!important;user-select:none!important}";
+    document.head.appendChild(style);
+
+    let active = null;
+    let startX = 0;
+    let startY = 0;
+    let originX = 0;
+    let originY = 0;
+
+    function pointFor(id) {
+      return saved[id] || {x: 0, y: 0};
+    }
+    function setPoint(id, x, y) {
+      saved[id] = {x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10};
+      document.querySelectorAll('[data-layout-id="' + id + '"]').forEach(function (node) {
+        positionNode(node, saved[id].x, saved[id].y);
+      });
+    }
+
+    document.addEventListener("pointerdown", function (event) {
+      const node = event.target.closest("[data-layout-id]");
+      if (!node || event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (active) active.classList.remove("ml-selected");
+      active = node;
+      active.classList.add("ml-selected");
+      const id = node.getAttribute("data-layout-id");
+      const point = pointFor(id);
+      startX = event.clientX;
+      startY = event.clientY;
+      originX = Number(point.x) || 0;
+      originY = Number(point.y) || 0;
+      document.body.classList.add("ml-dragging");
+    }, true);
+
+    document.addEventListener("pointermove", function (event) {
+      if (!active) return;
+      const id = active.getAttribute("data-layout-id");
+      setPoint(id, originX + event.clientX - startX, originY + event.clientY - startY);
+    }, true);
+
+    function finishDrag() {
+      if (!active) return;
+      document.body.classList.remove("ml-dragging");
+      active = null;
+    }
+    document.addEventListener("pointerup", finishDrag, true);
+    document.addEventListener("pointercancel", finishDrag, true);
+
+    window.__mineralGetLayout = function () {
+      return JSON.stringify(saved);
+    };
+    window.__mineralResetLayout = function () {
+      Object.keys(saved).forEach(function (key) { delete saved[key]; });
+      applySavedPositions();
+    };
+  }
+})();
+"""
+
+
+def _layout_json():
+    raw = get_setting(LAYOUT_SETTING_KEY, "{}") or "{}"
+    try:
+        value = json.loads(raw)
+        return value if isinstance(value, dict) else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+def inject_layout_runtime(html, editable=False, layout=None):
+    """Attach the same movable-element runtime to editor and final print HTML."""
+    layout = _layout_json() if layout is None else layout
+    payload = json.dumps(layout, ensure_ascii=False, separators=(",", ":"))
+    payload = payload.replace("</", "<\\/")
+    mode = "true" if editable else "false"
+    script = (
+        '<script>window.__MINERAL_LAYOUT__=' + payload + ';'
+        'window.__MINERAL_EDIT_MODE__=' + mode + ';'
+        + _LAYOUT_RUNTIME +
+        '</script>'
+    )
+    marker = "</body>"
+    if marker in html.lower():
+        index = html.lower().rfind(marker)
+        return html[:index] + script + html[index:]
+    return html + script
+
+
+def open_print_layout_editor(parent, html, asset_path):
+    """Show an A4 WYSIWYG editor; dragging an item moves it on all three copies."""
+    try:
+        from PyQt5.QtWebEngineWidgets import QWebEngineView
+    except ImportError as exc:
+        raise RuntimeError(
+            "ماژول نمایشگر ویرایش چیدمان نصب نیست. بسته PyQtWebEngine باید همراه برنامه نصب شود."
+        ) from exc
+
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("ویرایش آزاد چیدمان بارنامه")
+    dialog.resize(1280, 920)
+    outer = QVBoxLayout(dialog)
+    toolbar = QHBoxLayout()
+    hint = QLabel(
+        "برای جابه‌جایی هر بخش، روی آن کلیک کن و با ماوس بکش. "
+        "جایگاه هر بخش در هر سه نسخه یکسان تغییر می‌کند."
+    )
+    hint.setWordWrap(True)
+    toolbar.addWidget(hint, 1)
+    reset_button = QPushButton("بازگردانی چیدمان اولیه")
+    save_button = QPushButton("ذخیره چیدمان")
+    close_button = QPushButton("بستن")
+    toolbar.addWidget(reset_button)
+    toolbar.addWidget(save_button)
+    toolbar.addWidget(close_button)
+    outer.addLayout(toolbar)
+
+    view = QWebEngineView(dialog)
+    view.setZoomFactor(1.0)
+    outer.addWidget(view, 1)
+
+    base_url = QUrl.fromLocalFile(os.path.dirname(os.path.abspath(asset_path)) + os.sep)
+    editable_html = inject_layout_runtime(html, editable=True)
+    view.setHtml(editable_html, base_url)
+
+    def save_layout():
+        def received(value):
+            try:
+                parsed = json.loads(value or "{}")
+                if not isinstance(parsed, dict):
+                    raise ValueError("ساختار چیدمان معتبر نیست.")
+                set_setting(
+                    LAYOUT_SETTING_KEY,
+                    json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
+                )
+                QMessageBox.information(dialog, "ذخیره چیدمان", "چیدمان جدید ذخیره شد و در چاپ‌های بعدی اعمال می‌شود.")
+            except (TypeError, ValueError) as exc:
+                QMessageBox.critical(dialog, "خطا", "ذخیره چیدمان انجام نشد: {}".format(exc))
+        view.page().runJavaScript(
+            "window.__mineralGetLayout ? window.__mineralGetLayout() : '{}'",
+            received
+        )
+
+    def reset_layout():
+        view.page().runJavaScript(
+            "if(window.__mineralResetLayout){window.__mineralResetLayout();}"
+        )
+
+    save_button.clicked.connect(save_layout)
+    reset_button.clicked.connect(reset_layout)
+    close_button.clicked.connect(dialog.accept)
+    dialog.exec_()
+
+
+def print_html_to_printer(parent, html, asset_path, printer=None):
+    """Print the exact Chromium-rendered HTML used by the drag-and-drop editor."""
+    try:
+        from PyQt5.QtWebEngineWidgets import QWebEngineView
+    except ImportError as exc:
+        raise RuntimeError(
+            "برای چاپ با چیدمان آزاد، نصب PyQtWebEngine الزامی است."
+        ) from exc
+
+    if printer is None:
+        printer_info = QPrinterInfo.defaultPrinter()
+        if printer_info.isNull() or not printer_info.printerName().strip():
+            raise RuntimeError("چاپگر پیش‌فرض ویندوز پیدا نشد.")
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setPrinterName(printer_info.printerName())
+        printer.setOutputFormat(QPrinter.NativeFormat)
+        printer.setPageSize(QPrinter.A4)
+        printer.setOrientation(QPrinter.Portrait)
+        printer.setFullPage(True)
+        printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
+
+    view = QWebEngineView(parent)
+    view.resize(1000, 1400)
+    base_url = QUrl.fromLocalFile(os.path.dirname(os.path.abspath(asset_path)) + os.sep)
+    print_html = inject_layout_runtime(html, editable=False)
+    loop = QEventLoop()
+    load_state = {"ok": False}
+
+    def loaded(ok):
+        load_state["ok"] = bool(ok)
+        loop.quit()
+
+    view.loadFinished.connect(loaded)
+    view.setHtml(print_html, base_url)
+    QTimer.singleShot(90000, loop.quit)
+    loop.exec_()
+    if not load_state["ok"]:
+        view.close()
+        view.deleteLater()
+        raise RuntimeError("بارگذاری قالب چاپ در موتور نمایشگر ناموفق بود.")
+
+    print_state = {"done": False, "ok": False}
+    print_loop = QEventLoop()
+
+    def printed(ok):
+        print_state["done"] = True
+        print_state["ok"] = bool(ok)
+        print_loop.quit()
+
+    view.page().print(printer, printed)
+    QTimer.singleShot(90000, print_loop.quit)
+    print_loop.exec_()
+    view.close()
+    view.deleteLater()
+
+    if not print_state["done"] or not print_state["ok"]:
+        raise RuntimeError("ارسال بارنامه به چاپگر ناموفق بود.")
+    return True
