@@ -18,7 +18,7 @@ try:
 except ImportError:
     QWebEngineView = None
 
-from modules.settings import get_setting, set_setting
+from modules.settings import get_setting, set_setting, init_settings
 
 LAYOUT_SETTING_KEY = "print_layout_positions_v1"
 
@@ -317,6 +317,10 @@ def run_webengine_smoke_test():
     if app is None:
         QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
         app = QApplication(["BaskolZarin", "--webengine-smoke-test"])
+
+    # The smoke-test entry point bypasses normal startup; initialize settings
+    # because the production print path reads the saved editor layout.
+    init_settings()
 
     fd, pdf_path = tempfile.mkstemp(prefix="mineral-webengine-", suffix=".pdf")
     os.close(fd)
