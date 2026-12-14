@@ -91,6 +91,18 @@ jobs:
         shell: pwsh
         run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --icon icon.ico --add-data "icon.ico;." --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --hidden-import PyQt5.QtWebEngineWidgets --hidden-import PyQt5.QtWebEngineCore main.py
 
+      - name: Smoke test packaged Qt WebEngine and Chromium print path
+        shell: pwsh
+        env:
+          QTWEBENGINE_CHROMIUM_FLAGS: "--disable-gpu --disable-gpu-compositing"
+        run: |
+          & "dist/BaskolZarin/BaskolZarin.exe" --webengine-smoke-test
+          if ($LASTEXITCODE -ne 0) {
+            $log = Join-Path $env:LOCALAPPDATA "MineralZarin/logs/scale-startup.log"
+            if (Test-Path $log) { Get-Content $log -Tail 200 }
+            throw "Packaged Qt WebEngine smoke test failed with exit code $LASTEXITCODE"
+          }
+
       - name: Package weighbridge application
         shell: pwsh
         run: |
