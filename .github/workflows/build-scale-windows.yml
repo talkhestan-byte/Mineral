@@ -94,7 +94,8 @@ jobs:
       - name: Smoke test packaged Qt WebEngine and Chromium print path
         shell: pwsh
         env:
-          QTWEBENGINE_CHROMIUM_FLAGS: "--disable-gpu --disable-gpu-compositing"
+          QTWEBENGINE_DISABLE_SANDBOX: "1"
+          QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu --disable-gpu-compositing"
         run: |
           $smokeDir = Join-Path $env:RUNNER_TEMP "باسکول"
           New-Item -ItemType Directory -Force $smokeDir | Out-Null
