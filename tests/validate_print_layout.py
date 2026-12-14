@@ -267,7 +267,7 @@ def validate(target):
                         line_pos.x(), line_pos.y(), line_x,
                         line_rect.x(), line_rect.y(), line_rect.width(), line_rect.height(),
                         natural_rect.x(), natural_rect.y(), natural_rect.width(), natural_rect.height(),
-                        int(block_format.alignment()), int(block_format.layoutDirection()),
+                        int(block_format.alignment()), block_format.layoutDirection().value,
                         left, right
                     ),
                     flush=True
