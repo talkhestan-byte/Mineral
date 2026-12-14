@@ -181,7 +181,7 @@ def validate(target):
 
         signature_positions = []
         search = QTextCursor(document)
-        search.movePosition(QTextCursor.Start)
+        search.movePosition(QTextCursor.MoveOperation.Start)
         while True:
             found = document.find("امضا خریدار", search)
             if found.isNull():
@@ -225,7 +225,7 @@ def validate(target):
         probe.documentLayout().documentSize()
 
         search = QTextCursor(probe)
-        search.movePosition(QTextCursor.Start)
+        search.movePosition(QTextCursor.MoveOperation.Start)
         bounds = []
         while True:
             found = probe.find(target_text, search)
