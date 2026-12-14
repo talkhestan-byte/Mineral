@@ -4,8 +4,8 @@ import hashlib
 import hmac
 import secrets
 
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
     QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QHBoxLayout,
     QWidget, QStackedWidget, QMessageBox
 )
@@ -49,7 +49,7 @@ def authenticate_application(parent=None):
     """Compact, branded login and recovery dialog shared by both desktop apps."""
     dialog = QDialog(parent)
     dialog.setWindowTitle("ورود امن | معدن زرین ماسه")
-    dialog.setLayoutDirection(Qt.RightToLeft)
+    dialog.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     dialog.setFixedWidth(300)
     dialog.setStyleSheet("""
         QDialog {
@@ -93,7 +93,7 @@ def authenticate_application(parent=None):
 
     hero = QLabel("🔐  معدن زرین ماسه | ورود")
     hero.setObjectName("hero")
-    hero.setAlignment(Qt.AlignCenter)
+    hero.setAlignment(Qt.AlignmentFlag.AlignCenter)
     root.addWidget(hero)
 
     pages = QStackedWidget()
@@ -232,4 +232,4 @@ def authenticate_application(parent=None):
         pages.setCurrentWidget(setup_page)
         setup_password.setFocus()
 
-    return dialog.exec_() == QDialog.Accepted
+    return dialog.exec() == QDialog.DialogCode.Accepted
