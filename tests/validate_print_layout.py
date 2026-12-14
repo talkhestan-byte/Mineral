@@ -79,7 +79,7 @@ def validate(target):
         if target == "scale":
             if "مدول نرمی مبنا:" not in html or "درصد رطوبت موجود:" not in html:
                 fail("scale: technical specifications must use the canonical labels and colon placement")
-            if 'width:12mm;min-width:12mm' not in html:
+            if ('&nbsp;' * 12) not in html:
                 fail("scale: technical specifications must have a clear fixed-width visual gap")
         # The WYSIWYG editor and the print renderer must share the same persisted offsets.
         saved_positions = {"technical-line:0": {"x": 120.5, "y": -33}}
