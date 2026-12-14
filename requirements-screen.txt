@@ -2,3 +2,4 @@ PyQt5==5.15.7
 requests==2.31.0
 pyserial==3.5
 PyQtWebEngine==5.15.7
+pypdfium2==5.8.0
