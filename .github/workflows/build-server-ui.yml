@@ -68,6 +68,12 @@ jobs:
           python -m pip install pyinstaller
 
       # Build includes the Qt-compatible three-copy print layout and Jalali report fixes.
+      - name: Verify PyQt6-only runtime and source imports
+        shell: pwsh
+        run: |
+          python -c "import importlib.util; assert importlib.util.find_spec('PyQt6') is not None, 'PyQt6 is not installed'; assert importlib.util.find_spec('PyQt5') is None, 'Legacy PyQt5 is still installed'"
+          python -c "from pathlib import Path; files=[p for p in Path('.').rglob('*.py') if '.git' not in p.parts]; hits=[(str(p), i, line) for p in files for i, line in enumerate(p.read_text(encoding='utf-8').splitlines(), 1) if 'PyQt5' in line or 'PyQtWebEngine' in line]; assert not hits, hits"
+
       - name: Validate Python sources
         run: |
           python -m compileall -q server_ui.py server_ui_entry.py server_main.py modules client
