@@ -81,6 +81,13 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -u -X faulthandler tests/validate_print_layout.py scale
 
+      - name: Validate drag-and-drop print editor
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QTWEBENGINE_DISABLE_SANDBOX: "1"
+          QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu"
+        run: python -u -X faulthandler tests/validate_drag_drop_layout.py
+
       - name: Build onedir weighbridge executable
         shell: pwsh
         run: pyinstaller --noconfirm --clean --onedir --windowed --noupx --name BaskolZarin --icon icon.ico --add-data "icon.ico;." --add-data "preview_print_layout.html;." --add-data "INSO.svg;." --hidden-import PyQt5.QtWebEngineWidgets --hidden-import PyQt5.QtWebEngineCore main.py
