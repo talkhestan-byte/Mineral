@@ -16,6 +16,38 @@ import logging
 import faulthandler
 from datetime import datetime
 
+# Chromium's hardware-accelerated compositor can terminate the Qt host process
+# on some Windows GPU/driver combinations. Keep WebEngine on its stable
+# software-rendering path before importing any Qt/WebEngine modules.
+def _configure_webengine_environment():
+    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").split()
+    for flag in ("--disable-gpu", "--disable-gpu-compositing"):
+        if flag not in flags:
+            flags.append(flag)
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(flags).strip()
+    # Use Qt's software OpenGL implementation as well; Chromium flags alone
+    # do not disable the Qt-side OpenGL context created by QWebEngineView.
+    os.environ.setdefault("QT_OPENGL", "software")
+
+    # PyInstaller's onedir layout places the Qt WebEngine helper and Chromium
+    # resources below _MEIPASS/PyQt5/Qt5. Resolve them explicitly so Qt does
+    # not depend on the launching working directory or a system Qt install.
+    bundle_root = getattr(sys, "_MEIPASS", None)
+    if bundle_root:
+        qt_root = os.path.join(bundle_root, "PyQt5", "Qt5")
+        process_path = os.path.join(qt_root, "bin", "QtWebEngineProcess.exe")
+        resources_path = os.path.join(qt_root, "resources")
+        locales_path = os.path.join(qt_root, "translations", "qtwebengine_locales")
+        if os.path.isfile(process_path):
+            os.environ["QTWEBENGINEPROCESS_PATH"] = process_path
+        if os.path.isdir(resources_path):
+            os.environ["QTWEBENGINE_RESOURCES_PATH"] = resources_path
+        if os.path.isdir(locales_path):
+            os.environ["QTWEBENGINE_LOCALES_PATH"] = locales_path
+
+
+_configure_webengine_environment()
+
 
 def _configure_startup_logging():
     """Write startup and native-crash diagnostics outside the install directory."""
@@ -43,6 +75,11 @@ def _configure_startup_logging():
         )
     logging.info("========== MineralScale startup ==========")
     logging.info("Python=%s frozen=%s executable=%s", sys.version, getattr(sys, "frozen", False), sys.executable)
+    logging.info("QtWebEngine Chromium flags=%s", os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", ""))
+    logging.info("Qt OpenGL mode=%s", os.environ.get("QT_OPENGL", ""))
+    logging.info("QtWebEngine process path=%s exists=%s", os.environ.get("QTWEBENGINEPROCESS_PATH", ""), os.path.isfile(os.environ.get("QTWEBENGINEPROCESS_PATH", "")))
+    logging.info("QtWebEngine resources path=%s", os.environ.get("QTWEBENGINE_RESOURCES_PATH", ""))
+    logging.info("QtWebEngine locales path=%s", os.environ.get("QTWEBENGINE_LOCALES_PATH", ""))
 
 
 _configure_startup_logging()
@@ -51,7 +88,7 @@ from PyQt5.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, Q
 from PyQt5.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QDesktopServices, QPainter, QImage
 from PyQt5.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from modules.print_alignment import prepare_ticket_document_alignment
-from modules.print_layout_editor import open_print_layout_editor, print_html_to_printer
+from modules.print_layout_editor import open_print_layout_editor, print_html_to_printer, run_webengine_smoke_test
 
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -3486,10 +3523,21 @@ def main():
     # توابع is_sync_enabled و get_server_url پیش از ساخت پنجره اصلی نیز فراخوانی می‌شوند.
     init_db()
     # تنظیم لازم برای استفاده امن از Qt WebEngine در برنامه دسکتاپ.
+    QApplication.setAttribute(Qt.AA_UseSoftwareOpenGL)
     QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)
     logging.info("Creating QApplication")
     # فقط نسخه اصلی باسکول ساخته و اجرا می‌شود.
     app = QApplication([sys.argv[0]])
+    if "--webengine-smoke-test" in sys.argv:
+        logging.info("Starting packaged Qt WebEngine smoke test")
+        try:
+            init_settings()
+            run_webengine_smoke_test()
+        except Exception:
+            logging.exception("Packaged Qt WebEngine smoke test failed")
+            sys.exit(1)
+        logging.info("Packaged Qt WebEngine smoke test passed")
+        sys.exit(0)
     app.setApplicationName("معدن زرین ماسه")
     app.setWindowIcon(application_icon())
     QLocale.setDefault(QLocale(QLocale.Persian, QLocale.Iran))

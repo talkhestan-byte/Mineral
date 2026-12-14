@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 """Drag-and-drop editor and Chromium print renderer for the three-copy ticket."""
 import json
+import logging
 import os
+import tempfile
 
-from PyQt5.QtCore import Qt, QEventLoop, QTimer, QUrl
+from PyQt5.QtCore import Qt, QRect, QEventLoop, QTimer, QUrl
+from PyQt5.QtGui import QImage, QPainter
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
 )
@@ -19,6 +22,29 @@ except ImportError:
 from modules.settings import get_setting, set_setting
 
 LAYOUT_SETTING_KEY = "print_layout_positions_v1"
+
+def _require_ascii_webengine_path(asset_path):
+    """Qt 5 WebEngine on Windows cannot reliably resolve bundled files under non-ASCII paths."""
+    path = os.path.abspath(asset_path)
+    if not path.isascii():
+        raise RuntimeError(
+            "برای اجرای ویرایشگر و چاپ Chromium، مسیر پوشهٔ برنامه باید فقط حروف انگلیسی داشته باشد. "
+            "نام پوشهٔ «باسکول» را به نامی مانند «Baskol» تغییر بده و برنامه را دوباره اجرا کن."
+        )
+
+
+def _attach_webengine_diagnostics(view, context):
+    """Record Chromium renderer failures before they become opaque UI exits."""
+    try:
+        view.renderProcessTerminated.connect(
+            lambda status, exit_code: logging.error(
+                "%s: Chromium renderer terminated (status=%s, exit_code=%s)",
+                context, status, exit_code
+            )
+        )
+    except (AttributeError, TypeError):
+        logging.exception("%s: could not connect renderer diagnostics", context)
+
 
 _LAYOUT_RUNTIME = r"""
 (function () {
@@ -191,6 +217,7 @@ def inject_layout_runtime(html, editable=False, layout=None):
 
 def open_print_layout_editor(parent, html, asset_path):
     """Show an A4 WYSIWYG editor; dragging an item moves it on all three copies."""
+    _require_ascii_webengine_path(asset_path)
     if QWebEngineView is None:
         raise RuntimeError("ماژول نمایشگر ویرایش چیدمان نصب نیست. بسته PyQtWebEngine باید همراه برنامه نصب شود.")
 
@@ -213,12 +240,17 @@ def open_print_layout_editor(parent, html, asset_path):
     toolbar.addWidget(close_button)
     outer.addLayout(toolbar)
 
+    logging.info("Print editor: creating QWebEngineView")
     view = QWebEngineView(dialog)
+    _attach_webengine_diagnostics(view, "Print editor")
+    view.loadStarted.connect(lambda: logging.info("Print editor: Chromium load started"))
+    view.loadFinished.connect(lambda ok: logging.info("Print editor: Chromium load finished ok=%s", ok))
     view.setZoomFactor(1.0)
     outer.addWidget(view, 1)
 
     base_url = QUrl.fromLocalFile(os.path.dirname(os.path.abspath(asset_path)) + os.sep)
     editable_html = inject_layout_runtime(html, editable=True)
+    logging.info("Print editor: loading editable HTML")
     view.setHtml(editable_html, base_url)
 
     def save_layout():
@@ -251,9 +283,11 @@ def open_print_layout_editor(parent, html, asset_path):
 
 
 def print_html_to_printer(parent, html, asset_path, printer=None):
-    """Print the exact Chromium-rendered HTML used by the drag-and-drop editor."""
+    """Render HTML to PDF with Chromium, then raster-print through Qt's stable QPrinter API."""
     if QWebEngineView is None:
         raise RuntimeError("برای چاپ با چیدمان آزاد، نصب PyQtWebEngine الزامی است.")
+
+    _require_ascii_webengine_path(asset_path)
 
     if printer is None:
         printer_info = QPrinterInfo.defaultPrinter()
@@ -267,40 +301,245 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
         printer.setFullPage(True)
         printer.setPageMargins(0, 0, 0, 0, QPrinter.Millimeter)
 
-    view = QWebEngineView(parent)
-    view.resize(1000, 1400)
-    base_url = QUrl.fromLocalFile(os.path.dirname(os.path.abspath(asset_path)) + os.sep)
-    print_html = inject_layout_runtime(html, editable=False)
-    loop = QEventLoop()
-    load_state = {"ok": False}
+    fd, pdf_path = tempfile.mkstemp(prefix="mineral-ticket-", suffix=".pdf")
+    os.close(fd)
 
-    def loaded(ok):
+    view = None
+    try:
+        logging.info("Chromium print: creating QWebEngineView for PDF generation")
+        view = QWebEngineView(parent)
+        _attach_webengine_diagnostics(view, "Chromium PDF generation")
+        view.resize(1000, 1400)
+        base_url = QUrl.fromLocalFile(os.path.dirname(os.path.abspath(asset_path)) + os.sep)
+        print_html = inject_layout_runtime(html, editable=False)
+
+        load_loop = QEventLoop()
+        load_state = {"ok": False}
+
+        def loaded(ok):
+            load_state["ok"] = bool(ok)
+            logging.info("Chromium print: HTML load finished ok=%s", bool(ok))
+            load_loop.quit()
+
+        view.loadFinished.connect(loaded)
+        logging.info("Chromium print: loading HTML")
+        view.setHtml(print_html, base_url)
+        load_timeout = QTimer()
+        load_timeout.setSingleShot(True)
+        load_timeout.timeout.connect(load_loop.quit)
+        load_timeout.start(90000)
+        load_loop.exec_()
+        load_timeout.stop()
+
+        if not load_state["ok"]:
+            raise RuntimeError("بارگذاری قالب چاپ در موتور نمایشگر ناموفق بود.")
+
+        pdf_loop = QEventLoop()
+        pdf_state = {"done": False, "ok": False}
+
+        def pdf_finished(file_path, ok):
+            pdf_state["done"] = True
+            pdf_state["ok"] = bool(ok)
+            logging.info(
+                "Chromium print: PDF generation finished ok=%s path=%s",
+                bool(ok), file_path
+            )
+            pdf_loop.quit()
+
+        view.page().pdfPrintingFinished.connect(pdf_finished)
+        logging.info("Chromium print: invoking QWebEnginePage.printToPdf")
+        view.page().printToPdf(pdf_path)
+        pdf_timeout = QTimer()
+        pdf_timeout.setSingleShot(True)
+        pdf_timeout.timeout.connect(pdf_loop.quit)
+        pdf_timeout.start(90000)
+        pdf_loop.exec_()
+        pdf_timeout.stop()
+
+        if not pdf_state["done"] or not pdf_state["ok"] or not os.path.isfile(pdf_path):
+            raise RuntimeError("تولید PDF بارنامه توسط Chromium ناموفق بود.")
+
+    finally:
+        if view is not None:
+            view.close()
+            view.deleteLater()
+
+    # QWebEnginePage.print(QPrinter, ...) crashes natively in frozen Windows builds.
+    # PDFium rasterizes the Chromium PDF, and QPainter sends those pages to QPrinter.
+    try:
+        import pypdfium2 as pdfium
+    except ImportError as exc:
+        raise RuntimeError("ماژول چاپ PDF همراه برنامه نصب نشده است (pypdfium2).") from exc
+
+    document = None
+    painter = QPainter()
+    try:
+        document = pdfium.PdfDocument(pdf_path)
+        page_count = len(document)
+        if page_count < 1:
+            raise RuntimeError("فایل PDF تولیدشده هیچ صفحه‌ای ندارد.")
+
+        if not painter.begin(printer):
+            raise RuntimeError("شروع عملیات چاپ روی چاپگر ناموفق بود.")
+
+        logging.info("Qt print: rasterizing %s PDF page(s) at 300 DPI", page_count)
+        target_rect = printer.pageRect(QPrinter.DevicePixel)
+        if target_rect.isEmpty():
+            raise RuntimeError("محدودهٔ قابل چاپ روی چاپگر معتبر نیست.")
+
+        for page_index in range(page_count):
+            if page_index > 0 and not printer.newPage():
+                raise RuntimeError("ایجاد صفحهٔ جدید روی چاپگر ناموفق بود.")
+
+            pdf_page = document[page_index]
+            bitmap = None
+            try:
+                bitmap = pdf_page.render(
+                    scale=(300.0 / 72.0),
+                    rev_byteorder=True,
+                    fill_color=(255, 255, 255, 255),
+                    optimize_mode="print",
+                )
+                pixels = bytes(bitmap.buffer)
+                image = QImage(
+                    pixels,
+                    bitmap.width,
+                    bitmap.height,
+                    bitmap.stride,
+                    QImage.Format_RGB888,
+                ).copy()
+                if image.isNull():
+                    raise RuntimeError("تبدیل صفحهٔ PDF به تصویر چاپ ناموفق بود.")
+
+                scaled_size = image.size()
+                # QPrinter.pageRect(DevicePixel) may return QRectF in PyQt5, while
+                # QSize.scale() only accepts QSize. Convert explicitly before scaling.
+                target_size = target_rect.size()
+                if hasattr(target_size, "toSize"):
+                    target_size = target_size.toSize()
+                scaled_size.scale(target_size, Qt.KeepAspectRatio)
+                x = target_rect.x() + (target_rect.width() - scaled_size.width()) // 2
+                y = target_rect.y() + (target_rect.height() - scaled_size.height()) // 2
+                painter.drawImage(
+                    QRect(x, y, scaled_size.width(), scaled_size.height()),
+                    image,
+                )
+                logging.info(
+                    "Qt print: rendered page %s/%s (%sx%s)",
+                    page_index + 1, page_count, bitmap.width, bitmap.height
+                )
+            finally:
+                if bitmap is not None:
+                    bitmap.close()
+                pdf_page.close()
+
+    finally:
+        if painter.isActive():
+            painter.end()
+        if document is not None:
+            document.close()
+        try:
+            os.remove(pdf_path)
+        except OSError:
+            logging.exception("Could not remove temporary Chromium PDF")
+
+    logging.info("Chromium PDF raster output successfully submitted to QPrinter")
+    return True
+
+
+
+def run_webengine_smoke_test():
+    """Exercise Chromium page loading and the same QPrinter path in a frozen build."""
+    from PyQt5.QtCore import QEventLoop, QTimer
+    from PyQt5.QtPrintSupport import QPrinter
+    from PyQt5.QtWidgets import QApplication
+
+    app = QApplication.instance()
+    if app is None:
+        raise RuntimeError("QApplication must exist before the WebEngine smoke test.")
+
+    html = """<!doctype html>
+    <html><head><meta charset="utf-8"><style>
+    @page { size: A4; margin: 15mm; }
+    body { font-family: Tahoma, sans-serif; font-size: 16pt; }
+    .ticket { border: 1px solid #222; padding: 18px; margin-bottom: 12px; }
+    </style></head><body>
+    <div class="ticket">MINERAL-WEBENGINE-SMOKE-TEST-1</div>
+    <div class="ticket">MINERAL-WEBENGINE-SMOKE-TEST-2</div>
+    <div class="ticket">MINERAL-WEBENGINE-SMOKE-TEST-3</div>
+    </body></html>"""
+
+    logging.info("WebEngine smoke: creating visible editor view")
+    editor_view = QWebEngineView()
+    _attach_webengine_diagnostics(editor_view, "WebEngine smoke editor")
+    editor_view.resize(900, 700)
+    editor_view.show()
+
+    load_loop = QEventLoop()
+    load_state = {"finished": False, "ok": False}
+
+    def editor_loaded(ok):
+        load_state["finished"] = True
         load_state["ok"] = bool(ok)
-        loop.quit()
+        logging.info("WebEngine smoke: editor load finished ok=%s", ok)
+        load_loop.quit()
 
-    view.loadFinished.connect(loaded)
-    view.setHtml(print_html, base_url)
-    QTimer.singleShot(90000, loop.quit)
-    loop.exec_()
-    if not load_state["ok"]:
-        view.close()
-        view.deleteLater()
-        raise RuntimeError("بارگذاری قالب چاپ در موتور نمایشگر ناموفق بود.")
+    editor_view.loadFinished.connect(editor_loaded)
+    editor_view.setHtml(html, QUrl.fromLocalFile(os.path.dirname(os.path.abspath(__file__)) + os.sep))
+    load_timeout = QTimer()
+    load_timeout.setSingleShot(True)
+    load_timeout.timeout.connect(load_loop.quit)
+    load_timeout.start(45000)
+    load_loop.exec_()
+    load_timeout.stop()
 
-    print_state = {"done": False, "ok": False}
-    print_loop = QEventLoop()
+    if not load_state["finished"] or not load_state["ok"]:
+        editor_view.close()
+        editor_view.deleteLater()
+        app.processEvents()
+        raise RuntimeError("Chromium editor view did not finish loading successfully.")
 
-    def printed(ok):
-        print_state["done"] = True
-        print_state["ok"] = bool(ok)
-        print_loop.quit()
+    js_loop = QEventLoop()
+    js_state = {"text": ""}
 
-    view.page().print(printer, printed)
-    QTimer.singleShot(90000, print_loop.quit)
-    print_loop.exec_()
-    view.close()
-    view.deleteLater()
+    def javascript_done(value):
+        js_state["text"] = str(value or "")
+        js_loop.quit()
 
-    if not print_state["done"] or not print_state["ok"]:
-        raise RuntimeError("ارسال بارنامه به چاپگر ناموفق بود.")
+    editor_view.page().runJavaScript("document.body.innerText", javascript_done)
+    js_timeout = QTimer()
+    js_timeout.setSingleShot(True)
+    js_timeout.timeout.connect(js_loop.quit)
+    js_timeout.start(15000)
+    js_loop.exec_()
+    js_timeout.stop()
+
+    editor_view.close()
+    editor_view.deleteLater()
+    app.processEvents()
+
+    if "MINERAL-WEBENGINE-SMOKE-TEST-3" not in js_state["text"]:
+        raise RuntimeError("Chromium JavaScript did not return the expected page contents.")
+
+    fd, pdf_path = tempfile.mkstemp(prefix="mineral-webengine-", suffix=".pdf")
+    os.close(fd)
+    try:
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setOutputFormat(QPrinter.PdfFormat)
+        printer.setOutputFileName(pdf_path)
+        printer.setPageSize(QPrinter.A4)
+        printer.setFullPage(True)
+        logging.info("WebEngine smoke: testing Chromium-to-QPrinter PDF output")
+        print_html_to_printer(None, html, os.path.abspath(__file__), printer=printer)
+        with open(pdf_path, "rb") as pdf_file:
+            header = pdf_file.read(5)
+        if header != b"%PDF-":
+            raise RuntimeError("Chromium print callback completed but the PDF output is invalid.")
+        logging.info("WebEngine smoke: PDF print output validated (%s)", pdf_path)
+    finally:
+        try:
+            os.remove(pdf_path)
+        except OSError:
+            pass
+
     return True
