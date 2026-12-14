@@ -101,7 +101,7 @@ def authenticate_application(parent=None):
 
     def password_field(placeholder):
         field = QLineEdit()
-        field.setEchoMode(QLineEdit.Password)
+        field.setEchoMode(QLineEdit.EchoMode.Password)
         field.setMaxLength(32767)
         field.setPlaceholderText("🔑  " + placeholder)
         return field
