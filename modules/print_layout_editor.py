@@ -61,13 +61,22 @@ _LAYOUT_RUNTIME = r"""
     });
   });
 
+  function positionNode(node, x, y) {
+    if (!node.hasAttribute("data-layout-base-transform")) {
+      const base = window.getComputedStyle(node).transform;
+      node.setAttribute("data-layout-base-transform", base === "none" ? "" : base);
+    }
+    const base = node.getAttribute("data-layout-base-transform") || "";
+    node.style.transform = "translate(" + x + "px, " + y + "px)" + (base ? " " + base : "");
+    node.setAttribute("data-ml-x", String(x));
+    node.setAttribute("data-ml-y", String(y));
+  }
+
   function applySavedPositions() {
     document.querySelectorAll("[data-layout-id]").forEach(function (node) {
       const id = node.getAttribute("data-layout-id");
       const point = saved[id] || {x: 0, y: 0};
-      const x = Number(point.x) || 0;
-      const y = Number(point.y) || 0;
-      node.style.translate = x + "px " + y + "px";
+      positionNode(node, Number(point.x) || 0, Number(point.y) || 0);
     });
   }
   applySavedPositions();
@@ -98,7 +107,7 @@ _LAYOUT_RUNTIME = r"""
     function setPoint(id, x, y) {
       saved[id] = {x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10};
       document.querySelectorAll('[data-layout-id="' + id + '"]').forEach(function (node) {
-        node.style.translate = saved[id].x + "px " + saved[id].y + "px";
+        positionNode(node, saved[id].x, saved[id].y);
       });
     }
 
