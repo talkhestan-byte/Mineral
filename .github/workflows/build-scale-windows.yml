@@ -10,7 +10,6 @@ on:
       - "server_ui.py"
       - "server_ui_entry.py"
       - "server_main.py"
-      - "preview_print_layout_server.html"
       - "requirements-server-ui.txt"
       - "modules/**"
       - "client/**"
@@ -18,7 +17,6 @@ on:
       - "preview_print_layout.html"
       - "icon.ico"
       - "INSO.svg"
-      - "Barnameh.pdf"
       - "tests/**"
       - ".github/workflows/build-scale-windows.yml"
   pull_request:
@@ -83,11 +81,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-screen.txt
-          python -m pip install pyinstaller pypdf
-
-      - name: Validate uploaded Barnameh PDF
-        run: |
-          python -c "from pathlib import Path; from pypdf import PdfReader; p=Path('Barnameh.pdf'); b=p.read_bytes(); assert b.startswith(b'%PDF-'), 'Invalid PDF header'; assert b.rstrip().endswith(b'%%EOF'), 'PDF is missing EOF marker'; r=PdfReader(str(p), strict=True); assert len(r.pages) > 0, 'PDF has no pages'; print(f'Barnameh.pdf is valid: {len(r.pages)} page(s), {len(b):,} bytes')"
+          python -m pip install pyinstaller
 
       # Build includes the Qt-compatible three-copy print layout and Jalali report fixes.
       - name: Verify PyQt6-only runtime and source imports
