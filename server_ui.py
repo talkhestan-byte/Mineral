@@ -61,7 +61,7 @@ from PyQt6.QtWidgets import (
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
     QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
     QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter,
-    QTextBrowser, QSizePolicy, QScrollArea, QFrame, QLCDNumber
+    QTextBrowser, QSizePolicy, QScrollArea, QFrame, QLCDNumber, QStyle
 )
 
 from modules.master_data import (
@@ -463,10 +463,10 @@ class MineralScaleWindow(QMainWindow):
         self.customer_combo.hide()
 
 
-        self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
+        self.customer_code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_name_label = QLabel("—")
-        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[0-9۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
+        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
         self.vehicle_plate_input.setPlaceholderText("شماره پلاک؛ برای انتخاب Space بزنید")
         self.vehicle_plate_input.editingFinished.connect(self.lookup_vehicle_by_plate)
         self.vehicle_plate_input.installEventFilter(self)
@@ -478,7 +478,7 @@ class MineralScaleWindow(QMainWindow):
         
         self.driver_name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
         self.driver_name_input.setPlaceholderText("نام راننده")
-        self.driver_phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
+        self.driver_phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
         
         for widget in (self.customer_code_input, self.vehicle_combo, self.driver_name_input,
@@ -489,7 +489,7 @@ class MineralScaleWindow(QMainWindow):
 
 
         # ردیف اول
-        top.addWidget(QLabel("🆔 کد مشتری:"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(QLabel("کد مشتری: 🆔"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.customer_code_input, 0, 2)
         top.addWidget(QLabel("🚛 خودرو:"), 0, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
@@ -498,10 +498,11 @@ class MineralScaleWindow(QMainWindow):
 
 
         # ردیف دوم
-        top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.driver_name_input, 1, 2)
-        top.addWidget(QLabel("📞 تلفن:"), 1, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.driver_phone_input, 1, 0)
+        # اطلاعات خودرو و راننده در ستون سمت چپ و اطلاعات مشتری در ستون سمت راست گروه‌بندی می‌شوند.
+        top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.driver_name_input, 1, 0)
+        top.addWidget(QLabel("📞 تلفن:"), 2, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.driver_phone_input, 2, 0)
 
 
         # ردیف سوم
@@ -718,7 +719,8 @@ class MineralScaleWindow(QMainWindow):
         self.save_button = QPushButton("💾 ثبت و ذخیره فاکتور")
         self.save_button.setObjectName("primaryButton")
         self.save_button.clicked.connect(self.save_invoice)
-        self.print_button = QPushButton("🖨️ چاپ آخرین فاکتور")
+        self.print_button = QPushButton("چاپ")
+        self.print_button.setIcon(self.style().standardIcon(QStyle.SP_PrinterIcon))
         self.print_button.setEnabled(False)
         self.print_button.clicked.connect(self.print_last_invoice)
         self.refresh_button = QPushButton("📊 آمار روز")
@@ -836,7 +838,7 @@ class MineralScaleWindow(QMainWindow):
                           if (self.customer_combo.itemData(i) or {}).get("id") == customer.get("id")), -1)
             if index >= 0:
                 self.customer_combo.setCurrentIndex(index)
-            self.customer_code_input.setText(str(customer.get("code") or ""))
+            self.customer_code_input.setText(to_persian_digits(customer.get("code") or ""))
             self.update_master_selection_label()
             self.product_changed()
             dialog.accept()
@@ -938,7 +940,7 @@ class MineralScaleWindow(QMainWindow):
         self.update_master_selection_label()
 
     def lookup_customer_by_code(self):
-        code = self.customer_code_input.text().strip()
+        code = self.customer_code_input.text().strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
         if not code:
             return
         customer = next((item for item in list_customers()
@@ -1286,7 +1288,7 @@ class MineralScaleWindow(QMainWindow):
             self.gross_weight_input.setValue(live_weight)
             self.gross_weight_input.setReadOnly(True)
             self.driver_name_input.setText(str(vehicle.get("driver_name") or ""))
-            self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
+            self.driver_phone_input.setText(to_persian_digits(vehicle.get("driver_phone") or ""))
         elif vehicle:
             refreshed_tare = int(float(vehicle.get("current_tare_weight") or 0))
             if refreshed_tare != int(self.manual_tare.value()):
@@ -1927,7 +1929,7 @@ class MineralScaleWindow(QMainWindow):
         self.customer_code_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.customer_code_input.setCompleter(self.customer_code_completer)
         self.customer_code_completer.activated[str].connect(
-            lambda code: (self.customer_code_input.setText(code), self.lookup_customer_by_code())
+            lambda code: (self.customer_code_input.setText(to_persian_digits(code)), self.lookup_customer_by_code())
         )
         self.product_changed()
         self.vehicle_changed()
@@ -1960,7 +1962,7 @@ class MineralScaleWindow(QMainWindow):
         customer_name = str((customer or {}).get("name") or "—")
         self.master_selection_label.setText("مشتری: {}".format(customer_name))
         self.customer_name_label.setText(customer_name)
-        self.customer_code_input.setText(str((customer or {}).get("code") or ""))
+        self.customer_code_input.setText(to_persian_digits((customer or {}).get("code") or ""))
         vehicle = self.selected_record(self.vehicle_combo) or {}
         self.vehicle_plate_input.setText(str(vehicle.get("plate") or ""))
 
@@ -2068,7 +2070,7 @@ class MineralScaleWindow(QMainWindow):
             QLineEdit(str(customer.get("name") or "")), r"[\p{L}\p{M} .'-]{0,80}", 80
         )
         phone_input = configure_line_input(
-            QLineEdit(str(customer.get("phone") or "")), r"[0-9۰-۹]{0,11}", 11
+            QLineEdit(str(customer.get("phone") or "")), r"[۰-۹]{0,11}", 11
         )
         national_id_input = configure_line_input(
             QLineEdit(str(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
@@ -2508,9 +2510,9 @@ class MineralScaleWindow(QMainWindow):
                 form = QFormLayout(dialog)
                 form.setHorizontalSpacing(0)
                 form.setVerticalSpacing(4)
-                code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
+                code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
                 name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
-                phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
+                phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
                 destination_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100)
                 credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
                 code_input.setPlaceholderText("کد مشتری")
@@ -2609,7 +2611,7 @@ class MineralScaleWindow(QMainWindow):
         driver_name_input.setPlaceholderText("نام راننده")
         driver_phone_input = configure_line_input(
             QLineEdit(str((vehicle or {}).get("driver_phone") or "")),
-            r"[0-9۰-۹]{0,11}", 11
+            r"[۰-۹]{0,11}", 11
         )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
         scale_hint = QLabel(
@@ -3251,7 +3253,7 @@ class MineralScaleWindow(QMainWindow):
         try:
             import csv
             with open(path, "w", newline="", encoding="utf-8-sig") as handle:
-                writer = csv.writer(handle)
+                writer = csv.writer(handle, delimiter=";", quoting=csv.QUOTE_MINIMAL)
                 writer.writerow([to_persian_digits(value) for value in self.current_report_headers])
                 writer.writerows([
                     [to_persian_digits(value) for value in row]
@@ -3510,11 +3512,11 @@ class MineralScaleWindow(QMainWindow):
         select_by_data(self.product_combo, product_id, inputs.get("product_name") or product.get("name"))
         self._last_vehicle_id = self.vehicle_combo.currentData()
 
-        self.customer_code_input.setText(str(inputs.get("customer_code") or customer.get("code") or ""))
+        self.customer_code_input.setText(to_persian_digits(inputs.get("customer_code") or customer.get("code") or ""))
         self.vehicle_plate_input.setText(to_persian_digits(inputs.get("vehicle_plate") or vehicle.get("plate") or ""))
         self.customer_name_label.setText(str(inputs.get("customer_name") or customer.get("name") or "—"))
         self.driver_name_input.setText(str(inputs.get("driver_name") or driver.get("name") or ""))
-        self.driver_phone_input.setText(str(inputs.get("driver_phone") or driver.get("phone") or ""))
+        self.driver_phone_input.setText(to_persian_digits(inputs.get("driver_phone") or driver.get("phone") or ""))
         self.destination_label.setText(str(inputs.get("destination") or customer.get("destination") or vehicle.get("destination") or "—"))
 
         sale_type = inputs.get("sale_type") or sale.get("sale_type")
