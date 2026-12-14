@@ -4,12 +4,12 @@ import json
 import os
 import tempfile
 
-from PyQt6.QtCore import Qt, QEventLoop, QTimer, QUrl
+from PyQt6.QtCore import Qt, QEventLoop, QTimer, QUrl, QMarginsF
 from PyQt6.QtGui import QPageSize, QPageLayout
 from PyQt6.QtWidgets import (
     QApplication, QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
 )
-from PyQt6.QtPrintSupport import QPrinter, QPrinterInfo
+from PyQt6.QtPrintSupport import QPrinter
 
 # Qt WebEngine must be imported before QApplication is constructed. Importing it
 # lazily from a button callback can crash the Windows process (native access violation).
@@ -258,16 +258,14 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
         raise RuntimeError("برای چاپ با چیدمان آزاد، نصب PyQtWebEngine الزامی است.")
 
     if printer is None:
-        printer_info = QPrinterInfo.defaultPrinter()
-        if printer_info.isNull() or not printer_info.printerName().strip():
-            raise RuntimeError("چاپگر پیش‌فرض ویندوز پیدا نشد.")
+        # Let Qt/Windows resolve the current default printer. Do not inspect,
+        # classify, or hard-code a physical/virtual printer model.
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
-        printer.setPrinterName(printer_info.printerName())
         printer.setOutputFormat(QPrinter.OutputFormat.NativeFormat)
         printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
         printer.setPageOrientation(QPageLayout.Orientation.Portrait)
         printer.setFullPage(True)
-        printer.setPageMargins(0, 0, 0, 0, QPageLayout.Unit.Millimeter)
+        printer.setPageMargins(QMarginsF(0.0, 0.0, 0.0, 0.0), QPageLayout.Unit.Millimeter)
 
     view = QWebEngineView(parent)
     view.resize(1000, 1400)
