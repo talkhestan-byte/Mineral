@@ -442,8 +442,10 @@ class MineralScaleWindow(QMainWindow):
         app_date_row = QHBoxLayout()
         app_date_row.addWidget(QLabel("تاریخ کاری برنامه:"))
         self.app_date_input = JalaliDateInput()
+        self.app_date_input.setReadOnly(False)
+        self.app_date_input.setEnabled(True)
         self.app_date_input.setMaximumWidth(118)
-        self.app_date_input.setToolTip("این تاریخ مبنای شماره حواله و آمار روز خواهد بود.")
+        self.app_date_input.setToolTip("تاریخ کاری قابل ویرایش است؛ تاریخ را فقط با ارقام فارسی و به صورت سال/ماه/روز وارد کنید.")
         app_date_row.addWidget(self.app_date_input)
         app_date_row.addStretch(1)
         root.addLayout(app_date_row)
@@ -1202,7 +1204,7 @@ class MineralScaleWindow(QMainWindow):
         values = self.weighing_values()
         net = values[2] if values else 0
         if values:
-            self.net_value.setText(to_persian_digits("{:,} کیلوگرم".format(values[2])))
+            self.net_value.setText(to_persian_digits("{:,}".format(values[2])))
         else:
             self.net_value.setText("—")
         base = (net / 1000.0) * self.unit_price.value()
@@ -3547,7 +3549,7 @@ class MineralScaleWindow(QMainWindow):
         net = int(float(inputs.get("net_weight_kg") or weighing.get("net_weight_kg") or max(0, gross - tare)))
         self.manual_tare.setValue(tare)
         self.gross_weight_input.setValue(gross)
-        self.net_value.setText(to_persian_digits("{:,} کیلوگرم".format(net)))
+        self.net_value.setText(to_persian_digits("{:,}".format(net)))
         self.tare_captured_from_scale = True
         self.gross_captured_from_scale = True
 
