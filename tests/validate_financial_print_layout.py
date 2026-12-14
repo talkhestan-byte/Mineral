@@ -99,7 +99,7 @@ def main():
     target = sys.argv[1].strip().lower() if len(sys.argv) > 1 else "scale"
     templates = {
         "scale": ("preview_print_layout.html",),
-        "server": ("preview_print_layout_server.html",),
+        "server": ("preview_print_layout.html",),
     }
     if target not in templates:
         raise SystemExit("Usage: validate_financial_print_layout.py [scale|server]")
