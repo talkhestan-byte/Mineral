@@ -1640,7 +1640,7 @@ class MineralScaleWindow(QMainWindow):
             rendered = []
             for segment in segments:
                 if segment == "\u241f":
-                    rendered.append('<span aria-hidden="true" dir="ltr" style="display:inline-block;width:12mm;min-width:12mm"></span>')
+                    rendered.append('<span aria-hidden="true" dir="ltr" style="unicode-bidi:isolate">' + ('&nbsp;' * 12) + '</span>')
                     continue
                 if ":" in segment or "：" in segment:
                     label, value = re.split(r"[:：]", segment, maxsplit=1)
