@@ -1565,7 +1565,7 @@ class MineralScaleWindow(QMainWindow):
         init_settings()
         page_path = resource_path("preview_print_layout.html")
         if not os.path.isfile(page_path):
-            raise FileNotFoundError("فایل preview_print_layout_server.html در بسته برنامه پیدا نشد.")
+            raise FileNotFoundError("فایل preview_print_layout.html در بسته برنامه پیدا نشد.")
 
         with open(page_path, "r", encoding="utf-8") as handle:
             template = handle.read()
