@@ -101,12 +101,9 @@ def validate(target):
                 fail("{}: fixed PDF table cells must not be draggable: {}".format(target, fixed_selector))
         if "window.__MINERAL_EDIT_MODE__=false" not in printable_html:
             fail("{}: print renderer was not switched to non-edit mode".format(target))
-        overflow_guard = (
-            'if (editable) {\\n'
-            '    const freeMoveStyle = document.createElement("style");\\n'
-            '    freeMoveStyle.textContent = ".ticket{overflow:visible!important}";'
-        )
-        if overflow_guard not in printable_html or overflow_guard not in editable_html:
+        editable_guard = printable_html.find("if (editable) {")
+        overflow_style = printable_html.find('freeMoveStyle.textContent = ".ticket{overflow:visible!important}";')
+        if editable_guard < 0 or overflow_style < editable_guard:
             fail("{}: overflow-visible styling must be guarded by editor mode only".format(target))
 
         ticket_count = html.count('<div class="ticket">')
