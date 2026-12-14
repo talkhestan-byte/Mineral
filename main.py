@@ -61,7 +61,7 @@ from PyQt6.QtWidgets import (
     QHeaderView, QDialog, QListWidget, QListWidgetItem,
     QTreeWidget, QTreeWidgetItem, QDateEdit, QFileDialog, QSplitter,
     QAbstractItemView, QMdiArea, QPlainTextEdit, QCheckBox, QCompleter,
-    QTextBrowser, QSizePolicy, QScrollArea, QFrame, QLCDNumber
+    QTextBrowser, QSizePolicy, QScrollArea, QFrame, QLCDNumber, QStyle
 )
 
 from modules.master_data import (
@@ -75,7 +75,7 @@ from modules.settings import init_settings, get_setting, set_setting
 from modules.auth import authenticate_application
 from modules.jalali import JalaliDateInput, format_jalali_date, gregorian_to_jalali, jalali_to_gregorian, to_persian_digits
 from modules.sales import build_sale_case, save_sale_case
-from client.database import init_db, get_connection
+from client.database import init_db, get_connection, get_case_count
 from client.scale_reader import ScaleReader
 from client.sync import run_sync_loop, get_server_url, is_sync_enabled
 
@@ -444,10 +444,10 @@ class MineralScaleWindow(QMainWindow):
         self.customer_combo.hide()
 
 
-        self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
+        self.customer_code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_name_label = QLabel("—")
-        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[0-9۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
+        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
         self.vehicle_plate_input.setPlaceholderText("شماره پلاک؛ برای انتخاب Space بزنید")
         self.vehicle_plate_input.editingFinished.connect(self.lookup_vehicle_by_plate)
         self.vehicle_plate_input.installEventFilter(self)
@@ -459,7 +459,7 @@ class MineralScaleWindow(QMainWindow):
         
         self.driver_name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
         self.driver_name_input.setPlaceholderText("نام راننده")
-        self.driver_phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
+        self.driver_phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
         
         for widget in (self.customer_code_input, self.vehicle_combo, self.driver_name_input,
@@ -470,7 +470,7 @@ class MineralScaleWindow(QMainWindow):
 
 
         # ردیف اول
-        top.addWidget(QLabel("🆔 کد مشتری:"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(QLabel("کد مشتری: 🆔"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.customer_code_input, 0, 2)
         top.addWidget(QLabel("🚛 خودرو:"), 0, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.vehicle_combo.setPlaceholderText("انتخاب پلاک")
@@ -479,10 +479,10 @@ class MineralScaleWindow(QMainWindow):
 
 
         # ردیف دوم
-        top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.driver_name_input, 1, 2)
-        top.addWidget(QLabel("📞 تلفن:"), 1, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.driver_phone_input, 1, 0)
+        # اطلاعات خودرو و راننده در ستون سمت چپ و اطلاعات مشتری در ستون سمت راست گروه‌بندی می‌شوند.
+        top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.driver_name_input, 1, 0)
+        top.addWidget(QLabel("📞 تلفن:"), 2, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
 
         # ردیف سوم
@@ -699,7 +699,8 @@ class MineralScaleWindow(QMainWindow):
         self.save_button = QPushButton("💾 ثبت و ذخیره فاکتور")
         self.save_button.setObjectName("primaryButton")
         self.save_button.clicked.connect(self.save_invoice)
-        self.print_button = QPushButton("🖨️ چاپ آخرین فاکتور")
+        self.print_button = QPushButton("چاپ")
+        self.print_button.setText("🖨 چاپ")
         self.print_button.setEnabled(False)
         self.print_button.clicked.connect(self.print_last_invoice)
         self.refresh_button = QPushButton("📊 آمار روز")
@@ -817,7 +818,7 @@ class MineralScaleWindow(QMainWindow):
                           if (self.customer_combo.itemData(i) or {}).get("id") == customer.get("id")), -1)
             if index >= 0:
                 self.customer_combo.setCurrentIndex(index)
-            self.customer_code_input.setText(str(customer.get("code") or ""))
+            self.customer_code_input.setText(to_persian_digits(customer.get("code") or ""))
             self.update_master_selection_label()
             self.product_changed()
             dialog.accept()
@@ -919,7 +920,7 @@ class MineralScaleWindow(QMainWindow):
         self.update_master_selection_label()
 
     def lookup_customer_by_code(self):
-        code = self.customer_code_input.text().strip()
+        code = self.customer_code_input.text().strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
         if not code:
             return
         customer = next((item for item in list_customers()
@@ -1260,7 +1261,7 @@ class MineralScaleWindow(QMainWindow):
             self.gross_weight_input.setValue(live_weight)
             self.gross_weight_input.setReadOnly(True)
             self.driver_name_input.setText(str(vehicle.get("driver_name") or ""))
-            self.driver_phone_input.setText(str(vehicle.get("driver_phone") or ""))
+            self.driver_phone_input.setText(to_persian_digits(vehicle.get("driver_phone") or ""))
         elif vehicle:
             refreshed_tare = int(float(vehicle.get("current_tare_weight") or 0))
             if refreshed_tare != int(self.manual_tare.value()):
@@ -1890,7 +1891,7 @@ class MineralScaleWindow(QMainWindow):
         self.customer_code_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.customer_code_input.setCompleter(self.customer_code_completer)
         self.customer_code_completer.activated[str].connect(
-            lambda code: (self.customer_code_input.setText(code), self.lookup_customer_by_code())
+            lambda code: (self.customer_code_input.setText(to_persian_digits(code)), self.lookup_customer_by_code())
         )
         self.product_changed()
         self.vehicle_changed()
@@ -1923,7 +1924,7 @@ class MineralScaleWindow(QMainWindow):
         customer_name = str((customer or {}).get("name") or "—")
         self.master_selection_label.setText("مشتری: {}".format(customer_name))
         self.customer_name_label.setText(customer_name)
-        self.customer_code_input.setText(str((customer or {}).get("code") or ""))
+        self.customer_code_input.setText(to_persian_digits((customer or {}).get("code") or ""))
         vehicle = self.selected_record(self.vehicle_combo) or {}
         self.vehicle_plate_input.setText(str(vehicle.get("plate") or ""))
 
@@ -2006,7 +2007,7 @@ class MineralScaleWindow(QMainWindow):
             QLineEdit(str(customer.get("name") or "")), r"[\p{L}\p{M} .'-]{0,80}", 80
         )
         phone_input = configure_line_input(
-            QLineEdit(str(customer.get("phone") or "")), r"[0-9۰-۹]{0,11}", 11
+            QLineEdit(str(customer.get("phone") or "")), r"[۰-۹]{0,11}", 11
         )
         national_id_input = configure_line_input(
             QLineEdit(str(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
@@ -2444,9 +2445,9 @@ class MineralScaleWindow(QMainWindow):
                 form = QFormLayout(dialog)
                 form.setHorizontalSpacing(0)
                 form.setVerticalSpacing(4)
-                code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
+                code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
                 name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
-                phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
+                phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
                 destination_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100)
                 credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
                 code_input.setPlaceholderText("کد مشتری")
@@ -2545,7 +2546,7 @@ class MineralScaleWindow(QMainWindow):
         driver_name_input.setPlaceholderText("نام راننده")
         driver_phone_input = configure_line_input(
             QLineEdit(str((vehicle or {}).get("driver_phone") or "")),
-            r"[0-9۰-۹]{0,11}", 11
+            r"[۰-۹]{0,11}", 11
         )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
         scale_hint = QLabel(
@@ -3196,7 +3197,7 @@ class MineralScaleWindow(QMainWindow):
         try:
             import csv
             with open(path, "w", newline="", encoding="utf-8-sig") as handle:
-                writer = csv.writer(handle)
+                writer = csv.writer(handle, delimiter=";", quoting=csv.QUOTE_MINIMAL)
                 writer.writerow([to_persian_digits(value) for value in self.current_report_headers])
                 writer.writerows([
                     [to_persian_digits(value) for value in row]
@@ -3449,11 +3450,11 @@ class MineralScaleWindow(QMainWindow):
         select_by_data(self.product_combo, product_id)
         self._last_vehicle_id = vehicle_id
 
-        self.customer_code_input.setText(str(inputs.get("customer_code") or customer.get("code") or ""))
+        self.customer_code_input.setText(to_persian_digits(inputs.get("customer_code") or customer.get("code") or ""))
         self.vehicle_plate_input.setText(to_persian_digits(inputs.get("vehicle_plate") or vehicle.get("plate") or ""))
         self.customer_name_label.setText(str(inputs.get("customer_name") or customer.get("name") or "—"))
         self.driver_name_input.setText(str(inputs.get("driver_name") or driver.get("name") or ""))
-        self.driver_phone_input.setText(str(inputs.get("driver_phone") or driver.get("phone") or ""))
+        self.driver_phone_input.setText(to_persian_digits(inputs.get("driver_phone") or driver.get("phone") or ""))
         self.destination_label.setText(str(inputs.get("destination") or customer.get("destination") or vehicle.get("destination") or "—"))
 
         sale_type = inputs.get("sale_type") or sale.get("sale_type")
@@ -3564,15 +3565,52 @@ def main():
             connection_led.setStyleSheet("color: #dc2626; font-weight: bold; font-size: 15pt; padding: 0 6px;")
             connection_led.setToolTip(detail or "IP سرور، روشن بودن سرور، پورت 5000 و فایروال را بررسی کنید.")
 
-    def check_network_connection():
+    def show_connection_report(connected, detail=""):
+        """نمایش نتیجه بررسی ارتباط سرور و آمار صف همگام‌سازی."""
+        set_connection_state(connected, detail)
+        try:
+            stats = get_case_count()
+        except Exception:
+            stats = {"total": 0, "pending": 0, "synced": 0}
+        server_url = get_server_url() if is_sync_enabled() else "ثبت نشده"
+        message = (
+            "وضعیت ارتباط: {}\n"
+            "نشانی سرور: {}\n\n"
+            "تعداد کل بارنامه‌های این باسکول: {}\n"
+            "در انتظار ارسال: {}\n"
+            "همگام‌سازی‌شده: {}"
+        ).format(
+            "متصل" if connected else "قطع",
+            server_url,
+            stats.get("total", 0),
+            stats.get("pending", 0),
+            stats.get("synced", 0)
+        )
+        if connected:
+            QMessageBox.information(parent, "وضعیت ارتباط سرور و باسکول", message)
+        else:
+            message += "\n\nراهنما: IP و پورت ۵۰۰۰، روشن بودن برنامه سرور، اتصال شبکه و اجازه دسترسی در فایروال را بررسی کنید.\n"
+            if detail:
+                message += "\nجزئیات: " + detail
+            QMessageBox.warning(parent, "وضعیت ارتباط سرور و باسکول", message)
+
+    def check_network_connection(show_dialog=False):
         # تا زمانی که IP یک‌بار ذخیره نشده، هیچ آدرس پیش‌فرضی امتحان نمی‌شود.
         if not is_sync_enabled():
-            set_connection_state(False, "برای شروع، IP سرور را یک‌بار از دکمه «ثبت IP / اتصال» وارد کنید.")
+            detail = "برای شروع، IP سرور را یک‌بار از دکمه «اتصال» وارد کنید."
+            set_connection_state(False, detail)
+            if show_dialog:
+                show_connection_report(False, detail)
             return
         if hasattr(parent, "_connection_worker") and parent._connection_worker.isRunning():
+            if show_dialog:
+                # در صورت اجرای بررسی دوره‌ای، نتیجه همان بررسی به پنجره گزارش وصل می‌شود.
+                parent._connection_worker.result_ready.connect(show_connection_report)
             return
         parent._connection_worker = NetworkCheckWorker(get_server_url(), parent)
         parent._connection_worker.result_ready.connect(set_connection_state)
+        if show_dialog:
+            parent._connection_worker.result_ready.connect(show_connection_report)
         parent._connection_worker.start()
 
     def connect_to_server():
@@ -3597,7 +3635,7 @@ def main():
         check_network_connection()
 
     connection_menu.addAction("اتصال", connect_to_server)
-    connection_menu.addAction("بررسی وضعیت", check_network_connection)
+    connection_menu.addAction("بررسی وضعیت", lambda: check_network_connection(show_dialog=True))
     connection_timer = QTimer(parent)
     connection_timer.timeout.connect(check_network_connection)
     connection_timer.start(5000)
