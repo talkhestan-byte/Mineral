@@ -1485,7 +1485,7 @@ class MineralScaleWindow(QMainWindow):
         if not svg_renderer.isValid():
             raise ValueError("فایل برداری INSO.svg معتبر یا قابل خواندن نیست.")
         logo_image = QImage(512, 512, QImage.Format.Format_ARGB32)
-        logo_image.fill(Qt.transparent)
+        logo_image.fill(Qt.GlobalColor.transparent)
         svg_painter = QPainter(logo_image)
         svg_renderer.render(svg_painter)
         svg_painter.end()
