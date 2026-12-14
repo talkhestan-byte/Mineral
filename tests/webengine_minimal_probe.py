@@ -47,7 +47,6 @@ logging.info("WebEngine process=%s exists=%s", os.environ.get("QTWEBENGINEPROCES
 # Import the WebEngine binding before QApplication, matching the required Qt order.
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtWidgets import QApplication
-from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtWebEngineWidgets import QWebEngineView
 
 logging.info("Qt modules imported")
@@ -77,14 +76,14 @@ def finish(code, message):
     view.deleteLater()
     app.exit(code)
 
-def printed(ok):
+def pdf_printed(file_path, ok):
     try:
         with open(pdf_path, "rb") as pdf_file:
             header = pdf_file.read(5)
         if ok and header == b"%PDF-":
-            finish(0, "QtWebEngine page render and QPrinter PDF print passed")
+            finish(0, "QtWebEngine page render and printToPdf passed")
         else:
-            finish(1, "Print failed: callback_ok=%s pdf_header=%r" % (ok, header))
+            finish(1, "printToPdf failed: callback_ok=%s pdf_header=%r" % (ok, header))
     except Exception:
         logging.exception("Could not verify generated PDF")
         finish(1, "PDF verification raised an exception")
@@ -94,13 +93,9 @@ def loaded(ok):
     if not ok:
         finish(1, "Chromium failed to load the probe HTML")
         return
-    printer = QPrinter(QPrinter.HighResolution)
-    printer.setOutputFormat(QPrinter.PdfFormat)
-    printer.setOutputFileName(pdf_path)
-    printer.setPageSize(QPrinter.A4)
-    printer.setFullPage(True)
-    logging.info("Calling QWebEnginePage.print")
-    view.page().print(printer, printed)
+    view.page().pdfPrintingFinished.connect(pdf_printed)
+    logging.info("Calling QWebEnginePage.printToPdf")
+    view.page().printToPdf(pdf_path)
 
 view.loadFinished.connect(loaded)
 view.show()
