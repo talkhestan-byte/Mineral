@@ -114,6 +114,21 @@ def generate_case_number(connection, now=None):
 
     if row and row["setting_value"] is not None:
         last_number = int(row["setting_value"])
+        if last_number >= 10_000_000:
+            # نسخه‌های قدیمی شماره‌های هشت‌رقمی تولید می‌کردند. اگر شمارنده
+            # قدیمی هم هشت‌رقمی مانده باشد، آن را به آخرین شماره ترتیبی
+            # کوتاه‌شدهٔ جدید برمی‌گردانیم؛ شماره‌های قدیمی دست‌نخورده می‌مانند.
+            legacy_safe_rows = connection.execute("""
+                SELECT case_number
+                FROM local_cases
+                WHERE case_number <> ''
+                  AND case_number NOT GLOB '*[^0-9]*'
+                  AND LENGTH(case_number) <= 7
+            """).fetchall()
+            last_number = max(
+                (int(item["case_number"]) for item in legacy_safe_rows),
+                default=0
+            )
     else:
         # شمارنده جدید از ۱ آغاز می‌شود؛ شناسه رکوردهای قدیمی یا تاریخ
         # ذخیره‌شده در case_number نباید مبنای شماره‌گذاری جدید باشد.
