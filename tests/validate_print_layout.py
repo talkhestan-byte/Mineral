@@ -323,7 +323,7 @@ def validate(target):
     if target == "scale":
         with open(os.path.join(ROOT, "preview_print_layout.html"), "r", encoding="utf-8") as handle:
             page_css = handle.read()
-        if ".page-frame td:last-child{padding-top:10mm}" not in page_css:
+        if ".page-frame td:nth-child(2){padding-top:10mm}" not in page_css:
             fail("scale: top page inset must be exactly 10mm")
         if ".sheet{width:190mm;height:277mm" not in page_css:
             fail("scale: A4 content area must be exactly 190mm x 277mm")
