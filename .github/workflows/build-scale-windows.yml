@@ -46,6 +46,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   build-scale:
@@ -54,6 +55,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Remove legacy PyQt5 Windows build artifacts
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'integrate/pyqt6-server-ui'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $repo = "${{ github.repository }}"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = "application/vnd.github+json"; "X-GitHub-Api-Version" = "2022-11-28" }
+          $cutoff = [DateTimeOffset]::Parse("2026-12-14T10:13:20Z")
+          $response = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$repo/actions/artifacts?per_page=100"
+          $legacy = @($response.artifacts | Where-Object { $_.name -in @("BaskolZarin-Windows", "MineralServer-Windows", "MineralScale-Windows") -and [DateTimeOffset]::Parse($_.created_at) -lt $cutoff })
+          foreach ($artifact in $legacy) {
+            Invoke-RestMethod -Method Delete -Headers $headers -Uri "https://api.github.com/repos/$repo/actions/artifacts/$($artifact.id)"
+          }
+          Write-Host "Removed $($legacy.Count) pre-migration Windows executable artifacts."
 
       - name: Set up Python
         uses: actions/setup-python@v5
