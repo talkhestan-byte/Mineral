@@ -297,7 +297,8 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
         print_state["ok"] = bool(ok)
         print_loop.quit()
 
-    view.page().print(printer, printed)
+    view.printFinished.connect(printed)
+    view.print(printer)
     QTimer.singleShot(90000, print_loop.quit)
     print_loop.exec()
     view.close()
