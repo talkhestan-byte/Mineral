@@ -1629,8 +1629,10 @@ class MineralScaleWindow(QMainWindow):
                 if ":" in segment or "：" in segment:
                     label, value = re.split(r"[:：]", segment, maxsplit=1)
                     rendered.append(
+                        '<span dir="rtl" style="unicode-bidi:isolate">'
                         '<span dir="rtl" style="unicode-bidi:isolate">{}</span>'
-                        '<span dir="ltr" style="unicode-bidi:isolate"> {}</span>'.format(
+                        '<span dir="ltr" style="unicode-bidi:isolate"> {}</span>'
+                        '</span>'.format(
                             html_lib.escape(label.strip()) + ":",
                             html_lib.escape(value.strip())
                         )
@@ -1638,8 +1640,9 @@ class MineralScaleWindow(QMainWindow):
                 else:
                     rendered.append('<span dir="rtl" style="unicode-bidi:isolate">{}</span>'.format(html_lib.escape(segment.strip())))
             edge_style = (
-                ' style="width:100%;margin:0;padding:0 1mm 0 0;'
-                'text-align:right;direction:rtl;unicode-bidi:plaintext"'
+                ' style="display:block;width:100%;margin:0;padding:0 1mm 0 0;'
+                'text-align:right!important;text-align-last:right!important;'
+                'direction:rtl!important;unicode-bidi:embed!important"'
                 if ("مدول نرمی" in line or "درصد رطوبت" in line or "رطوبت" in line)
                 else ""
             )
