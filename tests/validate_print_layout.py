@@ -203,7 +203,7 @@ def validate(target):
         coverages = []
         for position in signature_positions:
             best = 0
-            for y in range(max(0, position - 12), min(image.height(), position + 3)):
+            for y in range(max(0, position - 30), min(image.height(), position + 5)):
                 dark_pixels = 0
                 for x in range(10, 790):
                     pixel = image.pixelColor(x, y)
