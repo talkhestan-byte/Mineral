@@ -3019,15 +3019,12 @@ class MineralScaleWindow(QMainWindow):
         self.report_summary_label = QLabel("تعداد: 0 | وزن خالص: 0 kg | مبلغ: 0 ریال")
         panel_layout.addWidget(self.report_summary_label)
         buttons = QHBoxLayout()
-        run_btn = QPushButton("نمایش گزارش")
-        run_btn.clicked.connect(lambda: self.render_selected_report(tree))
-        export_btn = QPushButton("ذخیره CSV (قابل بازشدن در Excel)")
+        export_btn = QPushButton("خروجی اکسل گزارش")
         export_btn.clicked.connect(self.export_report_csv)
         print_btn = QPushButton("چاپ گزارش")
         print_btn.clicked.connect(self.print_report_window)
         close_btn = QPushButton("بستن")
         close_btn.clicked.connect(dialog.accept)
-        buttons.addWidget(run_btn)
         buttons.addWidget(export_btn)
         buttons.addWidget(print_btn)
         buttons.addStretch(1)
@@ -3261,44 +3258,104 @@ class MineralScaleWindow(QMainWindow):
         self.current_report_rows = output
 
     def export_report_csv(self):
-        if not getattr(self, "current_report_rows", None):
-            QMessageBox.information(self, "خروجی گزارش", "ابتدا یک گزارش را نمایش دهید.")
+        if not getattr(self, "current_report_headers", None):
+            QMessageBox.information(self, "خروجی اکسل", "ابتدا یک گزارش را از درختواره انتخاب کنید.")
             return
-        path, selected = QFileDialog.getSaveFileName(
-            self, "ذخیره گزارش", "باسکول-زرین-گزارش.csv", "CSV (*.csv)"
+        path, _ = QFileDialog.getSaveFileName(
+            self, "ذخیره فایل اکسل گزارش", "باسکول-زرین-گزارش.xlsx", "Excel (*.xlsx)"
         )
         if not path:
             return
+        if not path.lower().endswith(".xlsx"):
+            path += ".xlsx"
         try:
-            import csv
-            with open(path, "w", newline="", encoding="utf-8-sig") as handle:
-                writer = csv.writer(handle, delimiter=";", quoting=csv.QUOTE_MINIMAL)
-                writer.writerow([to_persian_digits(value) for value in self.current_report_headers])
-                writer.writerows([
-                    [to_persian_digits(value) for value in row]
-                    for row in self.current_report_rows
-                ])
-            QMessageBox.information(self, "خروجی گزارش", "فایل گزارش ذخیره شد.")
+            from openpyxl import Workbook
+            from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
+            from openpyxl.utils import get_column_letter
+
+            workbook = Workbook()
+            sheet = workbook.active
+            sheet.title = "گزارش"
+            sheet.sheet_view.rightToLeft = True
+            sheet.freeze_panes = "A2"
+            header_fill = PatternFill("solid", fgColor="174A72")
+            header_font = Font(name="Tahoma", bold=True, color="FFFFFF")
+            cell_font = Font(name="Tahoma", size=10)
+            thin = Side(style="thin", color="B7C5D1")
+            for col, value in enumerate(self.current_report_headers, 1):
+                cell = sheet.cell(row=1, column=col, value=str(value))
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                cell.border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+            for row_index, values in enumerate(self.current_report_rows, 2):
+                for col_index, value in enumerate(values, 1):
+                    # Keep weights, counts and amounts numeric so Excel can calculate on them.
+                    cell_value = value if isinstance(value, (int, float)) and not isinstance(value, bool) else to_persian_digits(str(value))
+                    cell = sheet.cell(row=row_index, column=col_index, value=cell_value)
+                    cell.font = cell_font
+                    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                    cell.border = Border(left=thin, right=thin, top=thin, bottom=thin)
+                    if isinstance(cell_value, (int, float)):
+                        cell.number_format = '#,##0.###'
+
+            for col_index, header in enumerate(self.current_report_headers, 1):
+                values = [str(header)] + [str(row[col_index - 1]) for row in self.current_report_rows if col_index <= len(row)]
+                width = min(max(max((len(value) for value in values), default=10) + 3, 12), 34)
+                sheet.column_dimensions[get_column_letter(col_index)].width = width
+            sheet.row_dimensions[1].height = 30
+            if self.current_report_rows:
+                sheet.auto_filter.ref = sheet.dimensions
+            workbook.save(path)
+            # Reopen the saved file to verify it is a valid workbook with separate columns.
+            check = __import__("openpyxl").load_workbook(path, read_only=True, data_only=True)
+            check_sheet = check["گزارش"]
+            if check_sheet.max_column != len(self.current_report_headers) or check_sheet.max_row != len(self.current_report_rows) + 1:
+                raise RuntimeError("ساختار فایل اکسل پس از ذخیره با تعداد ستون‌ها و ردیف‌های گزارش مطابقت ندارد.")
+            check.close()
+            QMessageBox.information(self, "خروجی اکسل", "فایل اکسل با ستون‌های جداگانه ذخیره و بررسی شد.\\n{}".format(path))
         except Exception as exc:
-            QMessageBox.critical(self, "خطا در خروجی", str(exc))
+            QMessageBox.critical(self, "خطا در خروجی اکسل", str(exc))
 
     def print_report_window(self):
-        if not getattr(self, "current_report_rows", None):
-            QMessageBox.information(self, "چاپ گزارش", "ابتدا یک گزارش را نمایش دهید.")
+        if not getattr(self, "current_report_headers", None):
+            QMessageBox.information(self, "چاپ گزارش", "ابتدا یک گزارش را از درختواره انتخاب کنید.")
             return
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        printer.setPageOrientation(QPageLayout.Orientation.Landscape)
         dialog = QPrintDialog(printer, self)
+        dialog.setWindowTitle("چاپ گزارش")
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
+
         headers = self.current_report_headers
         rows = self.current_report_rows
-        html = ['<html><meta charset="utf-8"><body dir="rtl"><h3>{}</h3><table border="1" cellspacing="0" cellpadding="4">'.format(self.report_window_title.text())]
-        html.append("<tr>" + "".join("<th>{}</th>".format(to_persian_digits(x)) for x in headers) + "</tr>")
+        title = html_lib.escape(self.report_window_title.text())
+        html = [
+            '<html><head><meta charset="utf-8"><style>'
+            '@page{size:A4 landscape;margin:8mm}'
+            'body{font-family:Tahoma;direction:rtl;color:#172033;font-size:9pt}'
+            'h3{text-align:center;margin:0 0 10px 0}'
+            'table{width:100%;border-collapse:collapse;table-layout:auto}'
+            'th{background:#e8eef3;font-weight:bold}'
+            'th,td{border:1px solid #667788;padding:4px 3px;text-align:center;'
+            'vertical-align:middle;overflow-wrap:anywhere}'
+            '</style></head><body dir="rtl"><h3>{}</h3><table>'.format(title)
+        ]
+        html.append("<thead><tr>" + "".join(
+            "<th>{}</th>".format(html_lib.escape(to_persian_digits(str(value)))) for value in headers
+        ) + "</tr></thead><tbody>")
         for row in rows:
-            html.append("<tr>" + "".join("<td>{}</td>".format(to_persian_digits(x)) for x in row) + "</tr>")
-        html.append("</table></body></html>")
+            html.append("<tr>" + "".join(
+                "<td>{}</td>".format(html_lib.escape(to_persian_digits(str(value)))) for value in row
+            ) + "</tr>")
+        html.append("</tbody></table></body></html>")
         document = QTextDocument()
+        document.setDefaultFont(QFont("Tahoma", 8))
         document.setHtml("".join(html))
+        document.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
         document.print_(printer)
 
     def refresh_reports(self):
