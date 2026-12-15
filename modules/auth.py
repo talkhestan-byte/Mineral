@@ -7,7 +7,7 @@ import secrets
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QHBoxLayout,
-    QWidget, QStackedWidget, QMessageBox
+    QWidget, QStackedWidget, QMessageBox, QCheckBox
 )
 from modules.settings import get_setting, get_connection
 
@@ -100,6 +100,13 @@ def authenticate_application(parent=None):
     login_layout.setSpacing(2)
     login_input = password_field("رمز عبور")
     login_layout.addWidget(login_input)
+    show_password = QCheckBox("نمایش رمز")
+    show_password.toggled.connect(
+        lambda visible: login_input.setEchoMode(
+            QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password
+        )
+    )
+    login_layout.addWidget(show_password)
     login_buttons = QHBoxLayout()
     login_button = QPushButton("✓  ورود")
     login_button.setObjectName("primary")
