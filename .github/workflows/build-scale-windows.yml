@@ -99,6 +99,13 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -u tests/validate_persian_ui.py
 
+      - name: Download Persian-capable preview font
+        shell: pwsh
+        run: |
+          $fontPath = Join-Path $env:RUNNER_TEMP "NotoSansArabic.ttf"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf" -OutFile $fontPath
+          "UI_PREVIEW_FONT_PATH=$fontPath" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: Render scale invoice screen preview
         env:
           QT_QPA_PLATFORM: offscreen
