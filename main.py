@@ -2976,6 +2976,15 @@ class MineralScaleWindow(QMainWindow):
         filter_row2.addWidget(QLabel("مصالح:"))
         filter_row2.addWidget(self.report_product_filter)
         panel_layout.addLayout(filter_row2)
+        monthly_options = QHBoxLayout()
+        self.monthly_sum_tonnage = QCheckBox("نمایش جمع تناژ")
+        self.monthly_sum_amount = QCheckBox("نمایش جمع مبلغ")
+        self.monthly_sum_tonnage.setChecked(True)
+        self.monthly_sum_amount.setChecked(True)
+        monthly_options.addWidget(self.monthly_sum_tonnage)
+        monthly_options.addWidget(self.monthly_sum_amount)
+        monthly_options.addStretch(1)
+        panel_layout.addLayout(monthly_options)
 
         self.report_window_title = QLabel("یک گزارش از درختواره انتخاب کنید")
         self.report_window_title.setObjectName("pageTitle")
@@ -2996,11 +3005,14 @@ class MineralScaleWindow(QMainWindow):
         export_btn.clicked.connect(self.export_report_csv)
         print_btn = QPushButton("چاپ گزارش")
         print_btn.clicked.connect(self.print_report_window)
+        monthly_pdf_btn = QPushButton("گزارش ماهانه A4")
+        monthly_pdf_btn.clicked.connect(self.export_monthly_report_pdf)
         close_btn = QPushButton("بستن")
         close_btn.clicked.connect(dialog.accept)
         buttons.addWidget(run_btn)
         buttons.addWidget(export_btn)
         buttons.addWidget(print_btn)
+        buttons.addWidget(monthly_pdf_btn)
         buttons.addStretch(1)
         buttons.addWidget(close_btn)
         panel_layout.addLayout(buttons)
@@ -3016,6 +3028,8 @@ class MineralScaleWindow(QMainWindow):
         self.report_customer_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
         self.report_vehicle_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
         self.report_product_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
+        self.monthly_sum_tonnage.toggled.connect(lambda value: self.render_selected_report(tree))
+        self.monthly_sum_amount.toggled.connect(lambda value: self.render_selected_report(tree))
 
         splitter.addWidget(panel)
         splitter.setStretchFactor(1, 1)
@@ -3177,8 +3191,17 @@ class MineralScaleWindow(QMainWindow):
             output = [[x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
                        x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
                        int(x["amount"])] for x in records]
+        elif key == "monthly":
+            # Monthly view is a detail ledger: show every invoice, not one aggregate row.
+            headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو", "راننده", "مصالح",
+                       "وزن پر (کیلوگرم)", "وزن خالی (کیلوگرم)", "وزن خالص (کیلوگرم)", "مبلغ (ریال)"]
+            output = [[x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
+                       x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
+                       int(x["amount"])] for x in records]
+            self.current_monthly_records = records
+            self.current_monthly_range = (start_date, end_date)
         else:
-            group_field = {"monthly": "date", "customer": "customer",
+            group_field = {"customer": "customer",
                            "product": "product", "vehicle": "vehicle"}[key]
             grouped = {}
             for x in records:
@@ -3236,6 +3259,57 @@ class MineralScaleWindow(QMainWindow):
         self.report_summary_label.setText(to_persian_digits(summary_text))
         self.current_report_headers = headers
         self.current_report_rows = output
+
+    def export_monthly_report_pdf(self):
+        records = getattr(self, "current_monthly_records", None)
+        if not records:
+            QMessageBox.information(self, "گزارش ماهانه", "ابتدا گزارش فروش ماهانه را نمایش دهید.")
+            return
+        start_date, end_date = getattr(self, "current_monthly_range", (None, None))
+        rows = []
+        for x in records:
+            cells = [x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
+                     x["product"], "{:,.0f}".format(x["gross"]), "{:,.0f}".format(x["tare"]),
+                     "{:,.0f}".format(x["net"]), "{:,.0f}".format(x["amount"])]
+            rows.append("<tr>" + "".join("<td>{}</td>".format(html_lib.escape(to_persian_digits(str(v)))) for v in cells) + "</tr>")
+        totals = []
+        if self.monthly_sum_tonnage.isChecked():
+            totals.append("جمع تناژ: {:,.3f} تن".format(sum(float(x["net"]) for x in records) / 1000.0))
+        if self.monthly_sum_amount.isChecked():
+            totals.append("جمع مبلغ: {:,.0f} ریال".format(sum(float(x["amount"]) for x in records)))
+        summary = " | ".join(to_persian_digits(x) for x in totals)
+        html = (
+            '<html><head><meta charset="utf-8"><style>'
+            '@page{size:A4 landscape;margin:10mm}body{font-family:Tahoma;direction:rtl;color:#172033}'
+            'h1{text-align:center;font-size:16pt}table{width:100%;border-collapse:collapse;font-size:7pt}'
+            'th{background:#174a72;color:white;padding:5px 2px}td{border:1px solid #9aa8b5;padding:4px 2px;text-align:center}'
+            '.summary{margin-top:12px;font-weight:bold;font-size:10pt}</style></head><body>'
+            '<h1>گزارش تفصیلی بارنامه‌های ماهانه</h1>'
+            '<p>از تاریخ {} تا تاریخ {} | تعداد بارنامه: {}</p>'
+            '<table><thead><tr><th>تاریخ</th><th>شماره</th><th>مشتری</th><th>خودرو</th><th>راننده</th><th>مصالح</th><th>وزن پر</th><th>وزن خالی</th><th>وزن خالص</th><th>مبلغ (ریال)</th></tr></thead><tbody>{}</tbody></table>'
+            '<div class="summary">{}</div></body></html>'
+        ).format(to_persian_digits(format_jalali_date(start_date)),
+                 to_persian_digits(format_jalali_date(end_date)), len(records),
+                 "".join(rows), html_lib.escape(summary))
+        path, _ = QFileDialog.getSaveFileName(self, "ذخیره گزارش ماهانه A4",
+                                               "گزارش_ماهانه.pdf", "PDF (*.pdf)")
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        printer.setPageOrientation(QPageLayout.Orientation.Landscape)
+        printer.setOutputFileName(path)
+        document = QTextDocument()
+        document.setDefaultFont(QFont("Tahoma", 8))
+        document.setHtml(html)
+        document.print_(printer)
+        if not os.path.isfile(path) or os.path.getsize(path) < 500:
+            QMessageBox.critical(self, "گزارش ماهانه", "تولید فایل PDF تأیید نشد.")
+            return
+        QMessageBox.information(self, "گزارش ماهانه", "گزارش تفصیلی A4 ذخیره شد:\n{}".format(path))
 
     def export_report_csv(self):
         if not getattr(self, "current_report_rows", None):
