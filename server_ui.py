@@ -3369,13 +3369,13 @@ class MineralScaleWindow(QMainWindow):
         title = html_lib.escape(self.report_window_title.text())
         parts = [
             '<html><head><meta charset="utf-8"><style>'
-            '@page{size:A4 landscape;margin:8mm}'
-            'body{font-family:Tahoma;direction:rtl;color:#172033;font-size:9pt}'
-            'h3{text-align:center;margin:0 0 10px 0}'
-            'table{width:100%;border-collapse:collapse;table-layout:auto}'
-            'th{background:#e8eef3;font-weight:bold}'
-            'th,td{border:1px solid #667788;padding:4px 3px;text-align:center;'
-            'vertical-align:middle;overflow-wrap:anywhere}'
+            '@page{{size:A4 landscape;margin:8mm}}'
+            'body{{font-family:Tahoma;direction:rtl;color:#172033;font-size:9pt}}'
+            'h3{{text-align:center;margin:0 0 10px 0}}'
+            'table{{width:100%;border-collapse:collapse;table-layout:auto}}'
+            'th{{background:#e8eef3;font-weight:bold}}'
+            'th,td{{border:1px solid #667788;padding:4px 3px;text-align:center;'
+            'vertical-align:middle;overflow-wrap:anywhere}}'
             '</style></head><body dir="rtl"><h3>{}</h3><table>'.format(title)
         ]
         parts.append("<thead><tr>" + "".join(
