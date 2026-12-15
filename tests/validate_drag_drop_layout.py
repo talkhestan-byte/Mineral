@@ -27,9 +27,9 @@ def main():
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication.instance() or QApplication(["drag-layout-validation"])
     html = """<!doctype html><html><head><meta charset="utf-8"></head><body>
-    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p></div>
-    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p></div>
-    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p></div>
+    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p><table><tr><td>الف</td><td>ب</td></tr><tr><td>ج</td><td>د</td></tr></table></div>
+    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p><table><tr><td>الف</td><td>ب</td></tr><tr><td>ج</td><td>د</td></tr></table></div>
+    <div class="ticket"><p class="spec-line">مدول نرمی مبنا: ۲٫۹۵</p><table><tr><td>الف</td><td>ب</td></tr><tr><td>ج</td><td>د</td></tr></table></div>
     </body></html>"""
     initial = {"technical-line:0": {"x": 30, "y": -5}}
     view = QWebEngineView()
@@ -61,9 +61,31 @@ def main():
             bubbles:true, cancelable:true, button:0, clientX:35, clientY:50
           }));
           const values = nodes.map(node => node.getAttribute("data-ml-x") + "px " + node.getAttribute("data-ml-y") + "px");
+          const cells = Array.from(document.querySelectorAll('[data-size-id="cell:0:0:0"]'));
+          const firstCell = cells[0];
+          const rect = firstCell.getBoundingClientRect();
+          firstCell.dispatchEvent(new PointerEvent("pointerdown", {
+            bubbles:true, cancelable:true, button:0, clientX:rect.right-2, clientY:rect.top+rect.height/2
+          }));
+          document.dispatchEvent(new PointerEvent("pointermove", {
+            bubbles:true, cancelable:true, button:0, clientX:rect.right+28, clientY:rect.top+rect.height/2
+          }));
+          document.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, cancelable:true, button:0}));
+          const row = document.querySelector('[data-size-id="row:0:0"]');
+          const rowRect = row.getBoundingClientRect();
+          const bottomCell = row.querySelector("td:last-child");
+          const bottomRect = bottomCell.getBoundingClientRect();
+          bottomCell.dispatchEvent(new PointerEvent("pointerdown", {
+            bubbles:true, cancelable:true, button:0, clientX:bottomRect.left+bottomRect.width/2, clientY:bottomRect.bottom-1
+          }));
+          document.dispatchEvent(new PointerEvent("pointermove", {
+            bubbles:true, cancelable:true, button:0, clientX:bottomRect.left+bottomRect.width/2, clientY:bottomRect.bottom+19
+          }));
+          document.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, cancelable:true, button:0}));
           return JSON.stringify({
-            count:nodes.length,
-            values:values,
+            count:nodes.length, values:values, cells:cells.length,
+            cellWidths:cells.map(node=>node.style.width),
+            rowHeights:Array.from(document.querySelectorAll('[data-size-id="row:0:0"]')).map(node=>node.style.height),
             saved:JSON.parse(window.__mineralGetLayout())
           });
         })()
@@ -93,11 +115,17 @@ def main():
         fail("Expected the same field on all three copies; got {}".format(result))
     if result.get("values") != ["55px 25px"] * 3:
         fail("Dragging did not move all three copies together: {}".format(result))
-    saved = result.get("saved", {}).get("technical-line:0", {})
-    if saved != {"x": 55, "y": 25}:
+    saved = result.get("saved", {})
+    if saved.get("technical-line:0") != {"x": 55, "y": 25}:
         fail("Dragged offsets were not returned for saving: {}".format(saved))
+    cell_size = saved.get("__size__:cell:0:0:0", {})
+    row_size = saved.get("__size__:row:0:0", {})
+    if cell_size.get("width", 0) <= 0 or row_size.get("height", 0) <= 0:
+        fail("Mouse resizing did not persist private cell width and shared row height: {}".format(saved))
+    if len(set(result.get("cellWidths", []))) != 1 or len(set(result.get("rowHeights", []))) != 1:
+        fail("Resized dimensions were not synchronized across all three ticket copies: {}".format(result))
 
-    print("Chromium drag-and-drop validation passed: three copies moved together; saved offsets={}".format(saved))
+    print("Chromium drag-and-drop and resize validation passed: three copies move/resize together; saved={}".format(saved))
     view.close()
     view.deleteLater()
     app.quit()
