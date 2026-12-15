@@ -7,7 +7,7 @@ import secrets
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QHBoxLayout,
-    QWidget, QStackedWidget, QMessageBox
+    QWidget, QStackedWidget, QMessageBox, QCheckBox
 )
 from modules.settings import get_setting, get_connection
 
@@ -48,31 +48,33 @@ def _save_password(password):
 def authenticate_application(parent=None):
     """Compact, branded login and recovery dialog shared by both desktop apps."""
     dialog = QDialog(parent)
-    dialog.setWindowTitle("ورود امن | معدن زرین ماسه")
+    dialog.setWindowTitle("🔐")
     dialog.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-    dialog.setFixedWidth(300)
+    dialog.setFixedWidth(260)
     dialog.setStyleSheet("""
         QDialog {
-            background: #f1f5fb;
-            border: 1px solid #cbd8e8;
-            border-radius: 16px;
+            background: #f4f7fb;
+            border: 1px solid #d5dfeb;
+            border-radius: 13px;
         }
-        QLabel { color: #24364b; font-size: 9pt; }
+        QLabel { color: #24364b; font-size: 8pt; }
         QLabel#hero {
             color: white; background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
                 stop:0 #123b67, stop:0.55 #1769aa, stop:1 #18a0a6);
-            border-radius: 12px; padding: 8px 8px;
-            font-size: 12pt; font-weight: 800;
+            border-radius: 10px; padding: 4px;
+            font-size: 13pt; font-weight: 800;
         }
+        QCheckBox { color: #40556d; font-size: 8pt; spacing: 5px; }
+        QCheckBox::indicator { width: 14px; height: 14px; }
         QLineEdit {
             background: white; color: #172b43; border: 1px solid #c8d5e4;
-            border-radius: 8px; padding: 5px 8px; min-height: 19px;
+            border-radius: 7px; padding: 4px 7px; min-height: 17px;
             selection-background-color: #1769aa; font-size: 9pt;
         }
         QLineEdit:focus { border: 2px solid #2785c5; }
         QPushButton {
             color: #23415f; background: #e2eaf4; border: 1px solid #cad7e6;
-            border-radius: 8px; padding: 5px 8px; min-height: 22px;
+            border-radius: 7px; padding: 4px 7px; min-height: 20px;
             font-size: 8pt; font-weight: 700;
         }
         QPushButton:hover { background: #d4e4f4; }
@@ -88,10 +90,10 @@ def authenticate_application(parent=None):
         QStackedWidget { background: transparent; }
     """)
     root = QVBoxLayout(dialog)
-    root.setContentsMargins(10, 9, 10, 9)
-    root.setSpacing(5)
+    root.setContentsMargins(8, 7, 8, 7)
+    root.setSpacing(4)
 
-    hero = QLabel("🔐  معدن زرین ماسه | ورود")
+    hero = QLabel("🔐")
     hero.setObjectName("hero")
     hero.setAlignment(Qt.AlignmentFlag.AlignCenter)
     root.addWidget(hero)
@@ -103,8 +105,21 @@ def authenticate_application(parent=None):
         field = QLineEdit()
         field.setEchoMode(QLineEdit.EchoMode.Password)
         field.setMaxLength(32767)
-        field.setPlaceholderText("🔑  " + placeholder)
+        # Keep password fields visually clean; headings/placeholders are omitted.
+        field.setPlaceholderText("")
         return field
+
+    def add_visibility_toggle(layout, fields):
+        toggle = QCheckBox("نمایش رمز")
+        toggle.toggled.connect(
+            lambda visible, inputs=tuple(fields): [
+                field.setEchoMode(
+                    QLineEdit.EchoMode.Normal if visible else QLineEdit.EchoMode.Password
+                )
+                for field in inputs
+            ]
+        )
+        layout.addWidget(toggle)
 
     login_page = QWidget()
     login_layout = QVBoxLayout(login_page)
@@ -112,6 +127,7 @@ def authenticate_application(parent=None):
     login_layout.setSpacing(5)
     login_input = password_field("رمز عبور")
     login_layout.addWidget(login_input)
+    add_visibility_toggle(login_layout, [login_input])
     login_buttons = QHBoxLayout()
     login_button = QPushButton("✓  ورود")
     login_button.setObjectName("primary")
@@ -130,6 +146,7 @@ def authenticate_application(parent=None):
     setup_confirm = password_field("تکرار رمز عبور جدید")
     setup_layout.addWidget(setup_password)
     setup_layout.addWidget(setup_confirm)
+    add_visibility_toggle(setup_layout, [setup_password, setup_confirm])
     setup_buttons = QHBoxLayout()
     setup_save = QPushButton("✓  ثبت رمز و ورود")
     setup_save.setObjectName("primary")
@@ -149,6 +166,7 @@ def authenticate_application(parent=None):
     recovery_layout.addWidget(recovery_input)
     recovery_layout.addWidget(recovery_new)
     recovery_layout.addWidget(recovery_confirm)
+    add_visibility_toggle(recovery_layout, [recovery_input, recovery_new, recovery_confirm])
     recovery_buttons = QHBoxLayout()
     recovery_save = QPushButton("✓  ذخیره رمز جدید")
     recovery_save.setObjectName("primary")
@@ -228,7 +246,7 @@ def authenticate_application(parent=None):
         pages.setCurrentWidget(login_page)
         login_input.setFocus()
     else:
-        hero.setText("🔐  تعریف رمز اولیه")
+        hero.setText("🔐")
         pages.setCurrentWidget(setup_page)
         setup_password.setFocus()
 
