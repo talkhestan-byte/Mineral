@@ -737,7 +737,7 @@ class MineralScaleWindow(QMainWindow):
         self.unit_price.setDecimals(0)
         self.unit_price.setSuffix("")
         self.unit_price.setReadOnly(True)
-        self.unit_price.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.unit_price.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
 
         # این فیلد فقط مبلغ مالیات بر ارزش افزوده را نشان می‌دهد.
         self.goods_amount_with_vat = configure_money_input(QDoubleSpinBox())
@@ -745,7 +745,7 @@ class MineralScaleWindow(QMainWindow):
         self.goods_amount_with_vat.setDecimals(0)
         self.goods_amount_with_vat.setSuffix("")
         self.goods_amount_with_vat.setReadOnly(True)
-        self.goods_amount_with_vat.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.goods_amount_with_vat.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
 
         self.vat_rate = QDoubleSpinBox()
         self.vat_rate.setLocale(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
@@ -753,7 +753,7 @@ class MineralScaleWindow(QMainWindow):
         self.vat_rate.setSpecialValueText(" ")
         self.vat_rate.setDecimals(2)
         self.vat_rate.setSuffix(" %")
-        self.vat_rate.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.vat_rate.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
         self.vat_rate.valueChanged.connect(self.update_totals)
         # درصد واردشده فوراً به‌عنوان پیش‌فرض سراسری بارنامه‌های بعدی ذخیره می‌شود.
         self.vat_rate.valueChanged.connect(
@@ -765,7 +765,7 @@ class MineralScaleWindow(QMainWindow):
         self.discount.setSpecialValueText(" ")
         self.discount.setDecimals(0)
         self.discount.setSuffix("")
-        self.discount.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.discount.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
         self.discount.valueChanged.connect(self.update_totals)
         
         self.freight = configure_money_input(QDoubleSpinBox())
@@ -773,7 +773,7 @@ class MineralScaleWindow(QMainWindow):
         self.freight.setSpecialValueText(" ")
         self.freight.setDecimals(0)
         self.freight.setSuffix("")
-        self.freight.setButtonSymbols(QDoubleSpinBox.NoButtons)
+        self.freight.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
         self.freight.valueChanged.connect(self.update_totals)
         
         self.freight_type = QComboBox()
