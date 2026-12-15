@@ -285,8 +285,8 @@ class MineralScaleWindow(QMainWindow):
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
         self.setWindowIcon(application_icon())
         # پنجره کاری به‌صورت غیرتمام‌صفحه و فشرده باز می‌شود.
-        self.resize(900, 620)
-        self.setMinimumSize(860, 580)
+        self.resize(1100, 700)
+        self.setMinimumSize(1000, 660)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -431,10 +431,10 @@ class MineralScaleWindow(QMainWindow):
         top.setContentsMargins(0, 4, 0, 4)
         top.setHorizontalSpacing(4)
         top.setVerticalSpacing(3)
-        top.setColumnMinimumWidth(0, 165)
-        top.setColumnMinimumWidth(1, 100)
-        top.setColumnMinimumWidth(2, 165)
-        top.setColumnMinimumWidth(3, 100)
+        top.setColumnMinimumWidth(0, 210)
+        top.setColumnMinimumWidth(1, 145)
+        top.setColumnMinimumWidth(2, 210)
+        top.setColumnMinimumWidth(3, 145)
 
 
         self.customer_combo = QComboBox()
@@ -616,10 +616,10 @@ class MineralScaleWindow(QMainWindow):
         goods.setHorizontalSpacing(6)
         goods.setVerticalSpacing(3)
         
-        goods.setColumnMinimumWidth(0, 155)
-        goods.setColumnMinimumWidth(1, 140)
-        goods.setColumnMinimumWidth(2, 155)
-        goods.setColumnMinimumWidth(3, 140)
+        goods.setColumnMinimumWidth(0, 190)
+        goods.setColumnMinimumWidth(1, 205)
+        goods.setColumnMinimumWidth(2, 190)
+        goods.setColumnMinimumWidth(3, 205)
         
         self.unit_price = configure_money_input(QDoubleSpinBox())
         self.unit_price.setMaximum(999999999999999)
@@ -3677,8 +3677,8 @@ def main():
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
-    subwindow.resize(900, 620)
-    subwindow.setMinimumSize(860, 580)
+    subwindow.resize(1100, 700)
+    subwindow.setMinimumSize(1000, 660)
     parent.showMaximized()
     child.show()
     subwindow.show()
