@@ -286,7 +286,7 @@ class MineralScaleWindow(QMainWindow):
         self.setWindowIcon(application_icon())
         # پنجره کاری به‌صورت غیرتمام‌صفحه و فشرده باز می‌شود.
         self.resize(1280, 820)
-        self.setMinimumSize(1080, 700)
+        self.setMinimumSize(760, 520)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -3576,7 +3576,7 @@ def main():
     parent.setWindowTitle("معدن زرین ماسه")
     parent.setWindowIcon(application_icon())
     parent.resize(1000, 700)
-    parent.setMinimumSize(920, 660)
+    parent.setMinimumSize(760, 520)
     mdi = QMdiArea()
     mdi.setViewMode(QMdiArea.ViewMode.SubWindowView)
     parent.setCentralWidget(mdi)
@@ -3701,7 +3701,7 @@ def main():
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
-    subwindow.setMinimumSize(1080, 700)
+    subwindow.setMinimumSize(760, 520)
     parent.showMaximized()
     child.show()
     subwindow.showMaximized()
