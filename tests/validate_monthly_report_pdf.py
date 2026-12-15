@@ -22,8 +22,8 @@ def main():
     body = "".join("<td>{}</td>".format(value) for value in rows[0])
     html = (
         '<html><head><meta charset="utf-8"><style>'
-        '@page{size:A4 landscape;margin:8mm}body{font-family:Tahoma;direction:rtl}'
-        'table{width:100%;border-collapse:collapse}th,td{border:1px solid #667788;padding:4px;text-align:center}'
+        '@page{{size:A4 landscape;margin:8mm}}body{{font-family:Tahoma;direction:rtl}}'
+        'table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #667788;padding:4px;text-align:center}}'
         '</style></head><body dir="rtl"><h3>گزارش فروش ماهانه</h3>'
         '<table><thead><tr>{}</tr></thead><tbody><tr>{}</tr></tbody></table></body></html>'
     ).format(cells, body)
