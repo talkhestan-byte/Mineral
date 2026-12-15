@@ -3137,7 +3137,7 @@ class MineralScaleWindow(QMainWindow):
             if key == "daily":
                 if created_jalali != selected_date:
                     continue
-            elif created_jalali and (created_jalali < start_date or created_jalali > end_date):
+            elif created_jalali is None or created_jalali < start_date or created_jalali > end_date:
                 continue
             created = self.case_business_timestamp(row, payload)[:10]
             customer = payload.get("customer") or {}
