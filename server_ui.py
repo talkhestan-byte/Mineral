@@ -662,7 +662,7 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.setMaximumWidth(16777215)
         self.manual_tare.setMinimumHeight(27)
         self.manual_tare.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.manual_tare.setButtonSymbols(QSpinBox.NoButtons)
+        self.manual_tare.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
         self.manual_tare.setReadOnly(True)
         self.manual_tare.setToolTip("وزن خالی فقط از مشخصات خودروی انتخاب‌شده در صفحه خودروها خوانده می‌شود.")
         self.manual_tare.valueChanged.connect(self.update_totals)
@@ -677,7 +677,7 @@ class MineralScaleWindow(QMainWindow):
         self.gross_weight_input.setMinimumHeight(27)
         self.gross_weight_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.gross_weight_input.setReadOnly(True)
-        self.gross_weight_input.setButtonSymbols(QSpinBox.NoButtons)
+        self.gross_weight_input.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
         self.gross_weight_input.setToolTip("وزن پر فقط از ورودی باسکول دریافت می‌شود و ورود دستی غیرفعال است.")
         self.gross_weight_input.valueChanged.connect(self.update_totals)
         
