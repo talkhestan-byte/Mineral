@@ -100,7 +100,22 @@ _LAYOUT_RUNTIME = r"""
       const size = saved["__size__:" + node.getAttribute("data-size-id")];
       if (!size) return;
       if (size.width > 0) node.style.width = size.width + "px";
-      if (size.height > 0) node.style.height = size.height + "px";
+      if (size.height > 0) {
+        node.style.boxSizing = "border-box";
+        node.style.minHeight = "0";
+        node.style.height = size.height + "px";
+        if (node.tagName === "TR") {
+          node.querySelectorAll("th,td").forEach(function (cell) {
+            cell.style.boxSizing = "border-box";
+            cell.style.height = size.height + "px";
+            cell.style.minHeight = "0";
+            cell.style.paddingTop = "0";
+            cell.style.paddingBottom = "0";
+            cell.style.lineHeight = "1px";
+            cell.style.overflow = "hidden";
+          });
+        }
+      }
     });
   }
   applySavedPositions();
@@ -236,13 +251,42 @@ _LAYOUT_RUNTIME = r"""
 """
 
 
+def _layout_file_path():
+    """One shared layout file for the scale and server executables."""
+    root = (os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA")
+            or os.path.expanduser("~"))
+    folder = os.path.join(root, "MineralZarin")
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, "print_layout_positions_v1.json")
+
+
 def _layout_json():
-    raw = get_setting(LAYOUT_SETTING_KEY, "{}") or "{}"
+    path = _layout_file_path()
     try:
-        value = json.loads(raw)
+        with open(path, "r", encoding="utf-8") as handle:
+            value = json.load(handle)
         return value if isinstance(value, dict) else {}
-    except (TypeError, ValueError):
+    except (OSError, TypeError, ValueError):
+        # Import the existing per-install setting once for backward compatibility.
+        raw = get_setting(LAYOUT_SETTING_KEY, "{}") or "{}"
+        try:
+            value = json.loads(raw)
+            if isinstance(value, dict) and value:
+                _write_layout_file(value)
+                return value
+        except (TypeError, ValueError, OSError):
+            pass
         return {}
+
+
+def _write_layout_file(value):
+    path = _layout_file_path()
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(value, handle, ensure_ascii=False, separators=(",", ":"))
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
 
 
 def inject_layout_runtime(html, editable=False, layout=None):
@@ -318,10 +362,13 @@ def open_print_layout_editor(parent, html, asset_path):
                 if not isinstance(parsed, dict):
                     raise ValueError("ساختار چیدمان معتبر نیست.")
                 serialized = json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
+                _write_layout_file(parsed)
                 set_setting(LAYOUT_SETTING_KEY, serialized)
+                with open(_layout_file_path(), "r", encoding="utf-8") as handle:
+                    shared_stored = json.load(handle)
                 stored = get_setting(LAYOUT_SETTING_KEY, None)
-                if stored != serialized:
-                    raise RuntimeError("بازخوانی تنظیم ذخیره‌شده با مقدار ارسالی یکسان نیست.")
+                if shared_stored != parsed or stored != serialized:
+                    raise RuntimeError("بازخوانی تنظیم مشترک یا محلی با مقدار ارسالی یکسان نیست.")
                 QMessageBox.information(dialog, "ذخیره چیدمان", "ذخیره‌سازی و بازخوانی چیدمان تأیید شد.")
             except Exception as exc:
                 QMessageBox.critical(dialog, "خطا", "ذخیره چیدمان انجام نشد: {}".format(exc))
