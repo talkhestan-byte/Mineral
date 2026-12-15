@@ -109,6 +109,11 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -u tests/validate_persian_ui.py
 
+      - name: Validate shared print-layout persistence
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -u tests/validate_shared_layout_persistence.py
+
       - name: Download Persian-capable preview font
         shell: pwsh
         run: |
