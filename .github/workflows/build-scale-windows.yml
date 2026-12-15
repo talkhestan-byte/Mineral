@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - ui/scale-screen-preview-20261215
     paths:
       - "main.py"
       - "server_ui.py"
