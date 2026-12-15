@@ -115,7 +115,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: scale-screen-preview
-          path: artifacts/scale-screen-preview.png
+          path: artifacts/scale-screen-preview*.png
           if-no-files-found: error
           retention-days: 7
 
