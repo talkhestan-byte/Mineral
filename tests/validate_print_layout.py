@@ -163,12 +163,12 @@ def validate(target):
         if len(image_tags) != 3:
             fail("{}: expected exactly three logo images".format(target))
         for index, tag in enumerate(image_tags, start=1):
-            if tag.count('width="57"') != 1 or tag.count('height="57"') != 1:
-                fail("{}: logo {} does not have one deterministic 57x57 size: {}".format(target, index, tag))
+            if tag.count('width="68"') != 1 or tag.count('height="68"') != 1:
+                fail("{}: logo {} does not have one deterministic 68x68 size: {}".format(target, index, tag))
             if 'width="95"' in tag or 'height="95"' in tag:
                 fail("{}: original 95px logo dimensions survived in the generated image tag".format(target))
-            if "width:15mm" not in tag or "height:15mm" not in tag:
-                fail("{}: logo {} does not carry the 15mm display size".format(target, index))
+            if "width:18mm" not in tag or "height:18mm" not in tag:
+                fail("{}: logo {} does not carry the 18mm display size".format(target, index))
 
         document = QTextDocument()
         document.setDefaultFont(QFont("Tahoma", 9))
