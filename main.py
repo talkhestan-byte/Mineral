@@ -348,7 +348,7 @@ class MineralScaleWindow(QMainWindow):
 
     def apply_responsive_layout(self):
         """فشرده‌سازی واقعی فرم در عرض‌های کم، بدون نمایش نوار پیمایش."""
-        if not hasattr(self, "_responsive_info_row"):
+        if not hasattr(self, "_responsive_info_row") or not hasattr(self, "_responsive_root_layout"):
             return
         width = max(1, self.width())
         compact = width < 980
