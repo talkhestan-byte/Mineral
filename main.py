@@ -589,37 +589,46 @@ class MineralScaleWindow(QMainWindow):
         self.gross_weight_input.valueChanged.connect(self.update_totals)
         
         self.reset_button = QPushButton("🔄 توزین جدید")
-        self.reset_button.setMinimumWidth(88)
-        self.reset_button.setMaximumWidth(104)
-        self.reset_button.setMinimumHeight(25)
-        self.reset_button.setMaximumHeight(27)
+        self.reset_button.setMinimumWidth(112)
+        self.reset_button.setMaximumWidth(132)
+        self.reset_button.setMinimumHeight(23)
+        self.reset_button.setMaximumHeight(25)
         self.reset_button.clicked.connect(self.reset_weighing)
 
         self.scale_display_frame = QFrame()
         self.scale_display_frame.setObjectName("scaleDisplayFrame")
-        self.scale_display_frame.setMinimumSize(150, 62)
-        self.scale_display_frame.setMaximumSize(190, 78)
+        self.scale_display_frame.setMinimumSize(250, 104)
+        self.scale_display_frame.setMaximumSize(310, 124)
+        self.scale_display_frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.scale_display_frame.setStyleSheet("""
-            QFrame#scaleDisplayFrame { background: #101a17; border: 2px solid #42584b; border-radius: 9px; }
+            QFrame#scaleDisplayFrame { background: #101a17; border: 3px solid #526b59; border-radius: 12px; }
             QLCDNumber { background: transparent; color: #d9ff55; border: none; }
         """)
         display_layout = QVBoxLayout(self.scale_display_frame)
-        display_layout.setContentsMargins(10, 7, 10, 7)
+        display_layout.setContentsMargins(12, 8, 12, 8)
         self.scale_overlay_weight = QLCDNumber(self.scale_display_frame)
         self.scale_overlay_weight.setDigitCount(5)
-        self.scale_overlay_weight.setMinimumHeight(42)
+        self.scale_overlay_weight.setMinimumHeight(78)
         self.scale_overlay_weight.setSegmentStyle(QLCDNumber.SegmentStyle.Flat)
         self.scale_overlay_weight.setMode(QLCDNumber.Mode.Dec)
         self.scale_overlay_weight.setSmallDecimalPoint(False)
         self.scale_overlay_weight.display(0)
         display_layout.addWidget(self.scale_overlay_weight)
 
+        # نمایشگر و فرمان شروع توزین یک ستون مستقل می‌سازند؛ دکمه دقیقاً زیر نمایشگر است.
+        scale_panel = QWidget()
+        scale_panel.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        scale_panel_layout = QVBoxLayout(scale_panel)
+        scale_panel_layout.setContentsMargins(0, 0, 0, 0)
+        scale_panel_layout.setSpacing(4)
+        scale_panel_layout.addWidget(self.scale_display_frame, 0, Qt.AlignmentFlag.AlignCenter)
+        scale_panel_layout.addWidget(self.reset_button, 0, Qt.AlignmentFlag.AlignCenter)
+
         weigh_layout.addWidget(QLabel("⚖️ وزن خالی (کیلوگرم):"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         weigh_layout.addWidget(self.manual_tare, 0, 2)
         weigh_layout.addWidget(QLabel("⚖️ وزن پر (کیلوگرم):"), 1, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         weigh_layout.addWidget(self.gross_weight_input, 1, 2)
-        weigh_layout.addWidget(self.scale_display_frame, 0, 1, 2, 1, Qt.AlignmentFlag.AlignCenter)
-        weigh_layout.addWidget(self.reset_button, 0, 0, 2, 1)
+        weigh_layout.addWidget(scale_panel, 0, 0, 2, 2, Qt.AlignmentFlag.AlignCenter)
         weigh_layout.addWidget(QLabel("⚖️ وزن خالص:"), 2, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         weigh_layout.addWidget(self.net_value, 2, 2)
 
