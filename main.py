@@ -285,8 +285,8 @@ class MineralScaleWindow(QMainWindow):
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
         self.setWindowIcon(application_icon())
         # پنجره کاری به‌صورت غیرتمام‌صفحه و فشرده باز می‌شود.
-        self.resize(1100, 700)
-        self.setMinimumSize(1000, 660)
+        self.resize(1280, 820)
+        self.setMinimumSize(1080, 700)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -360,44 +360,55 @@ class MineralScaleWindow(QMainWindow):
         # فرم مستقیماً در پنجره قرار می‌گیرد؛ بدون نوار اسکرول.
         self.invoice_tab.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         outer_layout = QVBoxLayout(self.invoice_tab)
-        outer_layout.setContentsMargins(4, 2, 4, 2)
-        outer_layout.setSpacing(2)
+        outer_layout.setContentsMargins(14, 12, 14, 12)
+        outer_layout.setSpacing(10)
 
 
         invoice_content = QWidget()
         invoice_content.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         root = QVBoxLayout(invoice_content)
-        root.setContentsMargins(8, 4, 8, 4)
-        root.setSpacing(4)
+        root.setContentsMargins(10, 8, 10, 8)
+        root.setSpacing(12)
         outer_layout.addWidget(invoice_content)
         
         self.invoice_tab.setStyleSheet("""
-            QWidget { color: #243449; }
-            QLabel { font-size: 9pt; font-weight: 500; padding: 0px 2px; min-height: 18px; }
-            QLabel#pageTitle { font-size: 11pt; font-weight: 700; color: #111111; padding: 0px 3px; min-height: 22px; } 
-            QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #234a6d; padding: 0px 3px; min-height: 18px; }
+            QWidget { color: #203247; }
+            QLabel { font-size: 10pt; font-weight: 500; padding: 1px 3px; min-height: 22px; }
+            QWidget#invoiceHeader { background: #173b5e; border-radius: 12px; }
+            QLabel#pageTitle { font-size: 16pt; font-weight: 800; color: #ffffff; padding: 10px 14px; min-height: 42px; }
+            QLabel#sectionTitle { font-size: 10pt; font-weight: 700; color: #234a6d; padding: 0px 3px; min-height: 20px; }
             QLabel#totalAmount { font-size: 16pt; font-weight: 800; color: #087a55; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
-                font-size: 10pt; min-height: 27px; max-height: 30px;
-                padding: 3px 7px; border: 1px solid #c8d3df; border-radius: 6px; background: #ffffff;
+                font-size: 11pt; min-height: 34px; max-height: 38px;
+                padding: 5px 9px; border: 1px solid #b9c9d9; border-radius: 8px; background: #ffffff;
             }
             QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3985bd; }
             QPushButton {
-                font-size: 9pt; font-weight: 600; min-height: 29px; max-height: 32px;
-                padding: 4px 10px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
+                font-size: 10pt; font-weight: 700; min-height: 38px; max-height: 42px;
+                padding: 6px 12px; border: 1px solid #c5d2df; border-radius: 8px; background: #eaf0f6;
             }
             QPushButton:hover { background: #dce9f5; }
-            QPushButton#primaryButton { background: #1769aa; color: white; border: 1px solid #12598f; }
+            QPushButton#primaryButton { background: #1267a8; color: white; border: 1px solid #0e568f; }
+            QPushButton#primaryButton:hover { background: #0e568f; }
             QGroupBox {
-                font-size: 10pt; font-weight: 700; color: #234a6d; margin-top: 2px;
-                padding: 6px 8px 6px 8px; border: 1px solid #d5e0ea; border-radius: 9px; background: #fbfdff;
+                font-size: 11pt; font-weight: 800; color: #173b5e; margin-top: 12px;
+                padding: 14px 12px 12px 12px; border: 1px solid #c8d7e5; border-top: 3px solid #2b79b9;
+                border-radius: 12px; background: #ffffff;
             }
+            QGroupBox::title { subcontrol-origin: margin; right: 14px; padding: 0 8px; }
+            QTabWidget::pane { border: 1px solid #cbd8e5; border-radius: 8px; background: #f3f6fa; }
+            QTabBar::tab { background: #e5edf5; color: #29445e; border: 1px solid #cbd8e5;
+                border-bottom: none; border-top-left-radius: 8px; border-top-right-radius: 8px;
+                padding: 10px 16px; min-height: 38px; font-size: 10pt; font-weight: 700; }
+            QTabBar::tab:selected { background: #ffffff; color: #1267a8; border-top: 3px solid #1267a8; }
         """)
 
 
         # تابع کمکی برای ساخت عنوان راست‌چین
         def create_section_title(text, obj_name="sectionTitle"):
             container = QWidget()
+            if obj_name == "pageTitle":
+                container.setObjectName("invoiceHeader")
             hbox = QHBoxLayout(container)
             hbox.setContentsMargins(0, 0, 0, 0)
             label = QLabel(text)
@@ -524,13 +535,14 @@ class MineralScaleWindow(QMainWindow):
         top.setColumnStretch(0, 1)
         top.setColumnStretch(2, 1)
         
-        root.addWidget(top_widget)
-
+        customer_box = QGroupBox("👥  اطلاعات مشتری و خودرو")
+        customer_box.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        customer_box_layout = QVBoxLayout(customer_box)
+        customer_box_layout.setContentsMargins(10, 12, 10, 8)
+        customer_box_layout.addWidget(top_widget)
 
         # --- بخش توزین ---
-        root.addWidget(create_section_title("⚖️  اطلاعات توزین"))
-        
-        weigh_box = QGroupBox()
+        weigh_box = QGroupBox("⚖️  ایستگاه توزین")
         weigh_box.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         weigh_layout = QGridLayout(weigh_box)
         weigh_layout.setContentsMargins(5, 3, 5, 3)
@@ -604,12 +616,14 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.addWidget(self.net_value, 2, 2)
 
         weigh_layout.setColumnStretch(2, 1)
-        root.addWidget(weigh_box)
+        info_row = QHBoxLayout()
+        info_row.setSpacing(12)
+        info_row.addWidget(customer_box, 3)
+        info_row.addWidget(weigh_box, 2)
+        root.addLayout(info_row)
 
         # --- بخش مصالح ---
-        root.addWidget(create_section_title("🧱  مصالح و محاسبه مبلغ"))
-        
-        goods_box = QGroupBox()
+        goods_box = QGroupBox("🧱  مصالح و محاسبه مبلغ")
         goods_box.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         goods = QGridLayout(goods_box)
         goods.setContentsMargins(5, 3, 5, 3)
