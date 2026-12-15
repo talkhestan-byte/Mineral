@@ -193,6 +193,17 @@ _LAYOUT_RUNTIME = r"""
           node.style.minWidth = "0";
           node.style.minHeight = "0";
           node.style[resizing.axis] = value + "px";
+          if (resizing.axis === "height" && node.tagName === "TR") {
+            // A table row's height is constrained by its cells. Apply the
+            // chosen height to every cell too, and clip overflow so content
+            // cannot silently force the row back to its original height.
+            node.querySelectorAll("th,td").forEach(function (cell) {
+              cell.style.boxSizing = "border-box";
+              cell.style.height = value + "px";
+              cell.style.minHeight = "0";
+              cell.style.overflow = "hidden";
+            });
+          }
         });
         return;
       }
