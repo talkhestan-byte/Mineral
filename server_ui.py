@@ -47,7 +47,7 @@ def _configure_startup_logging():
 
 _configure_startup_logging()
 
-from PyQt6.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice, QSizeF
+from PyQt6.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice, QSizeF, QObject
 from PyQt6.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter, QImage, QPageSize, QPageLayout
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from modules.print_alignment import prepare_ticket_document_alignment
@@ -172,7 +172,32 @@ QStatusBar { color: #ffe7a0; background: #080705; border-top: 1px solid #b78a20;
 QScrollBar:vertical, QScrollBar:horizontal { background: #0a0906; width: 12px; height: 12px; margin: 0; }
 QScrollBar::handle:vertical, QScrollBar::handle:horizontal { background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #8e650e,stop:0.5 #ffe28a,stop:1 #a87810); border-radius: 5px; min-height: 24px; min-width: 24px; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+
+QDialog[goldThemeVariant="0"] { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #090806,stop:0.5 #332506,stop:1 #0b0905); border: 2px solid #d6a52a; }
+QDialog[goldThemeVariant="1"] { background: qradialgradient(cx:0.8,cy:0.1,radius:1,stop:0 #4a3508,stop:0.48 #18130a,stop:1 #050505); border: 2px solid #f0c65a; }
+QDialog[goldThemeVariant="2"] { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #3b2b08,stop:0.32 #15110a,stop:1 #070706); border: 2px solid #9c7415; }
+QDialog[goldThemeVariant="3"] { background: qlineargradient(x1:1,y1:0,x2:0,y2:1,stop:0 #050505,stop:0.4 #2c2108,stop:0.8 #12100b,stop:1 #3d2b07); border: 2px solid #e8bd4b; }
+QMainWindow[goldThemeVariant="0"] { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #050505,stop:0.55 #2c2108,stop:1 #090909); }
+QMainWindow[goldThemeVariant="1"] { background: qradialgradient(cx:0.5,cy:0.2,radius:1,stop:0 #382906,stop:0.7 #090909,stop:1 #050505); }
+
 """
+
+
+class GoldBlackWindowThemeFilter(QObject):
+    """Give each newly opened top-level window a distinct black-and-gold finish."""
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._next_variant = 0
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Show and isinstance(watched, QWidget) and watched.isWindow():
+            if not watched.property("_gold_theme_assigned"):
+                watched.setProperty("goldThemeVariant", self._next_variant % 4)
+                watched.setProperty("_gold_theme_assigned", True)
+                self._next_variant += 1
+                watched.style().unpolish(watched)
+                watched.style().polish(watched)
+        return False
 
 
 def get_validated_text(parent, title, label, pattern, max_length=80, initial=""):
@@ -3726,6 +3751,9 @@ def main(workstation_role="scale"):
     app.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
     app.setStyleSheet(GOLD_BLACK_THEME)
+    gold_theme_filter = GoldBlackWindowThemeFilter(app)
+    app.installEventFilter(gold_theme_filter)
+    app._gold_theme_filter = gold_theme_filter
     logging.info("Initializing application settings")
     init_settings()
     logging.info("Starting application authentication")
