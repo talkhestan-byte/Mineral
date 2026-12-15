@@ -32,13 +32,23 @@ def main():
     app.setApplicationName("Mineral Zarin UI Preview")
     QLocale.setDefault(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
     app.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-    available_fonts = {name.casefold(): name for name in QFontDatabase.families()}
-    preview_font = (
-        available_fonts.get("tahoma")
-        or available_fonts.get("segoe ui")
-        or available_fonts.get("arial")
-        or "sans-serif"
-    )
+    font_path = os.environ.get("UI_PREVIEW_FONT_PATH")
+    if font_path:
+        font_id = QFontDatabase.addApplicationFont(font_path)
+        if font_id < 0:
+            raise RuntimeError("Could not load the Persian preview font: {}".format(font_path))
+        font_families = QFontDatabase.applicationFontFamilies(font_id)
+        if not font_families:
+            raise RuntimeError("The preview font file did not expose a font family.")
+        preview_font = font_families[0]
+    else:
+        available_fonts = {name.casefold(): name for name in QFontDatabase.families()}
+        preview_font = (
+            available_fonts.get("tahoma")
+            or available_fonts.get("segoe ui")
+            or available_fonts.get("arial")
+            or "sans-serif"
+        )
     app.setFont(QFont(preview_font, 10))
     print("Preview font: {}".format(preview_font))
 
