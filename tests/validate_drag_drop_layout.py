@@ -144,7 +144,50 @@ def main():
     if len(set(result.get("cellWidths", []))) != 1 or len(set(result.get("rowHeights", []))) != 1:
         fail("Resized dimensions were not synchronized across all three ticket copies: {}".format(result))
 
-    print("Chromium drag-and-drop and resize validation passed: three copies move/resize together; saved={}".format(saved))
+    # Reload the editor with the exact saved layout and verify Chromium keeps
+    # the row and its cells at the saved height after a full document reload.
+    reload_loop = QEventLoop()
+    reload_state = {"loaded": False, "result": None, "error": None}
+
+    def reload_evaluated(value):
+        try:
+            reload_state["result"] = json.loads(value or "{}")
+        except (TypeError, ValueError) as exc:
+            reload_state["error"] = str(exc)
+        reload_loop.quit()
+
+    def reload_loaded(ok):
+        reload_state["loaded"] = bool(ok)
+        if not ok:
+            reload_state["error"] = "Chromium could not reload saved layout."
+            reload_loop.quit()
+            return
+        view.page().runJavaScript(
+            r"""(function () {
+              const rows = Array.from(document.querySelectorAll('[data-size-id="row:0:0"]'));
+              return JSON.stringify({
+                rows: rows.map(row => row.getBoundingClientRect().height),
+                cells: rows.map(row => Array.from(row.cells).map(cell => cell.getBoundingClientRect().height))
+              });
+            })()""",
+            reload_evaluated
+        )
+
+    view.loadFinished.connect(reload_loaded)
+    view.setHtml(inject_layout_runtime(html, editable=True, layout=saved))
+    QTimer.singleShot(30000, reload_loop.quit)
+    reload_loop.exec()
+    view.loadFinished.disconnect(reload_loaded)
+    if reload_state["error"] or not reload_state["loaded"]:
+        fail("Saved layout reload failed: {}".format(reload_state))
+    reloaded = reload_state["result"] or {}
+    expected_height = float(row_size["height"])
+    if not reloaded.get("rows") or any(abs(value - expected_height) > 1 for value in reloaded["rows"]):
+        fail("Saved row height reverted after reopening the editor: {}".format(reloaded))
+    if any(abs(value - expected_height) > 1 for row_cells in reloaded.get("cells", []) for value in row_cells):
+        fail("Saved cell heights reverted after reopening the editor: {}".format(reloaded))
+
+    print("Chromium drag-and-drop, resize and save/reopen validation passed: {}".format(saved))
     view.close()
     view.deleteLater()
     app.quit()
