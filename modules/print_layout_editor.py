@@ -201,6 +201,9 @@ _LAYOUT_RUNTIME = r"""
               cell.style.boxSizing = "border-box";
               cell.style.height = value + "px";
               cell.style.minHeight = "0";
+              cell.style.paddingTop = "0";
+              cell.style.paddingBottom = "0";
+              cell.style.lineHeight = "1px";
               cell.style.overflow = "hidden";
             });
           }
