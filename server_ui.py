@@ -3770,7 +3770,7 @@ def main(workstation_role="scale"):
     parent.resize(1000, 700)
     parent.setMinimumSize(920, 660)
     mdi = QMdiArea()
-    mdi.setViewMode(QMdiArea.SubWindowView)
+    mdi.setViewMode(QMdiArea.ViewMode.SubWindowView)
     parent.setCentralWidget(mdi)
 
     # پنل اتصال شبکه در پنجره والد؛ چراغ فقط پس از پاسخ واقعی API سبز می‌شود.
