@@ -104,6 +104,8 @@ class JalaliDateInput(QLineEdit):
         self.setText(to_persian_digits("{:04d}/{:02d}/{:02d}".format(jy, jm, jd)))
 
     def date(self):
+        # Commit typed Jalali text before any caller reads the date (e.g. saving a bill).
+        self._commit_text()
         return QDate(self._date)
 
     def _commit_text(self):
