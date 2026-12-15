@@ -47,7 +47,7 @@ def _configure_startup_logging():
 
 _configure_startup_logging()
 
-from PyQt6.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice
+from PyQt6.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice, QSizeF
 from PyQt6.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter, QImage, QPageSize, QPageLayout
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from modules.print_alignment import prepare_ticket_document_alignment
@@ -113,6 +113,66 @@ def configure_money_input(widget):
 
 def company_logo_data():
     return "iVBORw0KGgoAAAANSUhEUgAAAJsAAAB1AQAAAABxVK7TAAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAABuUlEQVR42t2WPZLTQBCFvx4P6wmoWp0AJiT0AahCR/FRhhNwJWWkHEFUEWyozeytkZpAlvUzza4pR9Dhq/6b1/1aEqWwnw7DrmBvgTkZoLc8lyZ/X/3/AlWiTBYAdMvIF21LcKdtmbM3C0ULfLqMRoYrdA4ZD6xK7RlwIOvoVhHFDevq/liCiFU94TZ1gBpU0bV1VniwQG/0ibM8zZZIFlgbfdrTjP/6Ksod4ajKcmrfVdfaBzjLKznfJjne+8y9JZnbw19KsEKNpW15LAt94FTmlPRi7HzHUXR7GHsfF2D2m03+1T6H3tPLcyDhRjr7T2Qgj+Kaqw8MPJEyhz+Ja9oFBVqAh8IzTdXns998JK2pS5CQ2hJXHMWVTB01r4yjeXNwtTnN9ta5x2652JPnyfCs8vI9xxEM83fs0q0DBoDKzW048OM03zVMPTtwC0rSps/AVaYOhAZIh9nFAakFqL07fCb4UZva7LXbf1usqAdi5vG0JaTqTZbqEgz8KMGHLU8OEM5GzmZU9PKGqHasxDDq6P2S1CncXRZ7BUqizKktuyInlfXMrgC/isTij0UAdvmGP5Z0x1H9DfSX37CTbWFMAAAAAElFTkSuQmCC"
+
+
+
+
+GOLD_BLACK_THEME = r"""
+QWidget {
+  color: #fff3c4;
+  background-color: #17130b;
+  selection-background-color: #b8860b;
+  selection-color: #080706;
+}
+QMainWindow, QMdiArea {
+  background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #050505, stop:0.42 #211804, stop:0.72 #090909, stop:1 #3a2907);
+}
+QDialog {
+  background: qradialgradient(cx:0.48, cy:0.22, radius:1.0, fx:0.48, fy:0.22, stop:0 #3b2b08, stop:0.52 #17130b, stop:1 #050505);
+  border: 1px solid #d6a52a;
+}
+QMessageBox, QInputDialog, QFileDialog, QPrintDialog {
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #302306, stop:0.5 #15110a, stop:1 #050505);
+}
+QMenuBar, QMenu {
+  color: #ffe39a;
+  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #3c2b08, stop:0.48 #17130b, stop:1 #050505);
+  border: 1px solid #9c7415;
+}
+QMenu::item { padding: 7px 22px; background: transparent; }
+QMenu::item:selected { color: #080706; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fff0a8,stop:0.45 #e2b83f,stop:1 #a87508); }
+QTabWidget::pane { border: 1px solid #b78a20; background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #211a0d,stop:1 #080808); }
+QTabBar::tab { color: #f7d978; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #39300f,stop:0.5 #17130b,stop:1 #080808); border: 1px solid #9d781b; padding: 7px 12px; margin: 2px; }
+QTabBar::tab:selected { color: #090806; font-weight: bold; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fff3b5,stop:0.4 #e6bd4b,stop:1 #a97912); }
+QPushButton {
+  color: #100d06; font-weight: bold; padding: 6px 12px; border: 1px solid #ffe18a; border-radius: 6px;
+  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fff5c7,stop:0.18 #f2d36e,stop:0.52 #c99a25,stop:0.82 #95670b,stop:1 #f4d36a);
+}
+QPushButton:hover { border: 2px solid #fff4bc; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fffde0,stop:0.35 #ffe47d,stop:1 #c28b12); }
+QPushButton:pressed { color: #fff0b0; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #17130b,stop:1 #050505); border: 1px solid #d7aa35; }
+QPushButton:disabled { color: #857b5c; background: #29251a; border-color: #55451e; }
+QLineEdit, QTextEdit, QPlainTextEdit, QTextBrowser, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit {
+  color: #fff4cf; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #050505,stop:0.55 #17130b,stop:1 #24200f);
+  border: 1px solid #bd9228; border-radius: 4px; padding: 5px; selection-background-color: #d3a62d;
+}
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus { border: 2px solid #ffe18a; }
+QComboBox QAbstractItemView { color: #ffe9a8; background: #100d07; selection-background-color: #c49320; selection-color: #080706; border: 1px solid #d6a52a; }
+QTableWidget, QTableView, QTreeWidget, QTreeView, QListWidget {
+  color: #fff0bd; background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #0b0a07,stop:1 #211a0c);
+  alternate-background-color: #29200d; gridline-color: #82621a; border: 1px solid #b78a20; selection-background-color: #b8860b; selection-color: #080706;
+}
+QHeaderView::section { color: #120e05; font-weight: bold; padding: 6px; border: 1px solid #d6ad43; background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fff0a8,stop:0.5 #d9ae3c,stop:1 #92670c); }
+QGroupBox { color: #f5d477; border: 1px solid #a87b17; border-radius: 7px; margin-top: 12px; padding: 8px; background: rgba(15, 12, 6, 0.72); }
+QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 6px; color: #ffe6a0; }
+QCheckBox, QRadioButton { color: #ffe8a4; spacing: 7px; }
+QCheckBox::indicator, QRadioButton::indicator { width: 16px; height: 16px; border: 1px solid #d5a632; background: #090806; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked { background: #e5bd4b; border: 2px solid #fff0a8; }
+QLabel { color: #ffedb5; background: transparent; }
+QStatusBar { color: #ffe7a0; background: #080705; border-top: 1px solid #b78a20; }
+QScrollBar:vertical, QScrollBar:horizontal { background: #0a0906; width: 12px; height: 12px; margin: 0; }
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal { background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #8e650e,stop:0.5 #ffe28a,stop:1 #a87810); border-radius: 5px; min-height: 24px; min-width: 24px; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+"""
 
 
 def get_validated_text(parent, title, label, pattern, max_length=80, initial=""):
@@ -1618,7 +1678,7 @@ class MineralScaleWindow(QMainWindow):
             logo_png = bytes(image_bytes)
         import base64
         logo_data_uri = "data:image/png;base64," + base64.b64encode(logo_png).decode("ascii")
-        image_tag = '<img src="{}" width="57" height="57" alt="نشان سازمان ملی استاندارد" style="width:15mm;height:15mm;max-width:15mm;max-height:15mm;margin:0;padding:0;border:0;" />'.format(logo_data_uri)
+        image_tag = '<img src="{}" width="68" height="68" alt="نشان سازمان ملی استاندارد" style="width:18mm;height:18mm;max-width:18mm;max-height:18mm;margin:0;padding:0;border:0;" />'.format(logo_data_uri)
         template, logo_replacements = re.subn(
             r'<img\b(?=[^>]*\bsrc="INSO\.svg")[^>]*>',
             lambda _match: image_tag,
@@ -3320,7 +3380,7 @@ class MineralScaleWindow(QMainWindow):
         try:
             document = self._build_current_report_document()
             page_rect = printer.pageRect(QPrinter.Unit.Point)
-            document.setPageSize(page_rect.size())
+            document.setPageSize(QSizeF(page_rect.width(), page_rect.height()))
             document.print(printer)
             if printer.printerState() == QPrinter.PrinterState.Error:
                 raise RuntimeError("درایور چاپگر خطا برگرداند و کار چاپ ثبت نشد.")
@@ -3346,7 +3406,8 @@ class MineralScaleWindow(QMainWindow):
             printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
             printer.setPageOrientation(QPageLayout.Orientation.Landscape)
             printer.setOutputFileName(path)
-            document.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
+            page_rect = printer.pageRect(QPrinter.Unit.Point)
+            document.setPageSize(QSizeF(page_rect.width(), page_rect.height()))
             document.print(printer)
             if not os.path.isfile(path) or os.path.getsize(path) < 500:
                 raise RuntimeError("فایل PDF ساخته نشد یا خالی است.")
@@ -3664,6 +3725,7 @@ def main(workstation_role="scale"):
     QLocale.setDefault(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
     app.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
+    app.setStyleSheet(GOLD_BLACK_THEME)
     logging.info("Initializing application settings")
     init_settings()
     logging.info("Starting application authentication")
