@@ -50,7 +50,7 @@ def authenticate_application(parent=None):
     dialog = QDialog(parent)
     dialog.setWindowTitle("ورود")
     dialog.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-    dialog.setFixedWidth(240)
+    dialog.setFixedWidth(212)
     dialog.setStyleSheet("""
         QDialog {
             background: #f1f5fb;
@@ -58,22 +58,16 @@ def authenticate_application(parent=None):
             border-radius: 16px;
         }
         QLabel { color: #24364b; font-size: 9pt; }
-        QLabel#hero {
-            color: white; background: qlineargradient(x1:0,y1:0,x2:1,y2:1,
-                stop:0 #123b67, stop:0.55 #1769aa, stop:1 #18a0a6);
-            border-radius: 12px; padding: 8px 8px;
-            font-size: 12pt; font-weight: 800;
-        }
         QLineEdit {
             background: white; color: #172b43; border: 1px solid #c8d5e4;
-            border-radius: 8px; padding: 5px 8px; min-height: 19px;
-            selection-background-color: #1769aa; font-size: 9pt;
+            border-radius: 6px; padding: 3px 5px; min-height: 14px;
+            selection-background-color: #1769aa; font-size: 8pt;
         }
         QLineEdit:focus { border: 2px solid #2785c5; }
         QPushButton {
             color: #23415f; background: #e2eaf4; border: 1px solid #cad7e6;
-            border-radius: 8px; padding: 5px 8px; min-height: 22px;
-            font-size: 8pt; font-weight: 700;
+            border-radius: 6px; padding: 3px 5px; min-height: 16px;
+            font-size: 7pt; font-weight: 700;
         }
         QPushButton:hover { background: #d4e4f4; }
         QPushButton#primary {
@@ -102,8 +96,8 @@ def authenticate_application(parent=None):
 
     login_page = QWidget()
     login_layout = QVBoxLayout(login_page)
-    login_layout.setContentsMargins(2, 3, 2, 2)
-    login_layout.setSpacing(5)
+    login_layout.setContentsMargins(1, 1, 1, 1)
+    login_layout.setSpacing(2)
     login_input = password_field("رمز عبور")
     login_layout.addWidget(login_input)
     login_buttons = QHBoxLayout()
@@ -118,8 +112,8 @@ def authenticate_application(parent=None):
 
     setup_page = QWidget()
     setup_layout = QVBoxLayout(setup_page)
-    setup_layout.setContentsMargins(2, 3, 2, 2)
-    setup_layout.setSpacing(5)
+    setup_layout.setContentsMargins(1, 1, 1, 1)
+    setup_layout.setSpacing(2)
     setup_password = password_field("رمز عبور جدید")
     setup_confirm = password_field("تکرار رمز عبور جدید")
     setup_layout.addWidget(setup_password)
@@ -135,8 +129,8 @@ def authenticate_application(parent=None):
 
     recovery_page = QWidget()
     recovery_layout = QVBoxLayout(recovery_page)
-    recovery_layout.setContentsMargins(2, 3, 2, 2)
-    recovery_layout.setSpacing(5)
+    recovery_layout.setContentsMargins(1, 1, 1, 1)
+    recovery_layout.setSpacing(2)
     recovery_input = password_field("کلید بازیابی سازنده")
     recovery_new = password_field("رمز عبور جدید")
     recovery_confirm = password_field("تکرار رمز عبور جدید")
