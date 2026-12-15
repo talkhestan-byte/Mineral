@@ -148,16 +148,16 @@ _LAYOUT_RUNTIME = r"""
           event.preventDefault();
           event.stopPropagation();
           const isCell = sizeNode.tagName === "TD" || sizeNode.tagName === "TH";
-          const target = nearBottom && !nearRight ? sizeNode.closest("tr") : sizeNode;
+          const target = nearBottom ? sizeNode.closest("tr") : sizeNode;
           const id = target.getAttribute("data-size-id");
           const key = "__size__:" + id;
           const prior = saved[key] || {};
           resizing = {
             node: target, id: id, key: key,
-            axis: nearRight && isCell ? "width" : "height",
-            start: nearRight && isCell ? event.clientX : event.clientY,
-            original: Number(prior[nearRight && isCell ? "width" : "height"]) ||
-              (nearRight && isCell ? rect.width : rect.height)
+            axis: nearBottom || !isCell ? "height" : "width",
+            start: nearBottom || !isCell ? event.clientY : event.clientX,
+            original: Number(prior[nearBottom || !isCell ? "height" : "width"]) ||
+              (nearBottom || !isCell ? rect.height : rect.width)
           };
           document.body.classList.add("ml-dragging");
           return;
