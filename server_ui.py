@@ -48,7 +48,7 @@ def _configure_startup_logging():
 _configure_startup_logging()
 
 from PyQt6.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice, QSizeF, QObject
-from PyQt6.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QDesktopServices, QPainter, QImage, QPageSize, QPageLayout
+from PyQt6.QtGui import QFont, QIcon, QTextDocument, QRegularExpressionValidator, QActionGroup, QDesktopServices, QPainter, QImage, QPageSize, QPageLayout
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from modules.print_alignment import prepare_ticket_document_alignment
 from modules.print_layout_editor import open_print_layout_editor, print_html_to_printer
@@ -484,25 +484,25 @@ class MineralScaleWindow(QMainWindow):
         outer_layout.addWidget(invoice_content)
         
         self.invoice_tab.setStyleSheet("""
-            QWidget { color: #fff3c4; }
+            QWidget { color: #243449; }
             QLabel { font-size: 8pt; font-weight: 500; padding: 0px 2px; min-height: 16px; }
             QLabel#pageTitle { font-size: 11pt; font-weight: 700; color: #111111; padding: 0px 3px; min-height: 22px; } 
-            QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #e6bd4b; padding: 0px 3px; min-height: 18px; }
-            QLabel#totalAmount { font-size: 16pt; font-weight: 800; color: #ffe18a; }
+            QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #234a6d; padding: 0px 3px; min-height: 18px; }
+            QLabel#totalAmount { font-size: 16pt; font-weight: 800; color: #087a55; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
                 font-size: 9pt; min-height: 25px; max-height: 28px;
-                padding: 2px 6px; border: 1px solid #bd9228; border-radius: 6px; background: #0b0906;
+                padding: 2px 6px; border: 1px solid #c8d3df; border-radius: 6px; background: #ffffff;
             }
-            QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #ffe18a; }
+            QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3985bd; }
             QPushButton {
                 font-size: 8pt; font-weight: 600; min-height: 27px; max-height: 30px;
-                padding: 4px 8px; border: 1px solid #c5d2df; border-radius: 7px; background: #211a0d;
+                padding: 4px 8px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
             }
-            QPushButton:hover { background: #4a3508; }
-            QPushButton#primaryButton { background: #c99a25; color: white; border: 1px solid #95670b; }
+            QPushButton:hover { background: #dce9f5; }
+            QPushButton#primaryButton { background: #1769aa; color: white; border: 1px solid #12598f; }
             QGroupBox {
-                font-size: 10pt; font-weight: 700; color: #e6bd4b; margin-top: 2px;
-                padding: 6px 8px 6px 8px; border: 1px solid #9c7415; border-radius: 9px; background: #17130b;
+                font-size: 10pt; font-weight: 700; color: #234a6d; margin-top: 2px;
+                padding: 6px 8px 6px 8px; border: 1px solid #d5e0ea; border-radius: 9px; background: #fbfdff;
             }
         """)
 
@@ -651,7 +651,7 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.setColumnMinimumWidth(2, 130)
 
         self.net_value = QLabel("—")
-        self.net_value.setStyleSheet("font-size: 13pt; font-weight: 700; color: #ffe18a;")
+        self.net_value.setStyleSheet("font-size: 13pt; font-weight: 700; color: #176b45;")
         
         self.manual_tare = QSpinBox()
         self.manual_tare.setLocale(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
@@ -691,8 +691,8 @@ class MineralScaleWindow(QMainWindow):
         self.scale_display_frame.setMinimumSize(140, 58)
         self.scale_display_frame.setMaximumSize(170, 68)
         self.scale_display_frame.setStyleSheet("""
-            QFrame#scaleDisplayFrame { background: #050505; border: 2px solid #d6a52a; border-radius: 9px; }
-            QLCDNumber { background: transparent; color: #ffe18a; border: none; }
+            QFrame#scaleDisplayFrame { background: #101a17; border: 2px solid #42584b; border-radius: 9px; }
+            QLCDNumber { background: transparent; color: #d9ff55; border: none; }
         """)
         display_layout = QVBoxLayout(self.scale_display_frame)
         display_layout.setContentsMargins(8, 5, 8, 5)
@@ -3404,13 +3404,13 @@ class MineralScaleWindow(QMainWindow):
             return
         try:
             document = self._build_current_report_document()
-            page_rect = printer.pageRect(QPrinter.Unit.Point)
-            document.setPageSize(QSizeF(page_rect.width(), page_rect.height()))
+            document.setPageSize(QSizeF(842.0, 595.0))
             document.print(printer)
             if printer.printerState() == QPrinter.PrinterState.Error:
                 raise RuntimeError("درایور چاپگر خطا برگرداند و کار چاپ ثبت نشد.")
             QMessageBox.information(self, "چاپ گزارش", "گزارش برای چاپ به چاپگر انتخاب‌شده ارسال شد.")
         except Exception as exc:
+            logging.exception("Report tree printing failed")
             QMessageBox.critical(self, "خطا در چاپ گزارش", str(exc))
 
     def export_report_pdf(self):
@@ -3431,8 +3431,7 @@ class MineralScaleWindow(QMainWindow):
             printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
             printer.setPageOrientation(QPageLayout.Orientation.Landscape)
             printer.setOutputFileName(path)
-            page_rect = printer.pageRect(QPrinter.Unit.Point)
-            document.setPageSize(QSizeF(page_rect.width(), page_rect.height()))
+            document.setPageSize(QSizeF(842.0, 595.0))
             document.print(printer)
             if not os.path.isfile(path) or os.path.getsize(path) < 500:
                 raise RuntimeError("فایل PDF ساخته نشد یا خالی است.")
@@ -3441,6 +3440,7 @@ class MineralScaleWindow(QMainWindow):
                     raise RuntimeError("فایل خروجی، PDF معتبر نیست.")
             QMessageBox.information(self, "خروجی PDF", "فایل PDF با موفقیت ساخته شد.\\n{}".format(path))
         except Exception as exc:
+            logging.exception("Report tree PDF export failed")
             QMessageBox.critical(self, "خطا در خروجی PDF", str(exc))
 
     def refresh_reports(self):
@@ -3750,7 +3750,7 @@ def main(workstation_role="scale"):
     QLocale.setDefault(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
     app.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     app.setFont(QFont("Tahoma", 10))
-    app.setStyleSheet(GOLD_BLACK_THEME)
+    app.setStyleSheet("")
     gold_theme_filter = GoldBlackWindowThemeFilter(app)
     app.installEventFilter(gold_theme_filter)
     app._gold_theme_filter = gold_theme_filter
@@ -3882,6 +3882,34 @@ def main(workstation_role="scale"):
     subwindow.setWindowTitle("پنجره مدیریت و چاپ بارنامه‌ها" if workstation_role == "server" else "پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #d6a52a; background: #080706; }")
+    light_invoice_style = child.invoice_tab.styleSheet()
+    light_scale_style = child.scale_display_frame.styleSheet()
+    light_net_style = child.net_value.styleSheet()
+
+    def apply_application_theme(dark):
+        app.setStyleSheet(GOLD_BLACK_THEME if dark else "")
+        child.invoice_tab.setStyleSheet("" if dark else light_invoice_style)
+        child.scale_display_frame.setStyleSheet("" if dark else light_scale_style)
+        child.net_value.setStyleSheet("" if dark else light_net_style)
+        subwindow.setStyleSheet(
+            "QMdiSubWindow { border: 2px solid #d6a52a; background: #080706; }"
+            if dark else
+            "QMdiSubWindow { border: 1px solid #cbd8e5; background: #f3f6fa; }"
+        )
+
+    theme_menu = parent.menuBar().addMenu("تم")
+    theme_group = QActionGroup(theme_menu)
+    theme_group.setExclusive(True)
+    light_theme_action = theme_menu.addAction("تم روشن")
+    dark_theme_action = theme_menu.addAction("تم تاریک")
+    for theme_action in (light_theme_action, dark_theme_action):
+        theme_action.setCheckable(True)
+        theme_group.addAction(theme_action)
+    light_theme_action.setChecked(True)
+    light_theme_action.triggered.connect(lambda checked=False: apply_application_theme(False))
+    dark_theme_action.triggered.connect(lambda checked=False: apply_application_theme(True))
+    apply_application_theme(False)
+
     subwindow.resize(900, 620)
     subwindow.setMinimumSize(860, 580)
     child.show()
