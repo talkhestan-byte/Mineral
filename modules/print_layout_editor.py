@@ -112,7 +112,9 @@ _LAYOUT_RUNTIME = r"""
     style.textContent =
       "body{background:#d9dde2!important;padding:12px!important}" +
       ".sheet{margin:0 auto 16px!important;box-shadow:0 2px 12px #555!important}" +
-      "[data-layout-id]{cursor:move!important;touch-action:none!important}" +\n      "[data-size-id]{touch-action:none!important}" +\n      "[data-size-id]:hover{outline:1px dashed #3b8b63!important;outline-offset:-1px!important}" +
+      "[data-layout-id]{cursor:move!important;touch-action:none!important}" +
+      "[data-size-id]{touch-action:none!important}" +
+      "[data-size-id]:hover{outline:1px dashed #3b8b63!important;outline-offset:-1px!important}" +
       "[data-layout-id]:hover{outline:1px dashed #1769aa!important;outline-offset:1px!important}" +
       "[data-layout-id].ml-selected{outline:2px solid #e07a18!important;outline-offset:1px!important}" +
       "body.ml-dragging{cursor:grabbing!important;user-select:none!important}";
