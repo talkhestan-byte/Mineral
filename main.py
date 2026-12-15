@@ -1863,7 +1863,11 @@ class MineralScaleWindow(QMainWindow):
         """ارسال مستقیم سه نسخه بارنامه به پرینتر پیش‌فرض، بدون نمایش مرورگر."""
         try:
             html = self.render_preview_layout(case_data, include_prices=include_prices)
-            self._print_html_directly(html)
+            printed = self._print_html_directly(html)
+            if printed is False:
+                logging.info("Invoice print was cancelled or not confirmed by the print engine.")
+                return False
+            return True
         except Exception as exc:
             QMessageBox.critical(self, "خطا در چاپ بارنامه", str(exc))
     def print_last_invoice(self):
