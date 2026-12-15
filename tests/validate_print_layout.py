@@ -181,6 +181,14 @@ def validate(target):
             fail("{}: explicit header column widths are not present in all three copies".format(target))
         if ".header-logo{width:31.425%;" not in html or ".header-meta{width:31.425%;" not in html:
             fail("{}: symmetric header column widths are missing".format(target))
+        if ".header{width:100%;height:auto;" not in html or ".header tr{height:25mm}" not in html:
+            fail("{}: the ticket header must have a dedicated resizable 25mm row".format(target))
+        if ".standard-inquiry{position:static;" not in html:
+            fail("{}: the standard-license inquiry text must remain in normal header flow".format(target))
+        if html.count("تلفن شرکت:") != 3 or html.count("جهت استعلام اعتبار پروانه استاندارد") != 3:
+            fail("{}: company phone and standard-license inquiry must be visible on all three copies".format(target))
+        if 'const headerRow = !!node.closest("table.header");' not in editable_html:
+            fail("{}: header row resizing must preserve header text visibility".format(target))
         if "left:-6.7925mm" in html:
             fail("{}: obsolete manual title offset is still present".format(target))
         size = document.documentLayout().documentSize()
