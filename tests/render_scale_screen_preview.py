@@ -2,7 +2,10 @@
 """Render a safe, database-free screenshot of the real scale invoice UI."""
 import os
 from pathlib import Path
+import sys
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import Qt, QLocale
