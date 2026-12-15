@@ -3189,14 +3189,14 @@ class MineralScaleWindow(QMainWindow):
                            "وزن پر (kg)", "وزن خالی (kg)", "وزن خالص (kg)"]
                 output = [[x["date"], x["case"], x["customer"], x["vehicle"],
                            int(x["gross"]), int(x["tare"]), int(x["net"])] for x in records]
-        elif key == "daily":
-            headers = ["تاریخ", "شماره فاکتور", "مشتری", "خودرو", "راننده", "مصالح",
+        elif key in ("daily", "monthly"):
+            headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو", "راننده", "مصالح",
                        "وزن پر (کیلوگرم)", "وزن خالی (کیلوگرم)", "وزن خالص (کیلوگرم)", "مبلغ (ریال)"]
             output = [[x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
                        x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
                        int(x["amount"])] for x in records]
         else:
-            group_field = {"monthly": "date", "customer": "customer",
+            group_field = {"customer": "customer",
                            "product": "product", "vehicle": "vehicle"}[key]
             grouped = {}
             for x in records:
@@ -3554,6 +3554,7 @@ class MineralScaleWindow(QMainWindow):
         idx = self.sale_type.findData(sale_type)
         if idx >= 0:
             self.sale_type.setCurrentIndex(idx)
+            self.sale_type_display.setText(self.sale_type.currentText())
 
         # پشتیبانی از بارنامه‌های قدیمی که invoice_inputs ندارند.
         tare = int(float(inputs.get("tare_weight_kg") or weighing.get("tare_weight_kg") or weighing.get("second_weight_kg") or 0))
