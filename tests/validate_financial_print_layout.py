@@ -84,7 +84,7 @@ def check_template(app, view, filename):
             raise AssertionError("{} copy {}: expected four distinct rows, got {}".format(filename, copy_index, copy))
         if not copy.get("cellsFit"):
             raise AssertionError("{} copy {}: a financial label/value wraps or overflows: {}".format(filename, copy_index, copy))
-        if any(height < 15 or height > 20 for height in copy.get("heights", [])):
+        if any(height < 7 or height > 11 for height in copy.get("heights", [])):
             raise AssertionError("{} copy {}: financial rows do not have compact fixed heights: {}".format(filename, copy_index, copy))
         if any(abs(gap) > 1.5 for gap in copy.get("gaps", [])):
             raise AssertionError("{} copy {}: unexpected vertical gaps between financial rows: {}".format(filename, copy_index, copy))
