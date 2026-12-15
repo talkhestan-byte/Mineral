@@ -98,6 +98,19 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -u tests/validate_persian_ui.py
 
+      - name: Render scale invoice screen preview
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -u tests/render_scale_screen_preview.py
+
+      - name: Upload scale invoice screen preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: scale-screen-preview
+          path: artifacts/scale-screen-preview.png
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Render and verify three-copy Qt print layout
         env:
           QT_QPA_PLATFORM: offscreen
