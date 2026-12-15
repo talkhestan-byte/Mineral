@@ -397,11 +397,11 @@ class MineralScaleWindow(QMainWindow):
             QPushButton#primaryButton:hover { background: #4b9bd5; }
             QPushButton#primaryButton:pressed { background: #155b91; border-bottom: 1px solid #104a77; }
             QGroupBox {
-                font-size: 9pt; font-weight: 800; color: #173b5e; margin-top: 8px;
-                padding: 8px 8px 7px 8px; border: 1px solid #c8d7e5; border-top: 3px solid #2b79b9;
+                font-size: 9pt; font-weight: 800; color: #173b5e; margin-top: 6px;
+                padding: 6px 5px 5px 5px; border: 1px solid #c8d7e5; border-top: 3px solid #2b79b9;
                 border-radius: 12px; background: #ffffff;
             }
-            QGroupBox::title { subcontrol-origin: margin; right: 14px; padding: 0 8px; }
+            QGroupBox::title { subcontrol-origin: margin; right: 10px; padding: 0 5px; }
             QTabWidget::pane { border: 1px solid #cbd8e5; border-radius: 8px; background: #f3f6fa; }
             QTabBar::tab { background: #e5edf5; color: #29445e; border: 1px solid #cbd8e5;
                 border-bottom: none; border-top-left-radius: 8px; border-top-right-radius: 8px;
@@ -446,8 +446,8 @@ class MineralScaleWindow(QMainWindow):
         top = QGridLayout(top_widget)
         # چیدمان این گرید صریحاً LTR است؛ ستون‌ها از راست به چپ شماره‌گذاری شده‌اند.
         top.setContentsMargins(0, 4, 0, 4)
-        top.setHorizontalSpacing(4)
-        top.setVerticalSpacing(3)
+        top.setHorizontalSpacing(2)
+        top.setVerticalSpacing(1)
         for column in range(4):
             top.setColumnMinimumWidth(column, 0)
 
@@ -486,7 +486,7 @@ class MineralScaleWindow(QMainWindow):
             (self.driver_phone_input, 135),
             (self.sale_type, 130),
         ):
-            widget.setMinimumWidth(68)
+            widget.setMinimumWidth(42)
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
@@ -513,6 +513,7 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.driver_name_input, 1, 0)
         top.addWidget(QLabel("📞 تلفن:"), 2, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.driver_phone_input, 2, 0)
 
 
         # ردیف سوم
@@ -542,16 +543,16 @@ class MineralScaleWindow(QMainWindow):
         customer_box = QGroupBox("👥  اطلاعات مشتری و خودرو")
         customer_box.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         customer_box_layout = QVBoxLayout(customer_box)
-        customer_box_layout.setContentsMargins(7, 7, 7, 5)
+        customer_box_layout.setContentsMargins(5, 5, 5, 3)
         customer_box_layout.addWidget(top_widget)
 
         # --- بخش توزین ---
         weigh_box = QGroupBox("⚖️  ایستگاه توزین")
         weigh_box.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         weigh_layout = QGridLayout(weigh_box)
-        weigh_layout.setContentsMargins(4, 2, 4, 2)
-        weigh_layout.setHorizontalSpacing(6)
-        weigh_layout.setVerticalSpacing(3)
+        weigh_layout.setContentsMargins(2, 1, 2, 1)
+        weigh_layout.setHorizontalSpacing(3)
+        weigh_layout.setVerticalSpacing(1)
         
         weigh_layout.setColumnMinimumWidth(0, 0)
         weigh_layout.setColumnMinimumWidth(2, 0)
@@ -564,7 +565,7 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.setRange(0, 1000000)
         self.manual_tare.setSpecialValueText(" ")
         self.manual_tare.setSuffix("")
-        self.manual_tare.setMinimumWidth(72)
+        self.manual_tare.setMinimumWidth(44)
         self.manual_tare.setMaximumWidth(145)
         self.manual_tare.setMinimumHeight(29)
         self.manual_tare.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -578,7 +579,7 @@ class MineralScaleWindow(QMainWindow):
         self.gross_weight_input.setRange(0, 1000000)
         self.gross_weight_input.setSpecialValueText(" ")
         self.gross_weight_input.setSuffix("")
-        self.gross_weight_input.setMinimumWidth(72)
+        self.gross_weight_input.setMinimumWidth(44)
         self.gross_weight_input.setMaximumWidth(145)
         self.gross_weight_input.setMinimumHeight(29)
         self.gross_weight_input.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -634,9 +635,9 @@ class MineralScaleWindow(QMainWindow):
         goods_box = QGroupBox("🧱  مصالح و محاسبه مبلغ")
         goods_box.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         goods = QGridLayout(goods_box)
-        goods.setContentsMargins(4, 2, 4, 2)
-        goods.setHorizontalSpacing(6)
-        goods.setVerticalSpacing(3)
+        goods.setContentsMargins(2, 1, 2, 1)
+        goods.setHorizontalSpacing(3)
+        goods.setVerticalSpacing(1)
         
         for column in range(4):
             goods.setColumnMinimumWidth(column, 0)
@@ -699,13 +700,13 @@ class MineralScaleWindow(QMainWindow):
             widget.setMinimumWidth(68)
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.product_combo.setMinimumWidth(75)
-        self.unit_price.setMinimumWidth(75)
-        self.goods_amount_with_vat.setMinimumWidth(75)
-        self.vat_rate.setMinimumWidth(60)
-        self.freight_type.setMinimumWidth(75)
-        self.freight.setMinimumWidth(75)
-        self.discount.setMinimumWidth(75)
+        self.product_combo.setMinimumWidth(55)
+        self.unit_price.setMinimumWidth(50)
+        self.goods_amount_with_vat.setMinimumWidth(50)
+        self.vat_rate.setMinimumWidth(45)
+        self.freight_type.setMinimumWidth(55)
+        self.freight.setMinimumWidth(50)
+        self.discount.setMinimumWidth(50)
 
         goods.addWidget(QLabel("🧱 مصالح:"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         goods.addWidget(self.product_combo, 0, 2)
