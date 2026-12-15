@@ -101,9 +101,15 @@ def main():
     subwindow.setStyleSheet(
         "QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }"
     )
-    parent.show()
+    parent.showMaximized()
+    subwindow.setFixedSize(1100, 670)
     child.show()
-    subwindow.showMaximized()
+    app.processEvents()
+    subwindow.move(
+        max(0, (mdi.viewport().width() - subwindow.width()) // 2),
+        max(0, (mdi.viewport().height() - subwindow.height()) // 2),
+    )
+    subwindow.show()
     app.processEvents()
     app.processEvents()
 
@@ -116,14 +122,13 @@ def main():
         raise RuntimeError("Could not save the standard scale screen preview.")
     print("Saved standard preview to {}".format(output))
 
-    # Narrow-window preview: controls must remain reachable through scrolling,
-    # never by painting over neighboring controls.
-    parent.resize(820, 560)
+    # Check a second standard desktop size without introducing scroll areas.
+    parent.resize(1280, 800)
     app.processEvents()
-    small_output = output_dir / "scale-screen-preview-small.png"
-    if not parent.grab().save(str(small_output), "PNG"):
-        raise RuntimeError("Could not save the narrow scale screen preview.")
-    print("Saved narrow preview to {}".format(small_output))
+    compact_output = output_dir / "scale-screen-preview-1280.png"
+    if not parent.grab().save(str(compact_output), "PNG"):
+        raise RuntimeError("Could not save the 1280x800 scale screen preview.")
+    print("Saved 1280x800 preview to {}".format(compact_output))
 
 
 if __name__ == "__main__":
