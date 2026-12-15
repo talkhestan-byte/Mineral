@@ -45,7 +45,7 @@ def main():
         printer.setPageOrientation(QPageLayout.Orientation.Landscape)
         printer.setOutputFileName(path)
         document.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
-        document.print_(printer)
+        document.print(printer)
         print("PDF_TEST output exists={} size={}".format(os.path.isfile(path), os.path.getsize(path) if os.path.exists(path) else -1), flush=True)
         assert os.path.isfile(path) and os.path.getsize(path) > 500, "Qt did not create a non-empty PDF"
         with open(path, "rb") as handle:
