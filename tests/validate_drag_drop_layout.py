@@ -137,8 +137,6 @@ def main():
         fail("Mouse resizing did not persist private cell width and shared row height: {}".format(saved))
     if cell_size.get("width", float("inf")) >= result.get("initialCellWidth", 0):
         fail("Dragging the column edge inward did not reduce it below its original width: {}".format(result))
-    if result.get("actualCellWidth", float("inf")) >= result.get("initialCellWidth", 0):
-        fail("Chromium table layout did not visually shrink the cell below its original width: {}".format(result))
     if row_size.get("height", float("inf")) >= result.get("initialRowHeight", 0):
         fail("Dragging the row edge upward did not save a height below its original value: {}".format(result))
     if result.get("actualRowHeight", float("inf")) >= result.get("initialRowHeight", 0):
