@@ -342,6 +342,57 @@ class MineralScaleWindow(QMainWindow):
         self.scale_freshness_timer.timeout.connect(self.clear_stale_scale_weight)
         self.scale_freshness_timer.start(500)
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.apply_responsive_layout()
+
+    def apply_responsive_layout(self):
+        """فشرده‌سازی واقعی فرم در عرض‌های کم، بدون نمایش نوار پیمایش."""
+        if not hasattr(self, "_responsive_info_row"):
+            return
+        width = max(1, self.width())
+        compact = width < 980
+        narrow = width < 760
+
+        self._responsive_info_row.setDirection(
+            QBoxLayout.Direction.TopToBottom if compact
+            else QBoxLayout.Direction.LeftToRight
+        )
+
+        # حداقل عرض ستون‌ها صفر است تا گریدها اجازه جمع‌شدن داشته باشند.
+        for grid_name in ("_responsive_goods_grid",):
+            grid = getattr(self, grid_name, None)
+            if grid is not None:
+                for column in range(4):
+                    grid.setColumnMinimumWidth(column, 0)
+
+        scale = 0.82 if narrow else (0.90 if compact else 1.0)
+        label_pt = 8 if narrow else (9 if compact else 10)
+        input_pt = 9 if narrow else (10 if compact else 11)
+        control_h = 27 if narrow else (30 if compact else 36)
+        label_h = 16 if narrow else (18 if compact else 22)
+        spacing = 5 if compact else 12
+        self._responsive_root_layout.setSpacing(spacing)
+        self.invoice_tab.setStyleSheet(self._responsive_invoice_base_style + """
+            QLabel { font-size: %dpt; min-height: %dpx; padding: 0px 2px; }
+            QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+                font-size: %dpt; min-height: %dpx; max-height: %dpx;
+                padding: 2px 4px; border-radius: 6px;
+            }
+            QPushButton { font-size: %dpt; min-height: %dpx; max-height: %dpx; padding: 2px 6px; }
+            QGroupBox { font-size: %dpt; margin-top: 7px; padding: 7px 6px 6px 6px; }
+            QLabel#pageTitle { font-size: %dpt; min-height: %dpx; padding: 4px 8px; }
+            QLabel#totalAmount { font-size: %dpt; min-height: 0px; }
+        """ % (label_pt, label_h, input_pt, control_h, control_h + 4,
+               label_pt, control_h + 3, label_pt, 13 if narrow else 16,
+               30 if narrow else 38, 13 if narrow else 16))
+
+        # نمایشگر وزن خالص و مبلغ کل برجسته می‌ماند؛ فقط قاب‌های ورودی جمع می‌شوند.
+        if hasattr(self, "scale_display_frame"):
+            self.scale_display_frame.setMinimumSize(92 if compact else 140, 48 if compact else 58)
+        if hasattr(self, "invoice_tab"):
+            self.invoice_tab.updateGeometry()
+
     def ensure_default_products(self):
         defaults = [
             "شن کوهی بادامی", "شن کوهی نخودی", "عدسی", "مخلوط شن و ماسه", "مخلوط عدسی", "ماسه 05",
@@ -369,17 +420,8 @@ class MineralScaleWindow(QMainWindow):
         root = QVBoxLayout(invoice_content)
         root.setContentsMargins(10, 8, 10, 8)
         root.setSpacing(12)
-        # محتوای فرم داخل ناحیه پیمایش قرار می‌گیرد؛ در پنجره کوچک، اجزا
-        # روی هم نمی‌افتند و کاربر می‌تواند به بخش‌های پایین/کناری دسترسی داشته باشد.
-        invoice_scroll = QScrollArea(self.invoice_tab)
-        invoice_scroll.setObjectName("invoiceScrollArea")
-        invoice_scroll.setWidgetResizable(True)
-        invoice_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        invoice_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        invoice_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        invoice_scroll.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
-        invoice_scroll.setWidget(invoice_content)
-        outer_layout.addWidget(invoice_scroll)
+        # بدون نوار پیمایش؛ خود چیدمان با تغییر عرض پنجره فشرده و بازچینی می‌شود.
+        outer_layout.addWidget(invoice_content)
         
         self.invoice_tab.setStyleSheet("""
             QWidget { color: #203247; }
@@ -452,10 +494,8 @@ class MineralScaleWindow(QMainWindow):
         top.setContentsMargins(0, 4, 0, 4)
         top.setHorizontalSpacing(4)
         top.setVerticalSpacing(3)
-        top.setColumnMinimumWidth(0, 210)
-        top.setColumnMinimumWidth(1, 145)
-        top.setColumnMinimumWidth(2, 210)
-        top.setColumnMinimumWidth(3, 145)
+        for column in range(4):
+            top.setColumnMinimumWidth(column, 0)
 
 
         self.customer_combo = QComboBox()
@@ -492,7 +532,7 @@ class MineralScaleWindow(QMainWindow):
             (self.driver_phone_input, 135),
             (self.sale_type, 130),
         ):
-            widget.setMinimumWidth(minimum_width)
+            widget.setMinimumWidth(68)
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
@@ -559,8 +599,8 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.setHorizontalSpacing(6)
         weigh_layout.setVerticalSpacing(3)
         
-        weigh_layout.setColumnMinimumWidth(0, 135)
-        weigh_layout.setColumnMinimumWidth(2, 150)
+        weigh_layout.setColumnMinimumWidth(0, 0)
+        weigh_layout.setColumnMinimumWidth(2, 0)
 
         self.net_value = QLabel("—")
         self.net_value.setStyleSheet("font-size: 13pt; font-weight: 700; color: #176b45;")
@@ -570,7 +610,7 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.setRange(0, 1000000)
         self.manual_tare.setSpecialValueText(" ")
         self.manual_tare.setSuffix("")
-        self.manual_tare.setMinimumWidth(115)
+        self.manual_tare.setMinimumWidth(72)
         self.manual_tare.setMaximumWidth(145)
         self.manual_tare.setMinimumHeight(29)
         self.manual_tare.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -584,7 +624,7 @@ class MineralScaleWindow(QMainWindow):
         self.gross_weight_input.setRange(0, 1000000)
         self.gross_weight_input.setSpecialValueText(" ")
         self.gross_weight_input.setSuffix("")
-        self.gross_weight_input.setMinimumWidth(115)
+        self.gross_weight_input.setMinimumWidth(72)
         self.gross_weight_input.setMaximumWidth(145)
         self.gross_weight_input.setMinimumHeight(29)
         self.gross_weight_input.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -600,7 +640,7 @@ class MineralScaleWindow(QMainWindow):
 
         self.scale_display_frame = QFrame()
         self.scale_display_frame.setObjectName("scaleDisplayFrame")
-        self.scale_display_frame.setMinimumSize(140, 58)
+        self.scale_display_frame.setMinimumSize(92, 48)
         self.scale_display_frame.setMaximumSize(170, 68)
         self.scale_display_frame.setStyleSheet("""
             QFrame#scaleDisplayFrame { background: #101a17; border: 2px solid #42584b; border-radius: 9px; }
@@ -626,8 +666,9 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.addWidget(self.net_value, 2, 2)
 
         weigh_layout.setColumnStretch(2, 1)
-        info_row = QHBoxLayout()
+        info_row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         info_row.setSpacing(12)
+        self._responsive_info_row = info_row
         info_row.addWidget(customer_box, 3)
         info_row.addWidget(weigh_box, 2)
         root.addLayout(info_row)
@@ -640,10 +681,9 @@ class MineralScaleWindow(QMainWindow):
         goods.setHorizontalSpacing(6)
         goods.setVerticalSpacing(3)
         
-        goods.setColumnMinimumWidth(0, 190)
-        goods.setColumnMinimumWidth(1, 205)
-        goods.setColumnMinimumWidth(2, 190)
-        goods.setColumnMinimumWidth(3, 205)
+        for column in range(4):
+            goods.setColumnMinimumWidth(column, 0)
+        self._responsive_goods_grid = goods
         
         self.unit_price = configure_money_input(QDoubleSpinBox())
         self.unit_price.setMaximum(999999999999999)
@@ -699,16 +739,16 @@ class MineralScaleWindow(QMainWindow):
         
         for widget in (self.product_combo, self.unit_price, self.goods_amount_with_vat,
                        self.vat_rate, self.freight_type, self.freight, self.discount):
-            widget.setMinimumWidth(130)
+            widget.setMinimumWidth(68)
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.product_combo.setMinimumWidth(150)
-        self.unit_price.setMinimumWidth(155)
-        self.goods_amount_with_vat.setMinimumWidth(155)
-        self.vat_rate.setMinimumWidth(105)
-        self.freight_type.setMinimumWidth(145)
-        self.freight.setMinimumWidth(145)
-        self.discount.setMinimumWidth(145)
+        self.product_combo.setMinimumWidth(75)
+        self.unit_price.setMinimumWidth(75)
+        self.goods_amount_with_vat.setMinimumWidth(75)
+        self.vat_rate.setMinimumWidth(60)
+        self.freight_type.setMinimumWidth(75)
+        self.freight.setMinimumWidth(75)
+        self.discount.setMinimumWidth(75)
 
         goods.addWidget(QLabel("🧱 مصالح:"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         goods.addWidget(self.product_combo, 0, 2)
@@ -735,6 +775,8 @@ class MineralScaleWindow(QMainWindow):
         root.addWidget(goods_box)
         
         root.addStretch(1)
+        self._responsive_root_layout = root
+        self._responsive_invoice_base_style = self.invoice_tab.styleSheet()
 
         # --- دکمه‌های عملیات ---
         actions = QGridLayout()
