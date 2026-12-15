@@ -73,7 +73,13 @@ _LAYOUT_RUNTIME = r"""
       table.querySelectorAll("tr").forEach(function (row, rowIndex) {
         row.setAttribute("data-size-id", "row:" + tableIndex + ":" + rowIndex);
         row.querySelectorAll("th,td").forEach(function (cell, cellIndex) {
-          cell.setAttribute("data-size-id", "cell:" + tableIndex + ":" + rowIndex + ":" + cellIndex);
+          // Financial column widths are shared by every row and all three copies.
+          // A per-cell width on a fixed-layout table is ignored by the column grid.
+          if (table.classList.contains("financial")) {
+            cell.setAttribute("data-size-id", "financial-col:" + cellIndex);
+          } else {
+            cell.setAttribute("data-size-id", "cell:" + tableIndex + ":" + rowIndex + ":" + cellIndex);
+          }
         });
       });
     });
@@ -111,7 +117,9 @@ _LAYOUT_RUNTIME = r"""
             cell.style.minHeight = "0";
             cell.style.paddingTop = "0";
             cell.style.paddingBottom = "0";
-            cell.style.lineHeight = "1px";
+            const financialRow = !!node.closest("table.financial");
+            cell.style.lineHeight = financialRow ? "1.15" : "1px";
+            cell.style.verticalAlign = "middle";
             cell.style.overflow = "hidden";
           });
         }
@@ -218,7 +226,9 @@ _LAYOUT_RUNTIME = r"""
               cell.style.minHeight = "0";
               cell.style.paddingTop = "0";
               cell.style.paddingBottom = "0";
-              cell.style.lineHeight = "1px";
+              const financialRow = !!node.closest("table.financial");
+              cell.style.lineHeight = financialRow ? "1.15" : "1px";
+              cell.style.verticalAlign = "middle";
               cell.style.overflow = "hidden";
             });
           }
