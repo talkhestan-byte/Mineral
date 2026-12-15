@@ -3705,11 +3705,15 @@ def main():
     )
     subwindow.setFixedSize(1100, 670)
     child.show()
-    mdi_width = mdi.viewport().width()
-    mdi_height = mdi.viewport().height()
-    subwindow.move(max(0, (mdi_width - subwindow.width()) // 2),
-                   max(0, (mdi_height - subwindow.height()) // 2))
     subwindow.show()
+    # پس از تثبیت اندازه واقعی فضای کاری، پنجره فرزند دقیقاً در مرکز قرار می‌گیرد.
+    QTimer.singleShot(
+        0,
+        lambda: subwindow.move(
+            max(0, (mdi.viewport().width() - subwindow.width()) // 2),
+            max(0, (mdi.viewport().height() - subwindow.height()) // 2),
+        ),
+    )
     # اندازه و موقعیت پنجره فرزند ثابت است؛ بدون کمینه/بیشینه‌سازی.
     logging.info("Entering Qt event loop")
     sys.exit(app.exec())
