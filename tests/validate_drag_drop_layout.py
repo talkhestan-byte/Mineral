@@ -64,11 +64,22 @@ def main():
           const cells = Array.from(document.querySelectorAll('[data-size-id="cell:0:0:0"]'));
           const firstCell = cells[0];
           const rect = firstCell.getBoundingClientRect();
+          const initialCellWidth = rect.width;
           firstCell.dispatchEvent(new PointerEvent("pointerdown", {
             bubbles:true, cancelable:true, button:0, clientX:rect.right-2, clientY:rect.top+rect.height/2
           }));
           document.dispatchEvent(new PointerEvent("pointermove", {
             bubbles:true, cancelable:true, button:0, clientX:rect.right+28, clientY:rect.top+rect.height/2
+          }));
+          document.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, cancelable:true, button:0}));
+          // Shrink the same cell past its original width; the old 12px clamp
+          // prevented users from freely reducing small print columns.
+          const grownRect = firstCell.getBoundingClientRect();
+          firstCell.dispatchEvent(new PointerEvent("pointerdown", {
+            bubbles:true, cancelable:true, button:0, clientX:grownRect.right-1, clientY:grownRect.top+grownRect.height/2
+          }));
+          document.dispatchEvent(new PointerEvent("pointermove", {
+            bubbles:true, cancelable:true, button:0, clientX:grownRect.right-61, clientY:grownRect.top+grownRect.height/2
           }));
           document.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, cancelable:true, button:0}));
           const row = document.querySelector('[data-size-id="row:0:0"]');
@@ -83,7 +94,7 @@ def main():
           }));
           document.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, cancelable:true, button:0}));
           return JSON.stringify({
-            count:nodes.length, values:values, cells:cells.length,
+            count:nodes.length, values:values, cells:cells.length, initialCellWidth:initialCellWidth, actualCellWidth:firstCell.getBoundingClientRect().width,
             cellWidths:cells.map(node=>node.style.width),
             rowHeights:Array.from(document.querySelectorAll('[data-size-id="row:0:0"]')).map(node=>node.style.height),
             saved:JSON.parse(window.__mineralGetLayout())
@@ -122,6 +133,10 @@ def main():
     row_size = saved.get("__size__:row:0:0", {})
     if cell_size.get("width", 0) <= 0 or row_size.get("height", 0) <= 0:
         fail("Mouse resizing did not persist private cell width and shared row height: {}".format(saved))
+    if cell_size.get("width", float("inf")) >= result.get("initialCellWidth", 0):
+        fail("Dragging the column edge inward did not reduce it below its original width: {}".format(result))
+    if result.get("actualCellWidth", float("inf")) >= result.get("initialCellWidth", 0):
+        fail("Chromium table layout did not visually shrink the cell below its original width: {}".format(result))
     if len(set(result.get("cellWidths", []))) != 1 or len(set(result.get("rowHeights", []))) != 1:
         fail("Resized dimensions were not synchronized across all three ticket copies: {}".format(result))
 
