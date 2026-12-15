@@ -48,9 +48,9 @@ def _save_password(password):
 def authenticate_application(parent=None):
     """Compact, branded login and recovery dialog shared by both desktop apps."""
     dialog = QDialog(parent)
-    dialog.setWindowTitle("ورود")
+    dialog.setWindowTitle("")
     dialog.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-    dialog.setFixedWidth(212)
+    dialog.setFixedWidth(160)
     dialog.setStyleSheet("""
         QDialog {
             background: #f1f5fb;
@@ -82,8 +82,8 @@ def authenticate_application(parent=None):
         QStackedWidget { background: transparent; }
     """)
     root = QVBoxLayout(dialog)
-    root.setContentsMargins(6, 5, 6, 5)
-    root.setSpacing(3)
+    root.setContentsMargins(3, 3, 3, 3)
+    root.setSpacing(1)
 
     pages = QStackedWidget()
     root.addWidget(pages)
@@ -104,7 +104,7 @@ def authenticate_application(parent=None):
     login_button = QPushButton("✓  ورود")
     login_button.setObjectName("primary")
     login_button.setDefault(True)
-    forgot_button = QPushButton("فراموشی رمز  ؟")
+    forgot_button = QPushButton("؟ فراموشی رمز")
     login_buttons.addWidget(login_button, 1)
     login_buttons.addWidget(forgot_button, 1)
     login_layout.addLayout(login_buttons)
@@ -216,7 +216,7 @@ def authenticate_application(parent=None):
         pages.setCurrentWidget(login_page)
         login_input.setFocus()
     else:
-        dialog.setWindowTitle("تعریف رمز اولیه")
+        dialog.setWindowTitle("")
         pages.setCurrentWidget(setup_page)
         setup_password.setFocus()
 
