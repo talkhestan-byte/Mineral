@@ -516,10 +516,10 @@ class MineralScaleWindow(QMainWindow):
         # اطلاعات خودرو و راننده در ستون سمت چپ و اطلاعات مشتری در ستون سمت راست گروه‌بندی می‌شوند.
         top.addWidget(QLabel("🧑‍✈️ راننده:"), 1, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.driver_name_input, 1, 0)
-        top.addWidget(QLabel("📞 تلفن:"), 2, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.driver_phone_input, 2, 0)
-        top.addWidget(QLabel("نوع فروش:"), 3, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.sale_type_display, 3, 0)
+        top.addWidget(QLabel("📞 تلفن:"), 1, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.driver_phone_input, 1, 2)
+        top.addWidget(QLabel("نوع فروش:"), 2, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.sale_type_display, 2, 2)
 
 
         # ردیف چهارم (مقصد و نام مشتری) - اصلاح‌شده
