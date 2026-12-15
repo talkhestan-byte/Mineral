@@ -369,7 +369,17 @@ class MineralScaleWindow(QMainWindow):
         root = QVBoxLayout(invoice_content)
         root.setContentsMargins(10, 8, 10, 8)
         root.setSpacing(12)
-        outer_layout.addWidget(invoice_content)
+        # محتوای فرم داخل ناحیه پیمایش قرار می‌گیرد؛ در پنجره کوچک، اجزا
+        # روی هم نمی‌افتند و کاربر می‌تواند به بخش‌های پایین/کناری دسترسی داشته باشد.
+        invoice_scroll = QScrollArea(self.invoice_tab)
+        invoice_scroll.setObjectName("invoiceScrollArea")
+        invoice_scroll.setWidgetResizable(True)
+        invoice_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        invoice_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        invoice_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        invoice_scroll.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
+        invoice_scroll.setWidget(invoice_content)
+        outer_layout.addWidget(invoice_scroll)
         
         self.invoice_tab.setStyleSheet("""
             QWidget { color: #203247; }
