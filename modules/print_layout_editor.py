@@ -296,25 +296,46 @@ def open_print_layout_editor(parent, html, asset_path):
     editable_html = inject_layout_runtime(html, editable=True)
     view.setHtml(editable_html, base_url)
 
+    save_state = {"pending": False}
+
     def save_layout():
+        if save_state["pending"]:
+            return
+        save_state["pending"] = True
+        save_button.setEnabled(False)
+        reset_button.setEnabled(False)
+        close_button.setEnabled(False)
+
+        def finish():
+            save_state["pending"] = False
+            save_button.setEnabled(True)
+            reset_button.setEnabled(True)
+            close_button.setEnabled(True)
+
         def received(value):
             try:
                 parsed = json.loads(value or "{}")
                 if not isinstance(parsed, dict):
                     raise ValueError("ساختار چیدمان معتبر نیست.")
-                set_setting(
-                    LAYOUT_SETTING_KEY,
-                    json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
-                )
-                QMessageBox.information(dialog, "ذخیره چیدمان", "چیدمان جدید ذخیره شد و در چاپ‌های بعدی اعمال می‌شود.")
-            except (TypeError, ValueError) as exc:
+                serialized = json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
+                set_setting(LAYOUT_SETTING_KEY, serialized)
+                stored = get_setting(LAYOUT_SETTING_KEY, None)
+                if stored != serialized:
+                    raise RuntimeError("بازخوانی تنظیم ذخیره‌شده با مقدار ارسالی یکسان نیست.")
+                QMessageBox.information(dialog, "ذخیره چیدمان", "ذخیره‌سازی و بازخوانی چیدمان تأیید شد.")
+            except Exception as exc:
                 QMessageBox.critical(dialog, "خطا", "ذخیره چیدمان انجام نشد: {}".format(exc))
+            finally:
+                finish()
+
         view.page().runJavaScript(
-            "window.__mineralGetLayout ? window.__mineralGetLayout() : '{}'",
+            "window.__mineralGetLayout ? window.__mineralGetLayout() : null",
             received
         )
 
     def reset_layout():
+        if save_state["pending"]:
+            return
         view.page().runJavaScript(
             "if(window.__mineralResetLayout){window.__mineralResetLayout();}"
         )
