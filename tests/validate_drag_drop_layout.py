@@ -116,6 +116,7 @@ def main():
     view.setHtml(inject_layout_runtime(html, editable=True, layout=initial))
     QTimer.singleShot(30000, loop.quit)
     loop.exec()
+    view.loadFinished.disconnect(loaded)
 
     result = state["result"] or {}
     if state["error"]:
