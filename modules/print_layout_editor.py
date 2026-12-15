@@ -67,6 +67,16 @@ _LAYOUT_RUNTIME = r"""
         node.setAttribute("data-layout-id", id);
       });
     });
+    // Stable size IDs are shared across the three ticket copies: row height
+    // changes are global for matching rows; each individual cell width is private.
+    ticket.querySelectorAll("table").forEach(function (table, tableIndex) {
+      table.querySelectorAll("tr").forEach(function (row, rowIndex) {
+        row.setAttribute("data-size-id", "row:" + tableIndex + ":" + rowIndex);
+        row.querySelectorAll("th,td").forEach(function (cell, cellIndex) {
+          cell.setAttribute("data-size-id", "cell:" + tableIndex + ":" + rowIndex + ":" + cellIndex);
+        });
+      });
+    });
   });
 
   function positionNode(node, x, y) {
@@ -86,6 +96,12 @@ _LAYOUT_RUNTIME = r"""
       const point = saved[id] || {x: 0, y: 0};
       positionNode(node, Number(point.x) || 0, Number(point.y) || 0);
     });
+    document.querySelectorAll("[data-size-id]").forEach(function (node) {
+      const size = saved["__size__:" + node.getAttribute("data-size-id")];
+      if (!size) return;
+      if (size.width > 0) node.style.width = size.width + "px";
+      if (size.height > 0) node.style.height = size.height + "px";
+    });
   }
   applySavedPositions();
   if (editable) {
@@ -96,7 +112,7 @@ _LAYOUT_RUNTIME = r"""
     style.textContent =
       "body{background:#d9dde2!important;padding:12px!important}" +
       ".sheet{margin:0 auto 16px!important;box-shadow:0 2px 12px #555!important}" +
-      "[data-layout-id]{cursor:move!important;touch-action:none!important}" +
+      "[data-layout-id]{cursor:move!important;touch-action:none!important}" +\n      "[data-size-id]{touch-action:none!important}" +\n      "[data-size-id]:hover{outline:1px dashed #3b8b63!important;outline-offset:-1px!important}" +
       "[data-layout-id]:hover{outline:1px dashed #1769aa!important;outline-offset:1px!important}" +
       "[data-layout-id].ml-selected{outline:2px solid #e07a18!important;outline-offset:1px!important}" +
       "body.ml-dragging{cursor:grabbing!important;user-select:none!important}";
@@ -107,6 +123,7 @@ _LAYOUT_RUNTIME = r"""
     let startY = 0;
     let originX = 0;
     let originY = 0;
+    let resizing = null;
 
     function pointFor(id) {
       return saved[id] || {x: 0, y: 0};
@@ -119,8 +136,33 @@ _LAYOUT_RUNTIME = r"""
     }
 
     document.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) return;
+      const sizeNode = event.target.closest("[data-size-id]");
+      if (sizeNode) {
+        const rect = sizeNode.getBoundingClientRect();
+        const nearRight = Math.abs(event.clientX - rect.right) <= 9;
+        const nearBottom = Math.abs(event.clientY - rect.bottom) <= 9;
+        if (nearRight || nearBottom) {
+          event.preventDefault();
+          event.stopPropagation();
+          const isCell = sizeNode.tagName === "TD" || sizeNode.tagName === "TH";
+          const target = nearBottom && !nearRight ? sizeNode.closest("tr") : sizeNode;
+          const id = target.getAttribute("data-size-id");
+          const key = "__size__:" + id;
+          const prior = saved[key] || {};
+          resizing = {
+            node: target, id: id, key: key,
+            axis: nearRight && isCell ? "width" : "height",
+            start: nearRight && isCell ? event.clientX : event.clientY,
+            original: Number(prior[nearRight && isCell ? "width" : "height"]) ||
+              (nearRight && isCell ? rect.width : rect.height)
+          };
+          document.body.classList.add("ml-dragging");
+          return;
+        }
+      }
       const node = event.target.closest("[data-layout-id]");
-      if (!node || event.button !== 0) return;
+      if (!node) return;
       event.preventDefault();
       event.stopPropagation();
       if (active) active.classList.remove("ml-selected");
@@ -136,15 +178,27 @@ _LAYOUT_RUNTIME = r"""
     }, true);
 
     document.addEventListener("pointermove", function (event) {
+      if (resizing) {
+        const delta = (resizing.axis === "width" ? event.clientX : event.clientY) - resizing.start;
+        const value = Math.max(12, Math.round((resizing.original + delta) * 10) / 10);
+        const size = saved[resizing.key] || {};
+        size[resizing.axis] = value;
+        saved[resizing.key] = size;
+        document.querySelectorAll('[data-size-id="' + resizing.id + '"]').forEach(function (node) {
+          node.style[resizing.axis] = value + "px";
+        });
+        return;
+      }
       if (!active) return;
       const id = active.getAttribute("data-layout-id");
       setPoint(id, originX + event.clientX - startX, originY + event.clientY - startY);
     }, true);
 
     function finishDrag() {
-      if (!active) return;
+      if (!active && !resizing) return;
       document.body.classList.remove("ml-dragging");
       active = null;
+      resizing = null;
     }
     document.addEventListener("pointerup", finishDrag, true);
     document.addEventListener("pointercancel", finishDrag, true);
