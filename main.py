@@ -401,7 +401,7 @@ class MineralScaleWindow(QMainWindow):
                 padding: 6px 5px 5px 5px; border: 1px solid #c8d7e5; border-top: 3px solid #2b79b9;
                 border-radius: 12px; background: #ffffff;
             }
-            QGroupBox::title { subcontrol-origin: margin; right: 10px; padding: 0 5px; }
+            QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top right; right: 10px; padding: 0 5px; }
             QTabWidget::pane { border: 1px solid #cbd8e5; border-radius: 8px; background: #f3f6fa; }
             QTabBar::tab { background: #e5edf5; color: #29445e; border: 1px solid #cbd8e5;
                 border-bottom: none; border-top-left-radius: 8px; border-top-right-radius: 8px;
@@ -632,7 +632,7 @@ class MineralScaleWindow(QMainWindow):
         root.addLayout(info_row)
 
         # --- بخش مصالح ---
-        goods_box = QGroupBox("🧱  مصالح و محاسبه مبلغ")
+        goods_box = QGroupBox("🧱  مصالح و فروش")
         goods_box.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         goods = QGridLayout(goods_box)
         goods.setContentsMargins(2, 1, 2, 1)
