@@ -19,8 +19,11 @@ from PyQt6.QtPrintSupport import QPrinter
 def main():
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication.instance() or QApplication(["report-pdf-validation"])
+    print("PDF_TEST QApplication ready", flush=True)
     import main as scale_module
+    print("PDF_TEST scale module imported", flush=True)
     import server_ui as server_module
+    print("PDF_TEST server module imported", flush=True)
 
     headers = ["تاریخ", "شماره حواله", "مشتری", "مبلغ (ریال)"]
     rows = [["۱۴۰۵/۰۹/۱۸", "۱۲۳", "مشتری آزمایشی", "۱٬۲۵۰٬۰۰۰"]]
@@ -31,8 +34,10 @@ def main():
     )
 
     for module in (scale_module, server_module):
+        print("PDF_TEST building {}".format(module.__name__), flush=True)
         document = module.MineralScaleWindow._build_current_report_document(fake)
         plain = document.toPlainText()
+        print("PDF_TEST document built; chars={}".format(len(plain)), flush=True)
         for value in ("گزارش فروش ماهانه", "شماره حواله", "مشتری آزمایشی", "۱٬۲۵۰٬۰۰۰"):
             assert value in plain, "{} missing from report document".format(value)
 
@@ -45,7 +50,9 @@ def main():
             printer.setPageOrientation(QPageLayout.Orientation.Landscape)
             printer.setOutputFileName(path)
             document.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
+            print("PDF_TEST printing {}".format(module.__name__), flush=True)
             document.print_(printer)
+            print("PDF_TEST printed; exists={} size={}".format(os.path.isfile(path), os.path.getsize(path) if os.path.exists(path) else -1), flush=True)
             assert os.path.isfile(path) and os.path.getsize(path) > 500, (
                 "{} did not create a non-empty PDF".format(module.__name__)
             )
