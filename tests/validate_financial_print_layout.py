@@ -84,7 +84,7 @@ def check_template(app, view, filename):
             raise AssertionError("{} copy {}: expected four distinct rows, got {}".format(filename, copy_index, copy))
         if not copy.get("cellsFit"):
             raise AssertionError("{} copy {}: a financial label/value wraps or overflows: {}".format(filename, copy_index, copy))
-        if any(height < 15 or height > 20 for height in copy.get("heights", [])):
+        if any(height < 30 or height > 40 for height in copy.get("heights", [])):
             raise AssertionError("{} copy {}: financial rows do not have the requested doubled fixed heights: {}".format(filename, copy_index, copy))
         if any(abs(gap) > 1.5 for gap in copy.get("gaps", [])):
             raise AssertionError("{} copy {}: unexpected vertical gaps between financial rows: {}".format(filename, copy_index, copy))
@@ -92,7 +92,7 @@ def check_template(app, view, filename):
         if not all(label in combined for label in expected_labels):
             raise AssertionError("{} copy {}: one or more financial items are missing: {}".format(filename, copy_index, copy))
 
-    print("FINANCIAL_PRINT_LAYOUT_OK {}: 3 copies x 4 doubled-height, non-wrapping rows".format(filename), flush=True)
+    print("FINANCIAL_PRINT_LAYOUT_OK {}: 3 copies x 4 quadrupled-height, non-wrapping rows".format(filename), flush=True)
 
 
 def main():
