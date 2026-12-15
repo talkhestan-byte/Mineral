@@ -1,0 +1,102 @@
+# -*- coding: utf-8 -*-
+"""Render a safe, database-free screenshot of the real scale invoice UI."""
+import os
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt6.QtCore import Qt, QLocale
+from PyQt6.QtGui import QFont
+from PyQt6.QtWidgets import QApplication, QMainWindow, QMdiArea, QLabel
+
+import main as app_module
+
+
+def main():
+    # Keep this preview isolated: no database writes, serial ports, or sync requests.
+    app_module.init_db = lambda: None
+    app_module.init_master_data = lambda: None
+    app_module.init_settings = lambda: None
+    app_module.get_setting = lambda key, default=None: default
+    app_module.set_setting = lambda *args, **kwargs: None
+    app_module.run_sync_loop = lambda: None
+    app_module.MineralScaleWindow.ensure_default_products = lambda self: None
+    app_module.MineralScaleWindow.refresh_all = lambda self: None
+    app_module.MineralScaleWindow.start_scale_connection = lambda self: None
+
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+    app = QApplication([])
+    app.setApplicationName("Mineral Zarin UI Preview")
+    QLocale.setDefault(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
+    app.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    app.setFont(QFont("Tahoma", 10))
+
+    parent = QMainWindow()
+    parent.setWindowTitle("معدن زرین ماسه")
+    parent.setWindowIcon(app_module.application_icon())
+    parent.setGeometry(0, 0, 1366, 768)
+
+    mdi = QMdiArea()
+    mdi.setViewMode(QMdiArea.ViewMode.SubWindowView)
+    parent.setCentralWidget(mdi)
+
+    menu = parent.menuBar().addMenu("منو")
+    menu.addMenu("اتصال")
+    connection_led = QLabel("●")
+    connection_led.setMinimumWidth(24)
+    connection_led.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    connection_led.setStyleSheet(
+        "color: #dc2626; font-weight: bold; font-size: 15pt; padding: 0 6px;"
+    )
+    parent.menuBar().setCornerWidget(connection_led, Qt.Corner.TopLeftCorner)
+
+    child = app_module.MineralScaleWindow("scale")
+    child.customer_code_input.setText("۱۲۳۴۵")
+    child.vehicle_plate_input.setText("۱۸ ۳۴پ۵۴۳")
+    child.driver_name_input.setText("علی رضایی")
+    child.driver_phone_input.setText("۰۹۱۲۱۲۳۴۵۶۷")
+    child.customer_name_label.setText("شرکت نمونه")
+    child.destination_label.setText("کارگاه پروژه")
+    child.product_combo.addItem("شن بادامی")
+    child.unit_price.setValue(350000)
+    child.manual_tare.setValue(12000)
+    child.gross_weight_input.setValue(38500)
+    child.vat_rate.setValue(10)
+    child.freight_type.setCurrentText("حمل با خودرو")
+    child.freight.setValue(2500000)
+    child.discount.setValue(0)
+    child.scale_overlay_weight.display(38500)
+    child.update_totals()
+
+    subwindow = mdi.addSubWindow(child)
+    subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
+    subwindow.setWindowFlags(
+        Qt.WindowType.SubWindow
+        | Qt.WindowType.CustomizeWindowHint
+        | Qt.WindowType.WindowTitleHint
+        | Qt.WindowType.WindowCloseButtonHint
+    )
+    subwindow.setStyleSheet(
+        "QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }"
+    )
+    subwindow.resize(900, 620)
+
+    parent.show()
+    child.show()
+    subwindow.show()
+    subwindow.move(
+        max(0, (mdi.viewport().width() - subwindow.width()) // 2),
+        max(0, (mdi.viewport().height() - subwindow.height()) // 2),
+    )
+    app.processEvents()
+    app.processEvents()
+
+    output = Path("artifacts/scale-screen-preview.png")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if not parent.grab().save(str(output), "PNG"):
+        raise RuntimeError("Could not save the scale screen preview image.")
+    print("Saved scale screen preview to {}".format(output))
+
+
+if __name__ == "__main__":
+    main()
