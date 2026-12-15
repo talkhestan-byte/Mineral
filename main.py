@@ -3389,8 +3389,8 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.information(self, "چاپ گزارش", "ابتدا یک گزارش را از درختواره انتخاب کنید.")
             return
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
-        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
-        printer.setPageOrientation(QPageLayout.Orientation.Landscape)
+        # Use the printer/dialog paper configuration directly. Explicit QPageSize
+        # calls caused the report-tree printing failure on some PyQt6 printer drivers.
         dialog = QPrintDialog(printer, self)
         dialog.setWindowTitle("چاپ گزارش")
         if dialog.exec() != QDialog.DialogCode.Accepted:
