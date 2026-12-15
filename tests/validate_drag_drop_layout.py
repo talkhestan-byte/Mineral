@@ -84,18 +84,20 @@ def main():
           document.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, cancelable:true, button:0}));
           const row = document.querySelector('[data-size-id="row:0:0"]');
           const rowRect = row.getBoundingClientRect();
+          const initialRowHeight = rowRect.height;
           const bottomCell = row.querySelector("td:last-child");
           const bottomRect = bottomCell.getBoundingClientRect();
           bottomCell.dispatchEvent(new PointerEvent("pointerdown", {
             bubbles:true, cancelable:true, button:0, clientX:bottomRect.left+bottomRect.width/2, clientY:bottomRect.bottom-1
           }));
           document.dispatchEvent(new PointerEvent("pointermove", {
-            bubbles:true, cancelable:true, button:0, clientX:bottomRect.left+bottomRect.width/2, clientY:bottomRect.bottom+19
+            bubbles:true, cancelable:true, button:0, clientX:bottomRect.left+bottomRect.width/2, clientY:bottomRect.bottom-19
           }));
           document.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, cancelable:true, button:0}));
           return JSON.stringify({
             count:nodes.length, values:values, cells:cells.length, initialCellWidth:initialCellWidth, actualCellWidth:firstCell.getBoundingClientRect().width,
             cellWidths:cells.map(node=>node.style.width),
+            initialRowHeight:initialRowHeight, actualRowHeight:row.getBoundingClientRect().height,
             rowHeights:Array.from(document.querySelectorAll('[data-size-id="row:0:0"]')).map(node=>node.style.height),
             saved:JSON.parse(window.__mineralGetLayout())
           });
@@ -137,6 +139,10 @@ def main():
         fail("Dragging the column edge inward did not reduce it below its original width: {}".format(result))
     if result.get("actualCellWidth", float("inf")) >= result.get("initialCellWidth", 0):
         fail("Chromium table layout did not visually shrink the cell below its original width: {}".format(result))
+    if row_size.get("height", float("inf")) >= result.get("initialRowHeight", 0):
+        fail("Dragging the row edge upward did not save a height below its original value: {}".format(result))
+    if result.get("actualRowHeight", float("inf")) >= result.get("initialRowHeight", 0):
+        fail("Chromium table layout did not visually reduce the row height: {}".format(result))
     if len(set(result.get("cellWidths", []))) != 1 or len(set(result.get("rowHeights", []))) != 1:
         fail("Resized dimensions were not synchronized across all three ticket copies: {}".format(result))
 
