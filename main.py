@@ -466,7 +466,7 @@ class MineralScaleWindow(QMainWindow):
         
         for widget, minimum_width in (
             (self.customer_code_input, 125),
-            (self.vehicle_combo, 150),
+            (self.vehicle_plate_input, 150),
             (self.driver_name_input, 155),
             (self.driver_phone_input, 135),
             (self.sale_type, 130),
