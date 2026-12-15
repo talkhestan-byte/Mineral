@@ -17,13 +17,13 @@ from PyQt6.QtPrintSupport import QPrinter
 
 
 def main():
-    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
-    app = QApplication.instance() or QApplication(["report-pdf-validation"])
-    print("PDF_TEST QApplication ready", flush=True)
     import main as scale_module
     print("PDF_TEST scale module imported", flush=True)
     import server_ui as server_module
     print("PDF_TEST server module imported", flush=True)
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+    app = QApplication.instance() or QApplication(["report-pdf-validation"])
+    print("PDF_TEST QApplication ready", flush=True)
 
     headers = ["تاریخ", "شماره حواله", "مشتری", "مبلغ (ریال)"]
     rows = [["۱۴۰۵/۰۹/۱۸", "۱۲۳", "مشتری آزمایشی", "۱٬۲۵۰٬۰۰۰"]]
