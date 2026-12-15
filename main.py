@@ -3249,7 +3249,10 @@ class MineralScaleWindow(QMainWindow):
         try:
             import csv
             with open(path, "w", newline="", encoding="utf-8-sig") as handle:
-                writer = csv.writer(handle, delimiter=";", quoting=csv.QUOTE_MINIMAL)
+                # RFC-4180 CSV: comma-separated and quote every field so Excel
+                # reliably places each report value in its own cell.
+                writer = csv.writer(handle, delimiter=",", quoting=csv.QUOTE_ALL,
+                                    lineterminator="\\r\\n")
                 writer.writerow([to_persian_digits(value) for value in self.current_report_headers])
                 writer.writerows([
                     [to_persian_digits(value) for value in row]
