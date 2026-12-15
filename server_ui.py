@@ -825,7 +825,7 @@ class MineralScaleWindow(QMainWindow):
         self.save_button.setObjectName("primaryButton")
         self.save_button.clicked.connect(self.save_invoice)
         self.print_button = QPushButton("چاپ")
-        self.print_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_PrinterIcon))
+        self.print_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogPrintButton))
         self.print_button.setEnabled(False)
         self.print_button.clicked.connect(self.print_last_invoice)
         self.refresh_button = QPushButton("📊 آمار روز")
