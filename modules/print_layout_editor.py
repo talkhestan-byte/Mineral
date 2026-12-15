@@ -118,9 +118,10 @@ _LAYOUT_RUNTIME = r"""
             cell.style.paddingTop = "0";
             cell.style.paddingBottom = "0";
             const financialRow = !!node.closest("table.financial");
-            cell.style.lineHeight = financialRow ? "1.15" : "1px";
+            const headerRow = !!node.closest("table.header");
+            cell.style.lineHeight = financialRow ? "1.15" : (headerRow ? "normal" : "1px");
             cell.style.verticalAlign = "middle";
-            cell.style.overflow = "hidden";
+            cell.style.overflow = headerRow ? "visible" : "hidden";
           });
         }
       }
@@ -227,9 +228,10 @@ _LAYOUT_RUNTIME = r"""
               cell.style.paddingTop = "0";
               cell.style.paddingBottom = "0";
               const financialRow = !!node.closest("table.financial");
-              cell.style.lineHeight = financialRow ? "1.15" : "1px";
+              const headerRow = !!node.closest("table.header");
+              cell.style.lineHeight = financialRow ? "1.15" : (headerRow ? "normal" : "1px");
               cell.style.verticalAlign = "middle";
-              cell.style.overflow = "hidden";
+              cell.style.overflow = headerRow ? "visible" : "hidden";
             });
           }
         });
