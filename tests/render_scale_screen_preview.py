@@ -55,6 +55,7 @@ def main():
     parent = QMainWindow()
     parent.setWindowTitle("معدن زرین ماسه")
     parent.setWindowIcon(app_module.application_icon())
+    parent.setMinimumSize(760, 520)
     parent.setGeometry(0, 0, 1366, 768)
 
     mdi = QMdiArea()
@@ -100,23 +101,29 @@ def main():
     subwindow.setStyleSheet(
         "QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }"
     )
-    subwindow.resize(900, 620)
-
     parent.show()
     child.show()
-    subwindow.show()
-    subwindow.move(
-        max(0, (mdi.viewport().width() - subwindow.width()) // 2),
-        max(0, (mdi.viewport().height() - subwindow.height()) // 2),
-    )
+    subwindow.showMaximized()
     app.processEvents()
     app.processEvents()
 
-    output = Path("artifacts/scale-screen-preview.png")
-    output.parent.mkdir(parents=True, exist_ok=True)
+    output_dir = Path("artifacts")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # Standard desktop preview, using the same maximized MDI workspace as the app.
+    output = output_dir / "scale-screen-preview.png"
     if not parent.grab().save(str(output), "PNG"):
-        raise RuntimeError("Could not save the scale screen preview image.")
-    print("Saved scale screen preview to {}".format(output))
+        raise RuntimeError("Could not save the standard scale screen preview.")
+    print("Saved standard preview to {}".format(output))
+
+    # Narrow-window preview: controls must remain reachable through scrolling,
+    # never by painting over neighboring controls.
+    parent.resize(820, 560)
+    app.processEvents()
+    small_output = output_dir / "scale-screen-preview-small.png"
+    if not parent.grab().save(str(small_output), "PNG"):
+        raise RuntimeError("Could not save the narrow scale screen preview.")
+    print("Saved narrow preview to {}".format(small_output))
 
 
 if __name__ == "__main__":
