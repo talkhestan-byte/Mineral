@@ -3867,6 +3867,11 @@ def main():
     share_menu.addAction("مشتری‌ها", lambda: child.open_invoice_sharing("customer"))
     share_menu.addAction("خودروها", lambda: child.open_invoice_sharing("vehicle"))
     subwindow = mdi.addSubWindow(child)
+
+
+    subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
+    subwindow.setWindowFlags(Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint)
+    subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #d6a52a; background: #080706; }")
     light_invoice_style = child.invoice_tab.styleSheet()
     light_scale_style = child.scale_display_frame.styleSheet()
     light_net_style = child.net_value.styleSheet()
@@ -3895,9 +3900,6 @@ def main():
     dark_theme_action.triggered.connect(lambda checked=False: apply_application_theme(True))
     apply_application_theme(False)
 
-    subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
-    subwindow.setWindowFlags(Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint)
-    subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #d6a52a; background: #080706; }")
     parent.showMaximized()
     # پنجره فرزند ثابت است؛ فقط دکمه بستن در نوار عنوان نمایش داده می‌شود.
     subwindow.setWindowFlags(
