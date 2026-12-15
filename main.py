@@ -284,9 +284,9 @@ class MineralScaleWindow(QMainWindow):
         role_title = "حسابداری" if not self.is_scale_station else "باسکول"
         self.setWindowTitle("{} | {}".format(APP_TITLE, role_title))
         self.setWindowIcon(application_icon())
-        # پنجره کاری به‌صورت غیرتمام‌صفحه و فشرده باز می‌شود.
-        self.resize(1280, 820)
-        self.setMinimumSize(760, 520)
+        # پنجره فرزند اندازه ثابت و جمع‌وجور دارد.
+        self.resize(1080, 640)
+        self.setFixedSize(1080, 640)
 
         self.current_weight = 0
         self.last_scale_weight_at = None
@@ -300,7 +300,7 @@ class MineralScaleWindow(QMainWindow):
         self.report_index = -1
 
         self.tabs = QTabWidget()
-        self.tabs.setStyleSheet("QTabBar::tab { font-size: 9pt; min-height: 36px; padding: 6px 7px; min-width: 138px; }")
+        self.tabs.setStyleSheet("QTabBar::tab { font-size: 8pt; min-height: 28px; padding: 5px 8px; min-width: 105px; }")
         self.setCentralWidget(self.tabs)
 
         # وابستگی‌های داده‌ای فرم؛ بدون افزودن یا تغییر هیچ ویجت در چیدمان صفحه.
@@ -342,56 +342,7 @@ class MineralScaleWindow(QMainWindow):
         self.scale_freshness_timer.timeout.connect(self.clear_stale_scale_weight)
         self.scale_freshness_timer.start(500)
 
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self.apply_responsive_layout()
-
-    def apply_responsive_layout(self):
-        """فشرده‌سازی واقعی فرم در عرض‌های کم، بدون نمایش نوار پیمایش."""
-        if not hasattr(self, "_responsive_info_row") or not hasattr(self, "_responsive_root_layout"):
-            return
-        width = max(1, self.width())
-        compact = width < 980
-        narrow = width < 760
-
-        self._responsive_info_row.setDirection(
-            QBoxLayout.Direction.TopToBottom if compact
-            else QBoxLayout.Direction.LeftToRight
-        )
-
-        # حداقل عرض ستون‌ها صفر است تا گریدها اجازه جمع‌شدن داشته باشند.
-        for grid_name in ("_responsive_goods_grid",):
-            grid = getattr(self, grid_name, None)
-            if grid is not None:
-                for column in range(4):
-                    grid.setColumnMinimumWidth(column, 0)
-
-        scale = 0.82 if narrow else (0.90 if compact else 1.0)
-        label_pt = 8 if narrow else (9 if compact else 10)
-        input_pt = 9 if narrow else (10 if compact else 11)
-        control_h = 27 if narrow else (30 if compact else 36)
-        label_h = 16 if narrow else (18 if compact else 22)
-        spacing = 5 if compact else 12
-        self._responsive_root_layout.setSpacing(spacing)
-        self.invoice_tab.setStyleSheet(self._responsive_invoice_base_style + """
-            QLabel { font-size: %dpt; min-height: %dpx; padding: 0px 2px; }
-            QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
-                font-size: %dpt; min-height: %dpx; max-height: %dpx;
-                padding: 2px 4px; border-radius: 6px;
-            }
-            QPushButton { font-size: %dpt; min-height: %dpx; max-height: %dpx; padding: 2px 6px; }
-            QGroupBox { font-size: %dpt; margin-top: 7px; padding: 7px 6px 6px 6px; }
-            QLabel#pageTitle { font-size: %dpt; min-height: %dpx; padding: 4px 8px; }
-            QLabel#totalAmount { font-size: %dpt; min-height: 0px; }
-        """ % (label_pt, label_h, input_pt, control_h, control_h + 4,
-               label_pt, control_h + 3, label_pt, 13 if narrow else 16,
-               30 if narrow else 38, 13 if narrow else 16))
-
-        # نمایشگر وزن خالص و مبلغ کل برجسته می‌ماند؛ فقط قاب‌های ورودی جمع می‌شوند.
-        if hasattr(self, "scale_display_frame"):
-            self.scale_display_frame.setMinimumSize(92 if compact else 140, 48 if compact else 58)
-        if hasattr(self, "invoice_tab"):
-            self.invoice_tab.updateGeometry()
+    # پنجره فرزند ثابت است و با تغییر اندازه، چیدمان داخلی جابه‌جا نمی‌شود.
 
     def ensure_default_products(self):
         defaults = [
@@ -411,47 +362,47 @@ class MineralScaleWindow(QMainWindow):
         # فرم مستقیماً در پنجره قرار می‌گیرد؛ بدون نوار اسکرول.
         self.invoice_tab.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         outer_layout = QVBoxLayout(self.invoice_tab)
-        outer_layout.setContentsMargins(14, 12, 14, 12)
-        outer_layout.setSpacing(10)
+        outer_layout.setContentsMargins(8, 6, 8, 6)
+        outer_layout.setSpacing(4)
 
 
         invoice_content = QWidget()
         invoice_content.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         root = QVBoxLayout(invoice_content)
-        root.setContentsMargins(10, 8, 10, 8)
-        root.setSpacing(12)
+        root.setContentsMargins(6, 4, 6, 4)
+        root.setSpacing(6)
         # بدون نوار پیمایش؛ خود چیدمان با تغییر عرض پنجره فشرده و بازچینی می‌شود.
         outer_layout.addWidget(invoice_content)
         
         self.invoice_tab.setStyleSheet("""
             QWidget { color: #203247; }
-            QLabel { font-size: 10pt; font-weight: 500; padding: 1px 3px; min-height: 22px; }
-            QWidget#invoiceHeader { background: #173b5e; border-radius: 12px; }
-            QLabel#pageTitle { font-size: 16pt; font-weight: 800; color: #ffffff; padding: 10px 14px; min-height: 42px; }
-            QLabel#sectionTitle { font-size: 10pt; font-weight: 700; color: #234a6d; padding: 0px 3px; min-height: 20px; }
-            QLabel#totalAmount { font-size: 16pt; font-weight: 800; color: #087a55; }
+            QLabel { font-size: 9pt; font-weight: 500; padding: 0px 2px; min-height: 18px; }
+            QWidget#invoiceHeader { background: #173b5e; border-radius: 10px; }
+            QLabel#pageTitle { font-size: 13pt; font-weight: 800; color: #ffffff; padding: 5px 10px; min-height: 32px; }
+            QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #234a6d; padding: 0px 2px; min-height: 17px; }
+            QLabel#totalAmount { font-size: 15pt; font-weight: 800; color: #087a55; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
-                font-size: 11pt; min-height: 34px; max-height: 38px;
-                padding: 5px 9px; border: 1px solid #b9c9d9; border-radius: 8px; background: #ffffff;
+                font-size: 9pt; min-height: 27px; max-height: 30px;
+                padding: 3px 6px; border: 1px solid #b9c9d9; border-radius: 7px; background: #ffffff;
             }
             QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3985bd; }
             QPushButton {
-                font-size: 10pt; font-weight: 700; min-height: 38px; max-height: 42px;
-                padding: 6px 12px; border: 1px solid #c5d2df; border-radius: 8px; background: #eaf0f6;
+                font-size: 9pt; font-weight: 700; min-height: 29px; max-height: 32px;
+                padding: 3px 8px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
             }
             QPushButton:hover { background: #dce9f5; }
             QPushButton#primaryButton { background: #1267a8; color: white; border: 1px solid #0e568f; }
             QPushButton#primaryButton:hover { background: #0e568f; }
             QGroupBox {
-                font-size: 11pt; font-weight: 800; color: #173b5e; margin-top: 12px;
-                padding: 14px 12px 12px 12px; border: 1px solid #c8d7e5; border-top: 3px solid #2b79b9;
+                font-size: 9pt; font-weight: 800; color: #173b5e; margin-top: 8px;
+                padding: 8px 8px 7px 8px; border: 1px solid #c8d7e5; border-top: 3px solid #2b79b9;
                 border-radius: 12px; background: #ffffff;
             }
             QGroupBox::title { subcontrol-origin: margin; right: 14px; padding: 0 8px; }
             QTabWidget::pane { border: 1px solid #cbd8e5; border-radius: 8px; background: #f3f6fa; }
             QTabBar::tab { background: #e5edf5; color: #29445e; border: 1px solid #cbd8e5;
                 border-bottom: none; border-top-left-radius: 8px; border-top-right-radius: 8px;
-                padding: 10px 16px; min-height: 38px; font-size: 10pt; font-weight: 700; }
+                padding: 6px 10px; min-height: 28px; font-size: 8pt; font-weight: 700; }
             QTabBar::tab:selected { background: #ffffff; color: #1267a8; border-top: 3px solid #1267a8; }
         """)
 
@@ -588,14 +539,14 @@ class MineralScaleWindow(QMainWindow):
         customer_box = QGroupBox("👥  اطلاعات مشتری و خودرو")
         customer_box.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         customer_box_layout = QVBoxLayout(customer_box)
-        customer_box_layout.setContentsMargins(10, 12, 10, 8)
+        customer_box_layout.setContentsMargins(7, 7, 7, 5)
         customer_box_layout.addWidget(top_widget)
 
         # --- بخش توزین ---
         weigh_box = QGroupBox("⚖️  ایستگاه توزین")
         weigh_box.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         weigh_layout = QGridLayout(weigh_box)
-        weigh_layout.setContentsMargins(5, 3, 5, 3)
+        weigh_layout.setContentsMargins(4, 2, 4, 2)
         weigh_layout.setHorizontalSpacing(6)
         weigh_layout.setVerticalSpacing(3)
         
@@ -667,7 +618,7 @@ class MineralScaleWindow(QMainWindow):
 
         weigh_layout.setColumnStretch(2, 1)
         info_row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
-        info_row.setSpacing(12)
+        info_row.setSpacing(8)
         self._responsive_info_row = info_row
         info_row.addWidget(customer_box, 3)
         info_row.addWidget(weigh_box, 2)
@@ -677,7 +628,7 @@ class MineralScaleWindow(QMainWindow):
         goods_box = QGroupBox("🧱  مصالح و محاسبه مبلغ")
         goods_box.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         goods = QGridLayout(goods_box)
-        goods.setContentsMargins(5, 3, 5, 3)
+        goods.setContentsMargins(4, 2, 4, 2)
         goods.setHorizontalSpacing(6)
         goods.setVerticalSpacing(3)
         
@@ -775,9 +726,6 @@ class MineralScaleWindow(QMainWindow):
         root.addWidget(goods_box)
         
         root.addStretch(1)
-        self._responsive_root_layout = root
-        self._responsive_invoice_base_style = self.invoice_tab.styleSheet()
-
         # --- دکمه‌های عملیات ---
         actions = QGridLayout()
         actions.setContentsMargins(1, 3, 1, 1)
@@ -3743,11 +3691,20 @@ def main():
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
-    subwindow.setMinimumSize(760, 520)
     parent.showMaximized()
+    # پنجره فرزند ثابت است؛ فقط دکمه بستن در نوار عنوان نمایش داده می‌شود.
+    subwindow.setWindowFlags(
+        Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint |
+        Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint
+    )
+    subwindow.setFixedSize(1100, 670)
     child.show()
-    subwindow.showMaximized()
-    # فرم اصلی فضای کاری را کامل می‌گیرد تا چیدمان جدید نفس کافی داشته باشد.
+    mdi_width = mdi.viewport().width()
+    mdi_height = mdi.viewport().height()
+    subwindow.move(max(0, (mdi_width - subwindow.width()) // 2),
+                   max(0, (mdi_height - subwindow.height()) // 2))
+    subwindow.show()
+    # اندازه و موقعیت پنجره فرزند ثابت است؛ بدون کمینه/بیشینه‌سازی.
     logging.info("Entering Qt event loop")
     sys.exit(app.exec())
 
