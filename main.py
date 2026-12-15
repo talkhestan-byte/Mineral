@@ -368,23 +368,23 @@ class MineralScaleWindow(QMainWindow):
         invoice_content.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         root = QVBoxLayout(invoice_content)
         root.setContentsMargins(8, 4, 8, 4)
-        root.setSpacing(3)
+        root.setSpacing(4)
         outer_layout.addWidget(invoice_content)
         
         self.invoice_tab.setStyleSheet("""
             QWidget { color: #243449; }
-            QLabel { font-size: 8pt; font-weight: 500; padding: 0px 2px; min-height: 16px; }
+            QLabel { font-size: 9pt; font-weight: 500; padding: 0px 2px; min-height: 18px; }
             QLabel#pageTitle { font-size: 11pt; font-weight: 700; color: #111111; padding: 0px 3px; min-height: 22px; } 
             QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #234a6d; padding: 0px 3px; min-height: 18px; }
             QLabel#totalAmount { font-size: 16pt; font-weight: 800; color: #087a55; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
-                font-size: 9pt; min-height: 25px; max-height: 28px;
-                padding: 2px 6px; border: 1px solid #c8d3df; border-radius: 6px; background: #ffffff;
+                font-size: 10pt; min-height: 27px; max-height: 30px;
+                padding: 3px 7px; border: 1px solid #c8d3df; border-radius: 6px; background: #ffffff;
             }
             QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3985bd; }
             QPushButton {
-                font-size: 8pt; font-weight: 600; min-height: 27px; max-height: 30px;
-                padding: 4px 8px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
+                font-size: 9pt; font-weight: 600; min-height: 29px; max-height: 32px;
+                padding: 4px 10px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
             }
             QPushButton:hover { background: #dce9f5; }
             QPushButton#primaryButton { background: #1769aa; color: white; border: 1px solid #12598f; }
@@ -431,10 +431,10 @@ class MineralScaleWindow(QMainWindow):
         top.setContentsMargins(0, 4, 0, 4)
         top.setHorizontalSpacing(4)
         top.setVerticalSpacing(3)
-        top.setColumnMinimumWidth(0, 175)
-        top.setColumnMinimumWidth(1, 82)
-        top.setColumnMinimumWidth(2, 175)
-        top.setColumnMinimumWidth(3, 82)
+        top.setColumnMinimumWidth(0, 165)
+        top.setColumnMinimumWidth(1, 100)
+        top.setColumnMinimumWidth(2, 165)
+        top.setColumnMinimumWidth(3, 100)
 
 
         self.customer_combo = QComboBox()
@@ -464,9 +464,14 @@ class MineralScaleWindow(QMainWindow):
         self.driver_phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
         
-        for widget in (self.customer_code_input, self.vehicle_combo, self.driver_name_input,
-                       self.driver_phone_input, self.sale_type):
-            widget.setMinimumWidth(165)
+        for widget, minimum_width in (
+            (self.customer_code_input, 125),
+            (self.vehicle_combo, 150),
+            (self.driver_name_input, 155),
+            (self.driver_phone_input, 135),
+            (self.sale_type, 130),
+        ):
+            widget.setMinimumWidth(minimum_width)
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
@@ -532,8 +537,8 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.setHorizontalSpacing(6)
         weigh_layout.setVerticalSpacing(3)
         
-        weigh_layout.setColumnMinimumWidth(0, 160)
-        weigh_layout.setColumnMinimumWidth(2, 130)
+        weigh_layout.setColumnMinimumWidth(0, 135)
+        weigh_layout.setColumnMinimumWidth(2, 150)
 
         self.net_value = QLabel("—")
         self.net_value.setStyleSheet("font-size: 13pt; font-weight: 700; color: #176b45;")
@@ -543,10 +548,10 @@ class MineralScaleWindow(QMainWindow):
         self.manual_tare.setRange(0, 1000000)
         self.manual_tare.setSpecialValueText(" ")
         self.manual_tare.setSuffix("")
-        self.manual_tare.setMinimumWidth(125)
-        self.manual_tare.setMaximumWidth(16777215)
-        self.manual_tare.setMinimumHeight(27)
-        self.manual_tare.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.manual_tare.setMinimumWidth(115)
+        self.manual_tare.setMaximumWidth(145)
+        self.manual_tare.setMinimumHeight(29)
+        self.manual_tare.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.manual_tare.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.manual_tare.setReadOnly(True)
         self.manual_tare.setToolTip("وزن خالی فقط از مشخصات خودروی انتخاب‌شده در صفحه خودروها خوانده می‌شود.")
@@ -557,10 +562,10 @@ class MineralScaleWindow(QMainWindow):
         self.gross_weight_input.setRange(0, 1000000)
         self.gross_weight_input.setSpecialValueText(" ")
         self.gross_weight_input.setSuffix("")
-        self.gross_weight_input.setMinimumWidth(125)
-        self.gross_weight_input.setMaximumWidth(16777215)
-        self.gross_weight_input.setMinimumHeight(27)
-        self.gross_weight_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.gross_weight_input.setMinimumWidth(115)
+        self.gross_weight_input.setMaximumWidth(145)
+        self.gross_weight_input.setMinimumHeight(29)
+        self.gross_weight_input.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.gross_weight_input.setReadOnly(True)
         self.gross_weight_input.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.gross_weight_input.setToolTip("وزن پر فقط از ورودی باسکول دریافت می‌شود و ورود دستی غیرفعال است.")
@@ -670,9 +675,16 @@ class MineralScaleWindow(QMainWindow):
         
         for widget in (self.product_combo, self.unit_price, self.goods_amount_with_vat,
                        self.vat_rate, self.freight_type, self.freight, self.discount):
-            widget.setMinimumWidth(155)
+            widget.setMinimumWidth(130)
             widget.setMaximumWidth(16777215)
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.product_combo.setMinimumWidth(150)
+        self.unit_price.setMinimumWidth(155)
+        self.goods_amount_with_vat.setMinimumWidth(155)
+        self.vat_rate.setMinimumWidth(105)
+        self.freight_type.setMinimumWidth(145)
+        self.freight.setMinimumWidth(145)
+        self.discount.setMinimumWidth(145)
 
         goods.addWidget(QLabel("🧱 مصالح:"), 0, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         goods.addWidget(self.product_combo, 0, 2)
@@ -3667,9 +3679,14 @@ def main():
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
     subwindow.resize(900, 620)
     subwindow.setMinimumSize(860, 580)
+    parent.showMaximized()
     child.show()
-    parent.show()
     subwindow.show()
+    # پنجره کاری در مرکز فضای تمام‌صفحه قرار بگیرد و اندازه مستقل خود را حفظ کند.
+    subwindow.move(
+        max(0, (mdi.viewport().width() - subwindow.width()) // 2),
+        max(0, (mdi.viewport().height() - subwindow.height()) // 2)
+    )
     logging.info("Entering Qt event loop")
     sys.exit(app.exec())
 
