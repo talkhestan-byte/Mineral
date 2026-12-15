@@ -3088,6 +3088,8 @@ class MineralScaleWindow(QMainWindow):
                    or payload.get("created_at") or row.get("created_at") or "")
 
     def render_selected_report(self, tree):
+        self.current_monthly_records = []
+        self.current_monthly_range = None
         item = tree.currentItem()
         key = item.data(0, Qt.ItemDataRole.UserRole) if item else None
         if not key:
@@ -3132,6 +3134,8 @@ class MineralScaleWindow(QMainWindow):
         for row in self.report_rows:
             payload = self.report_payload(row)
             created_jalali = self.case_business_jalali_date(row, payload)
+            if created_jalali is None:
+                continue
             if key == "daily":
                 if created_jalali != selected_date:
                     continue
