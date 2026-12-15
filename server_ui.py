@@ -3429,8 +3429,8 @@ class MineralScaleWindow(QMainWindow):
             document = self._build_current_report_document()
             printer = QPrinter(QPrinter.PrinterMode.HighResolution)
             printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
-            printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
-            printer.setPageOrientation(QPageLayout.Orientation.Landscape)
+            # Keep the PDF printer on its native page configuration; do not
+            # construct a QPageSize object for the report-tree export path.
             printer.setOutputFileName(path)
             # Let the accepted QPrinter paper settings control pagination; avoid
             # a second, manually constructed document page-size object.
