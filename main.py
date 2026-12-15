@@ -3691,16 +3691,11 @@ def main():
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint)
     subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
-    subwindow.resize(1100, 700)
-    subwindow.setMinimumSize(1000, 660)
+    subwindow.setMinimumSize(1080, 700)
     parent.showMaximized()
     child.show()
-    subwindow.show()
-    # پنجره کاری در مرکز فضای تمام‌صفحه قرار بگیرد و اندازه مستقل خود را حفظ کند.
-    subwindow.move(
-        max(0, (mdi.viewport().width() - subwindow.width()) // 2),
-        max(0, (mdi.viewport().height() - subwindow.height()) // 2)
-    )
+    subwindow.showMaximized()
+    # فرم اصلی فضای کاری را کامل می‌گیرد تا چیدمان جدید نفس کافی داشته باشد.
     logging.info("Entering Qt event loop")
     sys.exit(app.exec())
 
