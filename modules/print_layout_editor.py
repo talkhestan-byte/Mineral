@@ -272,6 +272,12 @@ def _layout_json():
         try:
             value = json.loads(raw)
             if isinstance(value, dict) and value:
+                # The new template has a permanent 50% compact-height baseline.
+                # Do not let old per-install row-height overrides undo that baseline.
+                value = {
+                    key: item for key, item in value.items()
+                    if not (key.startswith("__size__:") and isinstance(item, dict) and "height" in item)
+                }
                 _write_layout_file(value)
                 return value
         except (TypeError, ValueError, OSError):
