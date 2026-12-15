@@ -377,22 +377,25 @@ class MineralScaleWindow(QMainWindow):
         self.invoice_tab.setStyleSheet("""
             QWidget { color: #203247; }
             QLabel { font-size: 9pt; font-weight: 500; padding: 0px 2px; min-height: 18px; }
-            QWidget#invoiceHeader { background: #173b5e; border-radius: 10px; }
-            QLabel#pageTitle { font-size: 13pt; font-weight: 800; color: #ffffff; padding: 5px 10px; min-height: 32px; }
+            QWidget#invoiceHeader { background: #9fc5e5; border: 1px solid #6f9fc8; border-radius: 10px; }
+            QLabel#pageTitle { font-size: 13pt; font-weight: 800; color: #173b5e; padding: 5px 10px; min-height: 32px; }
             QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #234a6d; padding: 0px 2px; min-height: 17px; }
-            QLabel#totalAmount { font-size: 15pt; font-weight: 800; color: #087a55; }
+            QLabel#totalAmount { font-size: 18pt; font-weight: 900; color: #087a55; padding: 1px 5px; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
                 font-size: 9pt; min-height: 27px; max-height: 30px;
                 padding: 3px 6px; border: 1px solid #b9c9d9; border-radius: 7px; background: #ffffff;
             }
             QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3985bd; }
             QPushButton {
-                font-size: 9pt; font-weight: 700; min-height: 29px; max-height: 32px;
-                padding: 3px 8px; border: 1px solid #c5d2df; border-radius: 7px; background: #eaf0f6;
+                font-size: 8pt; font-weight: 800; min-height: 26px; max-height: 28px;
+                padding: 2px 6px; border: 1px solid #8da9c2; border-bottom: 2px solid #6f8da8;
+                border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #d9e7f3);
             }
-            QPushButton:hover { background: #dce9f5; }
-            QPushButton#primaryButton { background: #1267a8; color: white; border: 1px solid #0e568f; }
-            QPushButton#primaryButton:hover { background: #0e568f; }
+            QPushButton:hover { background: #c9e2f8; border-color: #4c87b8; }
+            QPushButton:pressed { background: #b6d2e9; border-bottom: 1px solid #6f8da8; padding-top: 3px; }
+            QPushButton#primaryButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #398bc7, stop:1 #1769a5); color: white; border: 1px solid #155b91; border-bottom: 2px solid #104a77; }
+            QPushButton#primaryButton:hover { background: #4b9bd5; }
+            QPushButton#primaryButton:pressed { background: #155b91; border-bottom: 1px solid #104a77; }
             QGroupBox {
                 font-size: 9pt; font-weight: 800; color: #173b5e; margin-top: 8px;
                 padding: 8px 8px 7px 8px; border: 1px solid #c8d7e5; border-top: 3px solid #2b79b9;
@@ -513,8 +516,8 @@ class MineralScaleWindow(QMainWindow):
 
 
         # ردیف سوم
-        top.addWidget(QLabel("💳 نوع فروش:"), 2, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.sale_type, 2, 2)
+        top.addWidget(QLabel("💳 نوع فروش:"), 1, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.sale_type, 1, 2)
 
 
         # ردیف چهارم (مقصد و نام مشتری) - اصلاح‌شده
@@ -554,7 +557,7 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.setColumnMinimumWidth(2, 0)
 
         self.net_value = QLabel("—")
-        self.net_value.setStyleSheet("font-size: 13pt; font-weight: 700; color: #176b45;")
+        self.net_value.setStyleSheet("font-size: 16pt; font-weight: 900; color: #176b45; padding: 1px 4px;")
         
         self.manual_tare = QSpinBox()
         self.manual_tare.setLocale(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
@@ -585,22 +588,25 @@ class MineralScaleWindow(QMainWindow):
         self.gross_weight_input.valueChanged.connect(self.update_totals)
         
         self.reset_button = QPushButton("🔄 توزین جدید")
-        self.reset_button.setMinimumWidth(112)
-        self.reset_button.setMinimumHeight(28)
+        self.reset_button.setMinimumWidth(88)
+        self.reset_button.setMaximumWidth(104)
+        self.reset_button.setMinimumHeight(25)
+        self.reset_button.setMaximumHeight(27)
         self.reset_button.clicked.connect(self.reset_weighing)
 
         self.scale_display_frame = QFrame()
         self.scale_display_frame.setObjectName("scaleDisplayFrame")
-        self.scale_display_frame.setMinimumSize(92, 48)
-        self.scale_display_frame.setMaximumSize(170, 68)
+        self.scale_display_frame.setMinimumSize(150, 62)
+        self.scale_display_frame.setMaximumSize(190, 78)
         self.scale_display_frame.setStyleSheet("""
             QFrame#scaleDisplayFrame { background: #101a17; border: 2px solid #42584b; border-radius: 9px; }
             QLCDNumber { background: transparent; color: #d9ff55; border: none; }
         """)
         display_layout = QVBoxLayout(self.scale_display_frame)
-        display_layout.setContentsMargins(8, 5, 8, 5)
+        display_layout.setContentsMargins(10, 7, 10, 7)
         self.scale_overlay_weight = QLCDNumber(self.scale_display_frame)
         self.scale_overlay_weight.setDigitCount(5)
+        self.scale_overlay_weight.setMinimumHeight(42)
         self.scale_overlay_weight.setSegmentStyle(QLCDNumber.SegmentStyle.Flat)
         self.scale_overlay_weight.setMode(QLCDNumber.Mode.Dec)
         self.scale_overlay_weight.setSmallDecimalPoint(False)
@@ -728,9 +734,9 @@ class MineralScaleWindow(QMainWindow):
         root.addStretch(1)
         # --- دکمه‌های عملیات ---
         actions = QGridLayout()
-        actions.setContentsMargins(1, 3, 1, 1)
-        actions.setHorizontalSpacing(6)
-        actions.setVerticalSpacing(6)
+        actions.setContentsMargins(1, 2, 1, 0)
+        actions.setHorizontalSpacing(4)
+        actions.setVerticalSpacing(0)
         
         self.save_button = QPushButton("💾 ثبت و ذخیره فاکتور")
         self.save_button.setObjectName("primaryButton")
@@ -751,10 +757,10 @@ class MineralScaleWindow(QMainWindow):
         footer_buttons = (self.save_button, self.print_button, self.print_template_button,
                           self.refresh_button, self.previous_invoice_button, self.next_invoice_button)
         for index, button in enumerate(footer_buttons):
-            button.setMinimumHeight(28)
-            button.setMaximumHeight(30)
+            button.setMinimumHeight(25)
+            button.setMaximumHeight(27)
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            actions.addWidget(button, index // 3, index % 3)
+            actions.addWidget(button, 0, index)
         root.addLayout(actions)
         
         self.customer_combo.currentIndexChanged.connect(self.product_changed)
