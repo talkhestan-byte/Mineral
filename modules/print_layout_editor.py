@@ -182,11 +182,16 @@ _LAYOUT_RUNTIME = r"""
     document.addEventListener("pointermove", function (event) {
       if (resizing) {
         const delta = (resizing.axis === "width" ? event.clientX : event.clientY) - resizing.start;
-        const value = Math.max(12, Math.round((resizing.original + delta) * 10) / 10);
+        // Do not impose the old 12px floor: users must be able to reduce
+        // dimensions below the template defaults. Keep 1px so the edge remains grabbable.
+        const value = Math.max(1, Math.round((resizing.original + delta) * 10) / 10);
         const size = saved[resizing.key] || {};
         size[resizing.axis] = value;
         saved[resizing.key] = size;
         document.querySelectorAll('[data-size-id="' + resizing.id + '"]').forEach(function (node) {
+          node.style.boxSizing = "border-box";
+          node.style.minWidth = "0";
+          node.style.minHeight = "0";
           node.style[resizing.axis] = value + "px";
         });
         return;
