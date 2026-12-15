@@ -460,38 +460,38 @@ class MineralScaleWindow(QMainWindow):
         outer_layout.addWidget(invoice_content)
         
         self.invoice_tab.setStyleSheet("""
-            QWidget { color: #203247; }
+            QWidget { color: #fff3c4; }
             QLabel { font-size: 9pt; font-weight: 500; padding: 0px 2px; min-height: 18px; }
-            QWidget#invoiceHeader { background: #9fc5e5; border: 1px solid #6f9fc8; border-radius: 10px; }
-            QLabel#pageTitle { font-size: 13pt; font-weight: 800; color: #173b5e; padding: 5px 10px; min-height: 32px; }
-            QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #234a6d; padding: 0px 2px; min-height: 17px; }
-            QLabel#totalAmount { font-size: 18pt; font-weight: 900; color: #087a55; padding: 1px 5px; }
+            QWidget#invoiceHeader { background: #302306; border: 1px solid #d6a52a; border-radius: 10px; }
+            QLabel#pageTitle { font-size: 13pt; font-weight: 800; color: #f2d36e; padding: 5px 10px; min-height: 32px; }
+            QLabel#sectionTitle { font-size: 9pt; font-weight: 700; color: #e6bd4b; padding: 0px 2px; min-height: 17px; }
+            QLabel#totalAmount { font-size: 18pt; font-weight: 900; color: #ffe18a; padding: 1px 5px; }
             QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
                 font-size: 9pt; min-height: 27px; max-height: 30px;
-                padding: 3px 6px; border: 1px solid #b9c9d9; border-radius: 7px; background: #ffffff;
+                padding: 3px 6px; border: 1px solid #bd9228; border-radius: 7px; background: #0b0906;
             }
-            QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #3985bd; }
+            QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 2px solid #ffe18a; }
             QPushButton {
                 font-size: 8pt; font-weight: 800; min-height: 26px; max-height: 28px;
-                padding: 2px 6px; border: 1px solid #8da9c2; border-bottom: 2px solid #6f8da8;
-                border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #ffffff, stop:1 #d9e7f3);
+                padding: 2px 6px; border: 1px solid #bd9228; border-bottom: 2px solid #d6a52a;
+                border-radius: 6px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0b0906, stop:1 #211a0d);
             }
-            QPushButton:hover { background: #c9e2f8; border-color: #4c87b8; }
-            QPushButton:pressed { background: #b6d2e9; border-bottom: 1px solid #6f8da8; padding-top: 3px; }
-            QPushButton#primaryButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #398bc7, stop:1 #1769a5); color: white; border: 1px solid #155b91; border-bottom: 2px solid #104a77; }
+            QPushButton:hover { background: #4a3508; border-color: #ffe18a; }
+            QPushButton:pressed { background: #17130b; border-bottom: 1px solid #d6a52a; padding-top: 3px; }
+            QPushButton#primaryButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff0a8, stop:1 #a87508); color: white; border: 1px solid #d6a52a; border-bottom: 2px solid #95670b; }
             QPushButton#primaryButton:hover { background: #4b9bd5; }
-            QPushButton#primaryButton:pressed { background: #155b91; border-bottom: 1px solid #104a77; }
+            QPushButton#primaryButton:pressed { background: #d6a52a; border-bottom: 1px solid #95670b; }
             QGroupBox {
-                font-size: 9pt; font-weight: 800; color: #173b5e; margin-top: 6px;
-                padding: 6px 5px 5px 5px; border: 1px solid #c8d7e5; border-top: 3px solid #2b79b9;
-                border-radius: 12px; background: #ffffff;
+                font-size: 9pt; font-weight: 800; color: #f2d36e; margin-top: 6px;
+                padding: 6px 5px 5px 5px; border: 1px solid #9c7415; border-top: 3px solid #d6a52a;
+                border-radius: 12px; background: #0b0906;
             }
             QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top right; right: 10px; padding: 0 5px; }
-            QTabWidget::pane { border: 1px solid #cbd8e5; border-radius: 8px; background: #f3f6fa; }
-            QTabBar::tab { background: #e5edf5; color: #29445e; border: 1px solid #cbd8e5;
+            QTabWidget::pane { border: 1px solid #9c7415; border-radius: 8px; background: #17130b; }
+            QTabBar::tab { background: #302306; color: #ffe39a; border: 1px solid #9c7415;
                 border-bottom: none; border-top-left-radius: 8px; border-top-right-radius: 8px;
                 padding: 6px 10px; min-height: 28px; font-size: 8pt; font-weight: 700; }
-            QTabBar::tab:selected { background: #ffffff; color: #1267a8; border-top: 3px solid #1267a8; }
+            QTabBar::tab:selected { background: #0b0906; color: #f2d36e; border-top: 3px solid #f2d36e; }
         """)
 
 
@@ -644,7 +644,7 @@ class MineralScaleWindow(QMainWindow):
         weigh_layout.setColumnMinimumWidth(2, 0)
 
         self.net_value = QLabel("—")
-        self.net_value.setStyleSheet("font-size: 16pt; font-weight: 900; color: #176b45; padding: 1px 4px;")
+        self.net_value.setStyleSheet("font-size: 16pt; font-weight: 900; color: #ffe18a; padding: 1px 4px;")
         
         self.manual_tare = QSpinBox()
         self.manual_tare.setLocale(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
@@ -687,8 +687,8 @@ class MineralScaleWindow(QMainWindow):
         self.scale_display_frame.setMaximumSize(310, 124)
         self.scale_display_frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.scale_display_frame.setStyleSheet("""
-            QFrame#scaleDisplayFrame { background: #101a17; border: 3px solid #526b59; border-radius: 12px; }
-            QLCDNumber { background: transparent; color: #d9ff55; border: none; }
+            QFrame#scaleDisplayFrame { background: #050505; border: 3px solid #d6a52a; border-radius: 12px; }
+            QLCDNumber { background: transparent; color: #ffe18a; border: none; }
         """)
         display_layout = QVBoxLayout(self.scale_display_frame)
         display_layout.setContentsMargins(12, 8, 12, 8)
@@ -3869,7 +3869,7 @@ def main():
     subwindow = mdi.addSubWindow(child)
     subwindow.setWindowTitle("پنجره کاری توزین و صدور بارنامه")
     subwindow.setWindowFlags(Qt.WindowType.SubWindow | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowCloseButtonHint)
-    subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #526579; background: #ffffff; }")
+    subwindow.setStyleSheet("QMdiSubWindow { border: 2px solid #d6a52a; background: #080706; }")
     parent.showMaximized()
     # پنجره فرزند ثابت است؛ فقط دکمه بستن در نوار عنوان نمایش داده می‌شود.
     subwindow.setWindowFlags(
