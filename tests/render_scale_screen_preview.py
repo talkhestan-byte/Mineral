@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import Qt, QLocale
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QFont, QFontDatabase
 from PyQt6.QtWidgets import QApplication, QMainWindow, QMdiArea, QLabel
 
 import main as app_module
@@ -32,7 +32,15 @@ def main():
     app.setApplicationName("Mineral Zarin UI Preview")
     QLocale.setDefault(QLocale(QLocale.Language.Persian, QLocale.Country.Iran))
     app.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-    app.setFont(QFont("Tahoma", 10))
+    available_fonts = {name.casefold(): name for name in QFontDatabase.families()}
+    preview_font = (
+        available_fonts.get("tahoma")
+        or available_fonts.get("segoe ui")
+        or available_fonts.get("arial")
+        or "sans-serif"
+    )
+    app.setFont(QFont(preview_font, 10))
+    print("Preview font: {}".format(preview_font))
 
     parent = QMainWindow()
     parent.setWindowTitle("معدن زرین ماسه")
