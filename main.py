@@ -2993,11 +2993,14 @@ class MineralScaleWindow(QMainWindow):
         buttons = QHBoxLayout()
         export_btn = QPushButton("خروجی اکسل گزارش")
         export_btn.clicked.connect(self.export_report_csv)
+        pdf_btn = QPushButton("خروجی PDF گزارش")
+        pdf_btn.clicked.connect(self.export_report_pdf)
         print_btn = QPushButton("چاپ گزارش")
         print_btn.clicked.connect(self.print_report_window)
         close_btn = QPushButton("بستن")
         close_btn.clicked.connect(dialog.accept)
         buttons.addWidget(export_btn)
+        buttons.addWidget(pdf_btn)
         buttons.addWidget(print_btn)
         buttons.addStretch(1)
         buttons.addWidget(close_btn)
@@ -3266,6 +3269,36 @@ class MineralScaleWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "خطا در خروجی اکسل", str(exc))
 
+    def _build_current_report_document(self):
+        headers = list(getattr(self, "current_report_headers", []) or [])
+        rows = list(getattr(self, "current_report_rows", []) or [])
+        if not headers:
+            raise ValueError("ابتدا یک گزارش را از درختواره انتخاب کنید.")
+        title = html_lib.escape(self.report_window_title.text())
+        parts = [
+            '<html><head><meta charset="utf-8"><style>'
+            '@page{size:A4 landscape;margin:8mm}'
+            'body{font-family:Tahoma;direction:rtl;color:#172033;font-size:9pt}'
+            'h3{text-align:center;margin:0 0 10px 0}'
+            'table{width:100%;border-collapse:collapse;table-layout:auto}'
+            'th{background:#e8eef3;font-weight:bold}'
+            'th,td{border:1px solid #667788;padding:4px 3px;text-align:center;'
+            'vertical-align:middle;overflow-wrap:anywhere}'
+            '</style></head><body dir="rtl"><h3>{}</h3><table>'.format(title)
+        ]
+        parts.append("<thead><tr>" + "".join(
+            "<th>{}</th>".format(html_lib.escape(to_persian_digits(str(value)))) for value in headers
+        ) + "</tr></thead><tbody>")
+        for row in rows:
+            parts.append("<tr>" + "".join(
+                "<td>{}</td>".format(html_lib.escape(to_persian_digits(str(value)))) for value in row
+            ) + "</tr>")
+        parts.append("</tbody></table></body></html>")
+        document = QTextDocument()
+        document.setDefaultFont(QFont("Tahoma", 8))
+        document.setHtml("".join(parts))
+        return document
+
     def print_report_window(self):
         if not getattr(self, "current_report_headers", None):
             QMessageBox.information(self, "چاپ گزارش", "ابتدا یک گزارش را از درختواره انتخاب کنید.")
@@ -3277,34 +3310,45 @@ class MineralScaleWindow(QMainWindow):
         dialog.setWindowTitle("چاپ گزارش")
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
+        try:
+            document = self._build_current_report_document()
+            page_rect = printer.pageRect(QPrinter.Unit.Point)
+            document.setPageSize(page_rect.size())
+            document.print_(printer)
+            if printer.printerState() == QPrinter.PrinterState.Error:
+                raise RuntimeError("درایور چاپگر خطا برگرداند و کار چاپ ثبت نشد.")
+            QMessageBox.information(self, "چاپ گزارش", "گزارش برای چاپ به چاپگر انتخاب‌شده ارسال شد.")
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در چاپ گزارش", str(exc))
 
-        headers = self.current_report_headers
-        rows = self.current_report_rows
-        title = html_lib.escape(self.report_window_title.text())
-        html = [
-            '<html><head><meta charset="utf-8"><style>'
-            '@page{size:A4 landscape;margin:8mm}'
-            'body{font-family:Tahoma;direction:rtl;color:#172033;font-size:9pt}'
-            'h3{text-align:center;margin:0 0 10px 0}'
-            'table{width:100%;border-collapse:collapse;table-layout:auto}'
-            'th{background:#e8eef3;font-weight:bold}'
-            'th,td{border:1px solid #667788;padding:4px 3px;text-align:center;'
-            'vertical-align:middle;overflow-wrap:anywhere}'
-            '</style></head><body dir="rtl"><h3>{}</h3><table>'.format(title)
-        ]
-        html.append("<thead><tr>" + "".join(
-            "<th>{}</th>".format(html_lib.escape(to_persian_digits(str(value)))) for value in headers
-        ) + "</tr></thead><tbody>")
-        for row in rows:
-            html.append("<tr>" + "".join(
-                "<td>{}</td>".format(html_lib.escape(to_persian_digits(str(value)))) for value in row
-            ) + "</tr>")
-        html.append("</tbody></table></body></html>")
-        document = QTextDocument()
-        document.setDefaultFont(QFont("Tahoma", 8))
-        document.setHtml("".join(html))
-        document.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
-        document.print_(printer)
+    def export_report_pdf(self):
+        if not getattr(self, "current_report_headers", None):
+            QMessageBox.information(self, "خروجی PDF", "ابتدا یک گزارش را از درختواره انتخاب کنید.")
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "ذخیره گزارش PDF", "گزارش-باسکول.pdf", "PDF (*.pdf)"
+        )
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+        try:
+            document = self._build_current_report_document()
+            printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+            printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+            printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+            printer.setPageOrientation(QPageLayout.Orientation.Landscape)
+            printer.setOutputFileName(path)
+            document.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
+            document.print_(printer)
+            if not os.path.isfile(path) or os.path.getsize(path) < 500:
+                raise RuntimeError("فایل PDF ساخته نشد یا خالی است.")
+            with open(path, "rb") as handle:
+                if not handle.read(5).startswith(b"%PDF-"):
+                    raise RuntimeError("فایل خروجی، PDF معتبر نیست.")
+            QMessageBox.information(self, "خروجی PDF", "فایل PDF با موفقیت ساخته شد.\\n{}".format(path))
+        except Exception as exc:
+            QMessageBox.critical(self, "خطا در خروجی PDF", str(exc))
 
     def refresh_reports(self):
         remote_rows = []
