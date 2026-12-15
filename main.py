@@ -2864,7 +2864,7 @@ class MineralScaleWindow(QMainWindow):
         document = QTextDocument()
         document.setDefaultFont(QFont("Tahoma", 9))
         document.setHtml(html)
-        document.print_(printer)
+        document.print(printer)
         QMessageBox.information(
             self, "گزارش آماده شد",
             "گزارش A4 با موفقیت ساخته شد. برای ارسال، شبکه اجتماعی را باز کنید و فایل PDF را به پیام پیوست کنید.\n\n{}".format(output_path)
@@ -3314,7 +3314,7 @@ class MineralScaleWindow(QMainWindow):
             document = self._build_current_report_document()
             page_rect = printer.pageRect(QPrinter.Unit.Point)
             document.setPageSize(page_rect.size())
-            document.print_(printer)
+            document.print(printer)
             if printer.printerState() == QPrinter.PrinterState.Error:
                 raise RuntimeError("درایور چاپگر خطا برگرداند و کار چاپ ثبت نشد.")
             QMessageBox.information(self, "چاپ گزارش", "گزارش برای چاپ به چاپگر انتخاب‌شده ارسال شد.")
@@ -3340,7 +3340,7 @@ class MineralScaleWindow(QMainWindow):
             printer.setPageOrientation(QPageLayout.Orientation.Landscape)
             printer.setOutputFileName(path)
             document.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
-            document.print_(printer)
+            document.print(printer)
             if not os.path.isfile(path) or os.path.getsize(path) < 500:
                 raise RuntimeError("فایل PDF ساخته نشد یا خالی است.")
             with open(path, "rb") as handle:
