@@ -9,7 +9,7 @@ from PyQt6.QtGui import QPageSize, QPageLayout
 from PyQt6.QtWidgets import (
     QApplication, QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QMessageBox
 )
-from PyQt6.QtPrintSupport import QPrinter
+from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
 
 # Qt WebEngine must be imported before QApplication is constructed. Importing it
 # lazily from a button callback can crash the Windows process (native access violation).
@@ -264,6 +264,12 @@ def print_html_to_printer(parent, html, asset_path, printer=None):
         printer.setPageOrientation(QPageLayout.Orientation.Portrait)
         printer.setFullPage(True)
         printer.setPageMargins(QMarginsF(0.0, 0.0, 0.0, 0.0), QPageLayout.Unit.Millimeter)
+
+    # Explicitly ask Windows/Qt to select the destination printer and confirm
+    # the print job instead of silently relying on an unset default device.
+    print_dialog = QPrintDialog(printer, parent)
+    if print_dialog.exec() != QDialog.DialogCode.Accepted:
+        return False
 
     view = QWebEngineView(parent)
     view.resize(1000, 1400)
