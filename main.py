@@ -3541,6 +3541,7 @@ class MineralScaleWindow(QMainWindow):
         idx = self.sale_type.findData(sale_type)
         if idx >= 0:
             self.sale_type.setCurrentIndex(idx)
+            self.sale_type_display.setText(self.sale_type.currentText())
 
         # پشتیبانی از بارنامه‌های قدیمی که invoice_inputs ندارند.
         tare = int(float(inputs.get("tare_weight_kg") or weighing.get("tare_weight_kg") or weighing.get("second_weight_kg") or 0))
