@@ -2980,16 +2980,6 @@ class MineralScaleWindow(QMainWindow):
         filter_row2.addWidget(QLabel("مصالح:"))
         filter_row2.addWidget(self.report_product_filter)
         panel_layout.addLayout(filter_row2)
-        monthly_options = QHBoxLayout()
-        self.monthly_sum_tonnage = QCheckBox("نمایش جمع تناژ")
-        self.monthly_sum_amount = QCheckBox("نمایش جمع مبلغ")
-        self.monthly_sum_tonnage.setChecked(True)
-        self.monthly_sum_amount.setChecked(True)
-        monthly_options.addWidget(self.monthly_sum_tonnage)
-        monthly_options.addWidget(self.monthly_sum_amount)
-        monthly_options.addStretch(1)
-        panel_layout.addLayout(monthly_options)
-
         self.report_window_title = QLabel("یک گزارش از درختواره انتخاب کنید")
         self.report_window_title.setObjectName("pageTitle")
         panel_layout.addWidget(self.report_window_title)
@@ -3003,20 +2993,14 @@ class MineralScaleWindow(QMainWindow):
         self.report_summary_label = QLabel("تعداد: 0 | وزن خالص: 0 kg | مبلغ: 0 ریال")
         panel_layout.addWidget(self.report_summary_label)
         buttons = QHBoxLayout()
-        run_btn = QPushButton("نمایش گزارش")
-        run_btn.clicked.connect(lambda: self.render_selected_report(tree))
-        export_btn = QPushButton("ذخیره CSV (قابل بازشدن در Excel)")
+        export_btn = QPushButton("خروجی اکسل گزارش")
         export_btn.clicked.connect(self.export_report_csv)
         print_btn = QPushButton("چاپ گزارش")
         print_btn.clicked.connect(self.print_report_window)
-        monthly_pdf_btn = QPushButton("گزارش ماهانه A4")
-        monthly_pdf_btn.clicked.connect(self.export_monthly_report_pdf)
         close_btn = QPushButton("بستن")
         close_btn.clicked.connect(dialog.accept)
-        buttons.addWidget(run_btn)
         buttons.addWidget(export_btn)
         buttons.addWidget(print_btn)
-        buttons.addWidget(monthly_pdf_btn)
         buttons.addStretch(1)
         buttons.addWidget(close_btn)
         panel_layout.addLayout(buttons)
@@ -3032,8 +3016,6 @@ class MineralScaleWindow(QMainWindow):
         self.report_customer_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
         self.report_vehicle_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
         self.report_product_filter.currentIndexChanged.connect(lambda value: self.render_selected_report(tree))
-        self.monthly_sum_tonnage.toggled.connect(lambda value: self.render_selected_report(tree))
-        self.monthly_sum_amount.toggled.connect(lambda value: self.render_selected_report(tree))
 
         splitter.addWidget(panel)
         splitter.setStretchFactor(1, 1)
@@ -3268,99 +3250,105 @@ class MineralScaleWindow(QMainWindow):
         self.current_report_headers = headers
         self.current_report_rows = output
 
-    def export_monthly_report_pdf(self):
-        records = getattr(self, "current_monthly_records", None)
-        if not records:
-            QMessageBox.information(self, "گزارش ماهانه", "ابتدا گزارش فروش ماهانه را نمایش دهید.")
-            return
-        start_date, end_date = getattr(self, "current_monthly_range", (None, None))
-        rows = []
-        for x in records:
-            cells = [x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
-                     x["product"], "{:,.0f}".format(x["gross"]), "{:,.0f}".format(x["tare"]),
-                     "{:,.0f}".format(x["net"]), "{:,.0f}".format(x["amount"])]
-            rows.append("<tr>" + "".join("<td>{}</td>".format(html_lib.escape(to_persian_digits(str(v)))) for v in cells) + "</tr>")
-        totals = []
-        if self.monthly_sum_tonnage.isChecked():
-            totals.append("جمع تناژ: {:,.3f} تن".format(sum(float(x["net"]) for x in records) / 1000.0))
-        if self.monthly_sum_amount.isChecked():
-            totals.append("جمع مبلغ: {:,.0f} ریال".format(sum(float(x["amount"]) for x in records)))
-        summary = " | ".join(to_persian_digits(x) for x in totals)
-        html = (
-            '<html><head><meta charset="utf-8"><style>'
-            '@page{size:A4 landscape;margin:10mm}body{font-family:Tahoma;direction:rtl;color:#172033}'
-            'h1{text-align:center;font-size:16pt}table{width:100%;border-collapse:collapse;font-size:7pt}'
-            'th{background:#174a72;color:white;padding:5px 2px}td{border:1px solid #9aa8b5;padding:4px 2px;text-align:center}'
-            '.summary{margin-top:12px;font-weight:bold;font-size:10pt}</style></head><body>'
-            '<h1>گزارش تفصیلی بارنامه‌های ماهانه</h1>'
-            '<p>از تاریخ {} تا تاریخ {} | تعداد بارنامه: {}</p>'
-            '<table><thead><tr><th>تاریخ</th><th>شماره</th><th>مشتری</th><th>خودرو</th><th>راننده</th><th>مصالح</th><th>وزن پر</th><th>وزن خالی</th><th>وزن خالص</th><th>مبلغ (ریال)</th></tr></thead><tbody>{}</tbody></table>'
-            '<div class="summary">{}</div></body></html>'
-        ).format(to_persian_digits(format_jalali_date(start_date)),
-                 to_persian_digits(format_jalali_date(end_date)), len(records),
-                 "".join(rows), html_lib.escape(summary))
-        path, _ = QFileDialog.getSaveFileName(self, "ذخیره گزارش ماهانه A4",
-                                               "گزارش_ماهانه.pdf", "PDF (*.pdf)")
-        if not path:
-            return
-        if not path.lower().endswith(".pdf"):
-            path += ".pdf"
-        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
-        printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
-        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
-        printer.setPageOrientation(QPageLayout.Orientation.Landscape)
-        printer.setOutputFileName(path)
-        document = QTextDocument()
-        document.setDefaultFont(QFont("Tahoma", 8))
-        document.setHtml(html)
-        document.print_(printer)
-        if not os.path.isfile(path) or os.path.getsize(path) < 500:
-            QMessageBox.critical(self, "گزارش ماهانه", "تولید فایل PDF تأیید نشد.")
-            return
-        QMessageBox.information(self, "گزارش ماهانه", "گزارش تفصیلی A4 ذخیره شد:\n{}".format(path))
-
     def export_report_csv(self):
-        if not getattr(self, "current_report_rows", None):
-            QMessageBox.information(self, "خروجی گزارش", "ابتدا یک گزارش را نمایش دهید.")
+        if not getattr(self, "current_report_headers", None):
+            QMessageBox.information(self, "خروجی اکسل", "ابتدا یک گزارش را از درختواره انتخاب کنید.")
             return
-        path, selected = QFileDialog.getSaveFileName(
-            self, "ذخیره گزارش", "باسکول-زرین-گزارش.csv", "CSV (*.csv)"
+        path, _ = QFileDialog.getSaveFileName(
+            self, "ذخیره فایل اکسل گزارش", "باسکول-زرین-گزارش.xlsx", "Excel (*.xlsx)"
         )
         if not path:
             return
+        if not path.lower().endswith(".xlsx"):
+            path += ".xlsx"
         try:
-            import csv
-            with open(path, "w", newline="", encoding="utf-8-sig") as handle:
-                # RFC-4180 CSV: comma-separated and quote every field so Excel
-                # reliably places each report value in its own cell.
-                writer = csv.writer(handle, delimiter=",", quoting=csv.QUOTE_ALL,
-                                    lineterminator="\\r\\n")
-                writer.writerow([to_persian_digits(value) for value in self.current_report_headers])
-                writer.writerows([
-                    [to_persian_digits(value) for value in row]
-                    for row in self.current_report_rows
-                ])
-            QMessageBox.information(self, "خروجی گزارش", "فایل گزارش ذخیره شد.")
+            from openpyxl import Workbook
+            from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
+            from openpyxl.utils import get_column_letter
+
+            workbook = Workbook()
+            sheet = workbook.active
+            sheet.title = "گزارش"
+            sheet.sheet_view.rightToLeft = True
+            sheet.freeze_panes = "A2"
+            header_fill = PatternFill("solid", fgColor="174A72")
+            header_font = Font(name="Tahoma", bold=True, color="FFFFFF")
+            cell_font = Font(name="Tahoma", size=10)
+            thin = Side(style="thin", color="B7C5D1")
+            for col, value in enumerate(self.current_report_headers, 1):
+                cell = sheet.cell(row=1, column=col, value=str(value))
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                cell.border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+            for row_index, values in enumerate(self.current_report_rows, 2):
+                for col_index, value in enumerate(values, 1):
+                    # Keep weights, counts and amounts numeric so Excel can calculate on them.
+                    cell_value = value if isinstance(value, (int, float)) and not isinstance(value, bool) else to_persian_digits(str(value))
+                    cell = sheet.cell(row=row_index, column=col_index, value=cell_value)
+                    cell.font = cell_font
+                    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                    cell.border = Border(left=thin, right=thin, top=thin, bottom=thin)
+                    if isinstance(cell_value, (int, float)):
+                        cell.number_format = '#,##0.###'
+
+            for col_index, header in enumerate(self.current_report_headers, 1):
+                values = [str(header)] + [str(row[col_index - 1]) for row in self.current_report_rows if col_index <= len(row)]
+                width = min(max(max((len(value) for value in values), default=10) + 3, 12), 34)
+                sheet.column_dimensions[get_column_letter(col_index)].width = width
+            sheet.row_dimensions[1].height = 30
+            if self.current_report_rows:
+                sheet.auto_filter.ref = sheet.dimensions
+            workbook.save(path)
+            # Reopen the saved file to verify it is a valid workbook with separate columns.
+            check = __import__("openpyxl").load_workbook(path, read_only=True, data_only=True)
+            check_sheet = check["گزارش"]
+            if check_sheet.max_column != len(self.current_report_headers) or check_sheet.max_row != len(self.current_report_rows) + 1:
+                raise RuntimeError("ساختار فایل اکسل پس از ذخیره با تعداد ستون‌ها و ردیف‌های گزارش مطابقت ندارد.")
+            check.close()
+            QMessageBox.information(self, "خروجی اکسل", "فایل اکسل با ستون‌های جداگانه ذخیره و بررسی شد.\\n{}".format(path))
         except Exception as exc:
-            QMessageBox.critical(self, "خطا در خروجی", str(exc))
+            QMessageBox.critical(self, "خطا در خروجی اکسل", str(exc))
 
     def print_report_window(self):
-        if not getattr(self, "current_report_rows", None):
-            QMessageBox.information(self, "چاپ گزارش", "ابتدا یک گزارش را نمایش دهید.")
+        if not getattr(self, "current_report_headers", None):
+            QMessageBox.information(self, "چاپ گزارش", "ابتدا یک گزارش را از درختواره انتخاب کنید.")
             return
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        printer.setPageOrientation(QPageLayout.Orientation.Landscape)
         dialog = QPrintDialog(printer, self)
+        dialog.setWindowTitle("چاپ گزارش")
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
+
         headers = self.current_report_headers
         rows = self.current_report_rows
-        html = ['<html><meta charset="utf-8"><body dir="rtl"><h3>{}</h3><table border="1" cellspacing="0" cellpadding="4">'.format(self.report_window_title.text())]
-        html.append("<tr>" + "".join("<th>{}</th>".format(to_persian_digits(x)) for x in headers) + "</tr>")
+        title = html_lib.escape(self.report_window_title.text())
+        html = [
+            '<html><head><meta charset="utf-8"><style>'
+            '@page{size:A4 landscape;margin:8mm}'
+            'body{font-family:Tahoma;direction:rtl;color:#172033;font-size:9pt}'
+            'h3{text-align:center;margin:0 0 10px 0}'
+            'table{width:100%;border-collapse:collapse;table-layout:auto}'
+            'th{background:#e8eef3;font-weight:bold}'
+            'th,td{border:1px solid #667788;padding:4px 3px;text-align:center;'
+            'vertical-align:middle;overflow-wrap:anywhere}'
+            '</style></head><body dir="rtl"><h3>{}</h3><table>'.format(title)
+        ]
+        html.append("<thead><tr>" + "".join(
+            "<th>{}</th>".format(html_lib.escape(to_persian_digits(str(value)))) for value in headers
+        ) + "</tr></thead><tbody>")
         for row in rows:
-            html.append("<tr>" + "".join("<td>{}</td>".format(to_persian_digits(x)) for x in row) + "</tr>")
-        html.append("</table></body></html>")
+            html.append("<tr>" + "".join(
+                "<td>{}</td>".format(html_lib.escape(to_persian_digits(str(value)))) for value in row
+            ) + "</tr>")
+        html.append("</tbody></table></body></html>")
         document = QTextDocument()
+        document.setDefaultFont(QFont("Tahoma", 8))
         document.setHtml("".join(html))
+        document.setPageSize(printer.pageRect(QPrinter.Unit.Point).size())
         document.print_(printer)
 
     def refresh_reports(self):
