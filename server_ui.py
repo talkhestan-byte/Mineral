@@ -3840,7 +3840,7 @@ def main(workstation_role="scale"):
         current = get_server_url().rstrip("/") if is_sync_enabled() else ""
         address, accepted = QInputDialog.getText(
             parent, "اتصال به سرور", "IP رایانه سرور (پورت 5000 به‌صورت خودکار اضافه می‌شود):",
-            QLineEdit.Normal, current
+            QLineEdit.EchoMode.Normal, current
         )
         if not accepted:
             return
