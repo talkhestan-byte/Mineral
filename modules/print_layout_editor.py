@@ -254,8 +254,8 @@ def open_print_layout_editor(parent, html, asset_path):
     outer = QVBoxLayout(dialog)
     toolbar = QHBoxLayout()
     hint = QLabel(
-        "برای جابه‌جایی هر بخش، روی آن کلیک کن و با ماوس بکش. "
-        "جایگاه هر بخش در هر سه نسخه یکسان تغییر می‌کند."
+        "برای جابه‌جایی هر بخش، آن را با ماوس بکش. برای تغییر ارتفاع سطر، لبه پایین آن را بکش؛ "
+        "برای تغییر عرض خصوصی هر کادر، لبه راست همان کادر را بکش. تغییرات در هر سه نسخه ذخیره می‌شوند."
     )
     hint.setWordWrap(True)
     toolbar.addWidget(hint, 1)
