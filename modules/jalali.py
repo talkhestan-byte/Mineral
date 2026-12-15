@@ -116,6 +116,8 @@ class JalaliDateInput(QLineEdit):
             if not new_date.isValid():
                 raise ValueError("invalid date")
             self._date = new_date
+            # Normalize a successfully entered date to the standard Persian display.
+            self.setDate(new_date)
             self.dateChanged.emit(QDate(new_date))
         except (ValueError, TypeError):
             self.setDate(self._date)
