@@ -92,7 +92,7 @@ class JalaliDateInput(QLineEdit):
         self.setReadOnly(False)
         self.setEnabled(True)
         self.setMaxLength(10)
-        self.setValidator(QRegularExpressionValidator(QRegularExpression(r"[۰-۹]{0,4}(?:/[۰-۹]{0,2}){0,2}"), self))
+        self.setValidator(QRegularExpressionValidator(QRegularExpression(r"[0-9۰-۹]{0,4}(?:[/\-][0-9۰-۹]{0,2}){0,2}"), self))
         self.setPlaceholderText("۱۴۰۵/۰۹/۱۸")
         self.editingFinished.connect(self._commit_text)
         self.setDate(self._date)
@@ -107,7 +107,7 @@ class JalaliDateInput(QLineEdit):
         return QDate(self._date)
 
     def _commit_text(self):
-        raw = self.text().strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
+        raw = self.text().strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")).replace("-", "/")
         try:
             jy, jm, jd = (int(part) for part in raw.replace("-", "/").split("/"))
             pydate = jalali_to_gregorian(jy, jm, jd)
