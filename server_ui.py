@@ -3269,51 +3269,8 @@ class MineralScaleWindow(QMainWindow):
         if not path.lower().endswith(".xlsx"):
             path += ".xlsx"
         try:
-            from openpyxl import Workbook
-            from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
-            from openpyxl.utils import get_column_letter
-
-            workbook = Workbook()
-            sheet = workbook.active
-            sheet.title = "گزارش"
-            sheet.sheet_view.rightToLeft = True
-            sheet.freeze_panes = "A2"
-            header_fill = PatternFill("solid", fgColor="174A72")
-            header_font = Font(name="Tahoma", bold=True, color="FFFFFF")
-            cell_font = Font(name="Tahoma", size=10)
-            thin = Side(style="thin", color="B7C5D1")
-            for col, value in enumerate(self.current_report_headers, 1):
-                cell = sheet.cell(row=1, column=col, value=str(value))
-                cell.fill = header_fill
-                cell.font = header_font
-                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-                cell.border = Border(left=thin, right=thin, top=thin, bottom=thin)
-
-            for row_index, values in enumerate(self.current_report_rows, 2):
-                for col_index, value in enumerate(values, 1):
-                    # Keep weights, counts and amounts numeric so Excel can calculate on them.
-                    cell_value = value if isinstance(value, (int, float)) and not isinstance(value, bool) else to_persian_digits(str(value))
-                    cell = sheet.cell(row=row_index, column=col_index, value=cell_value)
-                    cell.font = cell_font
-                    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-                    cell.border = Border(left=thin, right=thin, top=thin, bottom=thin)
-                    if isinstance(cell_value, (int, float)):
-                        cell.number_format = '#,##0.###'
-
-            for col_index, header in enumerate(self.current_report_headers, 1):
-                values = [str(header)] + [str(row[col_index - 1]) for row in self.current_report_rows if col_index <= len(row)]
-                width = min(max(max((len(value) for value in values), default=10) + 3, 12), 34)
-                sheet.column_dimensions[get_column_letter(col_index)].width = width
-            sheet.row_dimensions[1].height = 30
-            if self.current_report_rows:
-                sheet.auto_filter.ref = sheet.dimensions
-            workbook.save(path)
-            # Reopen the saved file to verify it is a valid workbook with separate columns.
-            check = __import__("openpyxl").load_workbook(path, read_only=True, data_only=True)
-            check_sheet = check["گزارش"]
-            if check_sheet.max_column != len(self.current_report_headers) or check_sheet.max_row != len(self.current_report_rows) + 1:
-                raise RuntimeError("ساختار فایل اکسل پس از ذخیره با تعداد ستون‌ها و ردیف‌های گزارش مطابقت ندارد.")
-            check.close()
+            from modules.report_export import save_report_xlsx
+            save_report_xlsx(path, self.current_report_headers, self.current_report_rows, to_persian_digits)
             QMessageBox.information(self, "خروجی اکسل", "فایل اکسل با ستون‌های جداگانه ذخیره و بررسی شد.\\n{}".format(path))
         except Exception as exc:
             QMessageBox.critical(self, "خطا در خروجی اکسل", str(exc))
