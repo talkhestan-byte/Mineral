@@ -47,7 +47,7 @@ def _configure_startup_logging():
 
 _configure_startup_logging()
 
-from PyQt6.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice, QSizeF, QObject
+from PyQt6.QtCore import Qt, QDate, QThread, QTimer, pyqtSignal, QEvent, QUrl, QRegularExpression, QLocale, QByteArray, QBuffer, QIODevice, QObject
 from PyQt6.QtGui import QFont, QIcon, QTextDocument, QTextCursor, QRegularExpressionValidator, QActionGroup, QDesktopServices, QPainter, QImage, QPageSize, QPageLayout
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog, QPrinterInfo, QPrintPreviewDialog
 from modules.print_alignment import prepare_ticket_document_alignment
@@ -3397,7 +3397,8 @@ class MineralScaleWindow(QMainWindow):
             return
         try:
             document = self._build_current_report_document()
-            document.setPageSize(QSizeF(842.0, 595.0))
+            # Let the accepted QPrinter paper settings control pagination; avoid
+            # a second, manually constructed document page-size object.
             document.print(printer)
             if printer.printerState() == QPrinter.PrinterState.Error:
                 raise RuntimeError("درایور چاپگر خطا برگرداند و کار چاپ ثبت نشد.")
@@ -3424,7 +3425,8 @@ class MineralScaleWindow(QMainWindow):
             printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
             printer.setPageOrientation(QPageLayout.Orientation.Landscape)
             printer.setOutputFileName(path)
-            document.setPageSize(QSizeF(842.0, 595.0))
+            # Let the accepted QPrinter paper settings control pagination; avoid
+            # a second, manually constructed document page-size object.
             document.print(printer)
             if not os.path.isfile(path) or os.path.getsize(path) < 500:
                 raise RuntimeError("فایل PDF ساخته نشد یا خالی است.")
