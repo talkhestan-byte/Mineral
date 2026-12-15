@@ -458,6 +458,10 @@ class MineralScaleWindow(QMainWindow):
         self.sale_type.addItem("نقدی", "cash")
         self.sale_type.addItem("اعتباری", "credit")
         self.sale_type.setStyleSheet("QComboBox::down-arrow { image: none; }")
+        self.sale_type_display = QLabel("نقدی")
+        self.sale_type_display.setObjectName("saleTypeDisplay")
+        self.sale_type_display.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.sale_type.hide()
         self.customer_combo.hide()
 
 
@@ -514,11 +518,8 @@ class MineralScaleWindow(QMainWindow):
         top.addWidget(self.driver_name_input, 1, 0)
         top.addWidget(QLabel("📞 تلفن:"), 2, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         top.addWidget(self.driver_phone_input, 2, 0)
-
-
-        # ردیف سوم
-        top.addWidget(QLabel("💳 نوع فروش:"), 1, 3, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        top.addWidget(self.sale_type, 1, 2)
+        top.addWidget(QLabel("نوع فروش:"), 3, 1, alignment=Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        top.addWidget(self.sale_type_display, 3, 0)
 
 
         # ردیف چهارم (مقصد و نام مشتری) - اصلاح‌شده
@@ -1965,13 +1966,10 @@ class MineralScaleWindow(QMainWindow):
         else:
             self.sale_type.addItem("نقدی", "cash")
         self.sale_type.setCurrentIndex(0)
-        self.sale_type.setVisible(True)
+        self.sale_type.setVisible(False)
         self.sale_type.setEnabled(False)
-        label = self.invoice_tab.findChildren(QLabel)
-        for item in label:
-            if item.text().strip() == "💳 نوع فروش:":
-                item.setVisible(True)
-                break
+        self.sale_type_display.setText(self.sale_type.currentText() or "—")
+        self.sale_type_display.setVisible(True)
         self.sale_type.blockSignals(False)
 
     def update_master_selection_label(self):
