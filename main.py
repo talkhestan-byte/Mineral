@@ -2940,6 +2940,7 @@ class MineralScaleWindow(QMainWindow):
         panel_layout.addWidget(self.report_window_title)
         self.report_window_table = QTableWidget()
         self.report_window_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.report_window_table.itemChanged.connect(self.update_monthly_selection_summary)
         self.report_window_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.report_window_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.report_window_table.horizontalHeader().setStretchLastSection(True)
@@ -2950,8 +2951,8 @@ class MineralScaleWindow(QMainWindow):
         buttons = QHBoxLayout()
         run_btn = QPushButton("نمایش گزارش")
         run_btn.clicked.connect(lambda: self.render_selected_report(tree))
-        export_btn = QPushButton("ذخیره CSV (قابل بازشدن در Excel)")
-        export_btn.clicked.connect(self.export_report_csv)
+        export_btn = QPushButton("خروجی Excel (.xlsx)")
+        export_btn.clicked.connect(self.export_report_excel)
         print_btn = QPushButton("چاپ گزارش")
         print_btn.clicked.connect(self.print_report_window)
         close_btn = QPushButton("بستن")
@@ -2965,6 +2966,8 @@ class MineralScaleWindow(QMainWindow):
 
         self.current_report_headers = []
         self.current_report_rows = []
+        tree.setMouseTracking(True)
+        tree.itemEntered.connect(lambda item, col: self.activate_report_tree_item(tree, item))
         tree.itemClicked.connect(lambda item, col: self.render_selected_report(tree))
         tree.itemDoubleClicked.connect(lambda item, col: self.render_selected_report(tree))
         tree.itemActivated.connect(lambda item, col: self.render_selected_report(tree))
@@ -2981,6 +2984,13 @@ class MineralScaleWindow(QMainWindow):
         tree.setCurrentItem(first_report_item)
         self.render_selected_report(tree)
         dialog.exec()
+
+    def activate_report_tree_item(self, tree, item):
+        """با ورود نشانگر موس به هر گزارش، همان گزارش فوراً نمایش داده شود."""
+        if item is not None and item.data(0, Qt.ItemDataRole.UserRole):
+            if tree.currentItem() is not item:
+                tree.setCurrentItem(item)
+            self.render_selected_report(tree)
 
     def report_payload(self, row):
         try:
@@ -3032,11 +3042,15 @@ class MineralScaleWindow(QMainWindow):
         key = item.data(0, Qt.ItemDataRole.UserRole) if item else None
         if not key:
             self.report_window_title.setText("یک گزارش از زیرشاخه‌های درختواره انتخاب کنید")
+            self.report_window_table.blockSignals(True)
             self.report_window_table.setRowCount(0)
             self.report_window_table.setColumnCount(0)
+            self.report_window_table.blockSignals(False)
             self.report_summary_label.setText(to_persian_digits("تعداد بارنامه‌های بارگذاری‌شده: {}".format(len(self.report_rows))))
             self.current_report_headers = []
             self.current_report_rows = []
+            self.current_report_key = None
+            self.current_report_records = []
             return
 
         def parse_report_date(widget):
@@ -3045,12 +3059,22 @@ class MineralScaleWindow(QMainWindow):
             if len(parts) != 3:
                 raise ValueError("تاریخ گزارش باید به صورت سال/ماه/روز باشد.")
             return parts
+
         selected_date = parse_report_date(self.report_to_date)
         if key == "daily":
             start_date = end_date = selected_date
             self.report_from_label.hide()
             self.report_from_date.hide()
             self.report_to_label.setText("تاریخ:")
+            self.report_to_label.show()
+            self.report_to_date.show()
+        elif key == "monthly":
+            year, month, _day = selected_date
+            start_date = (year, month, 1)
+            end_date = (year, month, 31 if month <= 6 else 30)
+            self.report_from_label.hide()
+            self.report_from_date.hide()
+            self.report_to_label.setText("ماه:")
             self.report_to_label.show()
             self.report_to_date.show()
         else:
@@ -3064,6 +3088,7 @@ class MineralScaleWindow(QMainWindow):
             self.report_from_date.show()
             self.report_to_label.show()
             self.report_to_date.show()
+
         customer_filter = self.report_customer_filter.currentData() or ""
         vehicle_filter = self.report_vehicle_filter.currentData() or ""
         product_filter = self.report_product_filter.currentData() or ""
@@ -3075,9 +3100,12 @@ class MineralScaleWindow(QMainWindow):
             if key == "daily":
                 if created_jalali != selected_date:
                     continue
+            elif key == "monthly":
+                if not created_jalali or created_jalali < start_date or created_jalali > end_date:
+                    continue
             elif created_jalali and (created_jalali < start_date or created_jalali > end_date):
                 continue
-            created = self.case_business_timestamp(row, payload)[:10]
+
             customer = payload.get("customer") or {}
             vehicle = payload.get("vehicle") or {}
             driver = payload.get("driver") or {}
@@ -3098,9 +3126,12 @@ class MineralScaleWindow(QMainWindow):
             except (TypeError, ValueError):
                 gross, tare, net, amount = 0, 0, 0, 0
             records.append({
-                "date": to_persian_digits("{:04d}/{:02d}/{:02d}".format(*(created_jalali or start_date))), "case": row.get("case_number", payload.get("case_number", "")),
-                "customer": customer.get("name", ""), "vehicle": vehicle.get("plate", ""),
-                "driver": driver.get("name", ""), "product": product.get("name", ""),
+                "date": to_persian_digits("{:04d}/{:02d}/{:02d}".format(*(created_jalali or start_date))),
+                "case": row.get("case_number", payload.get("case_number", "")),
+                "customer": customer.get("name", ""),
+                "vehicle": vehicle.get("plate", ""),
+                "driver": driver.get("name", ""),
+                "product": product.get("name", ""),
                 "gross": gross, "tare": tare, "net": net, "amount": amount
             })
 
@@ -3117,124 +3148,224 @@ class MineralScaleWindow(QMainWindow):
         headers = []
         output = []
 
-        if key in ("weighing", "weights"):
+        if key == "monthly":
+            headers = ["انتخاب", "تاریخ", "شماره بارنامه", "مشتری", "خودرو", "راننده", "مصالح",
+                       "وزن پر (کیلوگرم)", "وزن خالی (کیلوگرم)", "وزن خالص (کیلوگرم)", "مبلغ (ریال)"]
+            output = [[None, x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
+                       x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]), int(x["amount"])]
+                      for x in records]
+        elif key in ("weighing", "weights"):
             headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو", "راننده", "مصالح",
                        "وزن پر (kg)", "وزن خالی (kg)", "وزن خالص (kg)", "مبلغ (ریال)"]
-            for x in records:
-                output.append([x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
-                               x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
-                               int(x["amount"])])
+            output = [[x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
+                       x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
+                       int(x["amount"])] for x in records]
             if key == "weights":
                 headers = ["تاریخ", "شماره حواله", "مشتری", "خودرو",
                            "وزن پر (kg)", "وزن خالی (kg)", "وزن خالص (kg)"]
                 output = [[x["date"], x["case"], x["customer"], x["vehicle"],
                            int(x["gross"]), int(x["tare"]), int(x["net"])] for x in records]
         elif key == "daily":
-            headers = ["تاریخ", "شماره فاکتور", "مشتری", "خودرو", "راننده", "مصالح",
+            headers = ["تاریخ", "شماره بارنامه", "مشتری", "خودرو", "راننده", "مصالح",
                        "وزن پر (کیلوگرم)", "وزن خالی (کیلوگرم)", "وزن خالص (کیلوگرم)", "مبلغ (ریال)"]
             output = [[x["date"], x["case"], x["customer"], x["vehicle"], x["driver"],
                        x["product"], int(x["gross"]), int(x["tare"]), int(x["net"]),
                        int(x["amount"])] for x in records]
         else:
-            group_field = {"monthly": "date", "customer": "customer",
-                           "product": "product", "vehicle": "vehicle"}[key]
+            group_field = {"customer": "customer", "product": "product", "vehicle": "vehicle"}[key]
             grouped = {}
             for x in records:
-                label = x[group_field][:7] if key == "monthly" else (x[group_field] or "نامشخص")
+                label = x[group_field] or "نامشخص"
                 bucket = grouped.setdefault(label, {"count": 0, "gross": 0, "tare": 0, "net": 0, "amount": 0})
                 bucket["count"] += 1
                 for field in ("gross", "tare", "net", "amount"):
                     bucket[field] += x[field]
-            group_header = {
-                "daily": "تاریخ",
-                "monthly": "ماه",
-                "customer": "مشتری",
-                "product": "مصالح",
-                "vehicle": "خودرو",
-            }.get(key, "عنوان")
+            group_header = {"customer": "مشتری", "product": "مصالح", "vehicle": "خودرو"}.get(key, "عنوان")
             headers = [group_header, "تعداد حواله", "وزن پر (کیلوگرم)", "وزن خالی (کیلوگرم)",
                        "وزن خالص (کیلوگرم)", "مبلغ کل (ریال)"]
             output = [[label, data["count"], int(data["gross"]), int(data["tare"]),
                        int(data["net"]), int(data["amount"])]
-                      for label, data in sorted(grouped.items(), reverse=(key in ("daily", "monthly")))]
+                      for label, data in sorted(grouped.items())]
 
+        self.report_window_table.blockSignals(True)
         self.report_window_table.clear()
         self.report_window_table.setColumnCount(len(headers))
         self.report_window_table.setHorizontalHeaderLabels(headers)
+        self.report_window_table.setRowCount(max(1, len(output)) if not output else len(output))
         if output:
-            self.report_window_table.setRowCount(len(output))
             for r, values in enumerate(output):
                 for col, value in enumerate(values):
-                    if isinstance(value, (int, float)):
-                        shown = "{:,}".format(value)
+                    if key == "monthly" and col == 0:
+                        cell = QTableWidgetItem("")
+                        cell.setFlags(cell.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+                        cell.setCheckState(Qt.CheckState.Unchecked)
+                        cell.setData(Qt.ItemDataRole.UserRole, (records[r]["net"], records[r]["amount"]))
                     else:
-                        shown = str(value)
-                    self.report_window_table.setItem(r, col, QTableWidgetItem(to_persian_digits(shown)))
+                        shown = "{:,}".format(value) if isinstance(value, (int, float)) else str(value)
+                        cell = QTableWidgetItem(to_persian_digits(shown))
+                    self.report_window_table.setItem(r, col, cell)
         else:
-            self.report_window_table.setRowCount(1)
-            empty_item = QTableWidgetItem("در تاریخ انتخابی فاکتوری ثبت نشده است" if key == "daily" else "در بازه انتخابی برای این گزارش داده‌ای ثبت نشده است")
+            empty_item = QTableWidgetItem("در تاریخ انتخابی بارنامه‌ای ثبت نشده است" if key in ("daily", "monthly") else "در بازه انتخابی برای این گزارش داده‌ای ثبت نشده است")
             empty_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self.report_window_table.setItem(0, 0, empty_item)
             self.report_window_table.setSpan(0, 0, 1, len(headers))
         self.report_window_table.resizeColumnsToContents()
+        self.report_window_table.blockSignals(False)
+
+        self.current_report_headers = headers
+        self.current_report_rows = output
+        self.current_report_key = key
+        self.current_report_records = records
         total_net = sum(x["net"] for x in records)
         total_amount = sum(x["amount"] for x in records)
-        if key == "daily":
-            date_range = format_jalali_date(selected_date)
-            summary_text = "تاریخ گزارش: {} | تعداد فاکتور: {} | وزن خالص: {:,} کیلوگرم | مبلغ کل: {:,.0f} ریال".format(
-                date_range, len(records), int(total_net), total_amount
+        if key == "monthly":
+            self.update_monthly_selection_summary()
+        elif key == "daily":
+            summary_text = "تاریخ گزارش: {} | تعداد بارنامه: {} | وزن خالص: {:,} کیلوگرم | مبلغ کل: {:,.0f} ریال".format(
+                format_jalali_date(selected_date), len(records), int(total_net), total_amount
             )
+            self.report_summary_label.setText(to_persian_digits(summary_text))
         else:
             date_range = "{} تا {}".format(format_jalali_date(start_date), format_jalali_date(end_date))
             summary_text = "بازه گزارش: {} | تعداد حواله: {} | وزن خالص: {:,} کیلوگرم | مبلغ کل: {:,.0f} ریال".format(
                 date_range, len(records), int(total_net), total_amount
             )
-        if not records:
-            summary_text += " | در این بازه رکوردی ثبت نشده است"
-        self.report_summary_label.setText(to_persian_digits(summary_text))
-        self.current_report_headers = headers
-        self.current_report_rows = output
+            if not records:
+                summary_text += " | در این بازه رکوردی ثبت نشده است"
+            self.report_summary_label.setText(to_persian_digits(summary_text))
 
-    def export_report_csv(self):
+    def update_monthly_selection_summary(self, *_args):
+        if getattr(self, "current_report_key", None) != "monthly":
+            return
+        records = getattr(self, "current_report_records", []) or []
+        month_net = sum(float(x.get("net") or 0) for x in records)
+        month_amount = sum(float(x.get("amount") or 0) for x in records)
+        selected_net = 0.0
+        selected_amount = 0.0
+        selected_count = 0
+        table = getattr(self, "report_window_table", None)
+        if table is not None:
+            for row in range(table.rowCount()):
+                item = table.item(row, 0)
+                if item and item.checkState() == Qt.CheckState.Checked:
+                    values = item.data(Qt.ItemDataRole.UserRole) or (0, 0)
+                    selected_net += float(values[0] or 0)
+                    selected_amount += float(values[1] or 0)
+                    selected_count += 1
+        summary = (
+            "جمع کل ماه: {:,.3f} تن | {:,.0f} ریال"
+            "     ـ     جمع بارنامه‌های تیک‌خورده ({} مورد): {:,.3f} تن | {:,.0f} ریال"
+        ).format(month_net / 1000.0, month_amount, selected_count, selected_net / 1000.0, selected_amount)
+        self.report_summary_label.setText(to_persian_digits(summary))
+
+    def _report_rows_with_selection(self):
+        rows = [list(row) for row in (getattr(self, "current_report_rows", []) or [])]
+        if getattr(self, "current_report_key", None) == "monthly":
+            table = getattr(self, "report_window_table", None)
+            if table is not None:
+                for index, row in enumerate(rows):
+                    item = table.item(index, 0)
+                    row[0] = "انتخاب‌شده" if item and item.checkState() == Qt.CheckState.Checked else "انتخاب‌نشده"
+        return rows
+
+    def export_report_excel(self):
         if not getattr(self, "current_report_rows", None):
             QMessageBox.information(self, "خروجی گزارش", "ابتدا یک گزارش را نمایش دهید.")
             return
-        path, selected = QFileDialog.getSaveFileName(
-            self, "ذخیره گزارش", "باسکول-زرین-گزارش.csv", "CSV (*.csv)"
+        path, _selected = QFileDialog.getSaveFileName(
+            self, "ذخیره گزارش Excel", "باسکول-زرین-گزارش.xlsx", "Excel Workbook (*.xlsx)"
         )
         if not path:
             return
+        if not path.lower().endswith(".xlsx"):
+            path += ".xlsx"
         try:
-            import csv
-            with open(path, "w", newline="", encoding="utf-8-sig") as handle:
-                writer = csv.writer(handle, delimiter=";", quoting=csv.QUOTE_MINIMAL)
-                writer.writerow([to_persian_digits(value) for value in self.current_report_headers])
-                writer.writerows([
-                    [to_persian_digits(value) for value in row]
-                    for row in self.current_report_rows
-                ])
-            QMessageBox.information(self, "خروجی گزارش", "فایل گزارش ذخیره شد.")
+            from openpyxl import Workbook
+            from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+            from openpyxl.utils import get_column_letter
+
+            workbook = Workbook()
+            sheet = workbook.active
+            sheet.title = "گزارش باسکول"
+            sheet.sheet_view.rightToLeft = True
+            sheet.sheet_view.showGridLines = False
+            sheet.freeze_panes = "A2"
+            sheet.append([str(value) for value in self.current_report_headers])
+            rows = self._report_rows_with_selection()
+            for row in rows:
+                sheet.append(row)
+            header_fill = PatternFill("solid", fgColor="1F4E78")
+            header_font = Font(name="Tahoma", bold=True, color="FFFFFF")
+            thin = Side(style="thin", color="B7C9D6")
+            for cell in sheet[1]:
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                cell.border = Border(left=thin, right=thin, top=thin, bottom=thin)
+            for row in sheet.iter_rows(min_row=2):
+                for cell in row:
+                    cell.font = Font(name="Tahoma", size=10)
+                    cell.alignment = Alignment(horizontal="right", vertical="center", wrap_text=True)
+                    cell.border = Border(left=thin, right=thin, top=thin, bottom=thin)
+            for column in sheet.columns:
+                values = [len(str(cell.value or "")) for cell in column]
+                width = min(32, max(12, max(values or [12]) + 2))
+                sheet.column_dimensions[get_column_letter(column[0].column)].width = width
+            sheet.row_dimensions[1].height = 30
+            sheet.auto_filter.ref = sheet.dimensions
+            sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
+            sheet.page_setup.orientation = "landscape"
+            sheet.page_setup.fitToWidth = 1
+            sheet.page_setup.fitToHeight = 0
+            sheet.sheet_properties.pageSetUpPr.fitToPage = True
+            sheet.print_title_rows = "1:1"
+            workbook.save(path)
+            QMessageBox.information(self, "خروجی گزارش", "فایل Excel با ستون‌های مستقل ذخیره شد.\n{}".format(path))
         except Exception as exc:
-            QMessageBox.critical(self, "خطا در خروجی", str(exc))
+            logging.exception("Excel report export failed")
+            QMessageBox.critical(self, "خطا در خروجی Excel", str(exc))
 
     def print_report_window(self):
         if not getattr(self, "current_report_rows", None):
             QMessageBox.information(self, "چاپ گزارش", "ابتدا یک گزارش را نمایش دهید.")
             return
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        printer.setPageOrientation(QPageLayout.Orientation.Landscape)
+        printer.setDocName(self.report_window_title.text())
         dialog = QPrintDialog(printer, self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        headers = self.current_report_headers
-        rows = self.current_report_rows
-        html = ['<html><meta charset="utf-8"><body dir="rtl"><h3>{}</h3><table border="1" cellspacing="0" cellpadding="4">'.format(self.report_window_title.text())]
-        html.append("<tr>" + "".join("<th>{}</th>".format(to_persian_digits(x)) for x in headers) + "</tr>")
-        for row in rows:
-            html.append("<tr>" + "".join("<td>{}</td>".format(to_persian_digits(x)) for x in row) + "</tr>")
-        html.append("</table></body></html>")
-        document = QTextDocument()
-        document.setHtml("".join(html))
-        document.print_(printer)
+        try:
+            headers = self.current_report_headers
+            rows = self._report_rows_with_selection()
+            html = [
+                '<html><head><meta charset="utf-8"><style>'
+                'body{font-family:Tahoma,Arial,sans-serif;direction:rtl;font-size:9pt}'
+                'h3{text-align:center;margin:0 0 8px 0}'
+                '.summary{margin:0 0 8px 0;font-size:8pt}'
+                'table{width:100%;border-collapse:collapse;table-layout:auto;direction:rtl}'
+                'th,td{border:1px solid #444;padding:5px 3px;text-align:center;vertical-align:middle}'
+                'th{background:#e8eef4;font-weight:bold}'
+                'tr{page-break-inside:avoid}'
+                '</style></head><body dir="rtl">'
+                '<h3>{}</h3><div class="summary">{}</div><table>'.format(
+                    html_lib.escape(self.report_window_title.text()),
+                    html_lib.escape(self.report_summary_label.text())
+                )
+            ]
+            html.append("<thead><tr>" + "".join("<th>{}</th>".format(html_lib.escape(str(x))) for x in headers) + "</tr></thead><tbody>")
+            for row in rows:
+                html.append("<tr>" + "".join("<td>{}</td>".format(html_lib.escape(str(value if value is not None else ""))) for value in row) + "</tr>")
+            html.append("</tbody></table></body></html>")
+            document = QTextDocument(self)
+            document.setDefaultFont(QFont("Tahoma", 8))
+            document.setDocumentMargin(18)
+            document.setHtml("".join(html))
+            document.print_(printer)
+        except Exception as exc:
+            logging.exception("Report printing failed")
+            QMessageBox.critical(self, "خطا در چاپ گزارش", "ارسال گزارش به چاپگر انجام نشد:\n{}".format(exc))
 
     def refresh_reports(self):
         remote_rows = []
