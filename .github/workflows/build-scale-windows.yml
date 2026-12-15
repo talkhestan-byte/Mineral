@@ -99,6 +99,11 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -u tests/validate_report_export.py
 
+      - name: Validate monthly report PDF generation
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -u tests/validate_monthly_report_pdf.py
+
       - name: Validate Persian UI dates and numeric display
         env:
           QT_QPA_PLATFORM: offscreen
