@@ -1,9 +1,0 @@
-{
-  "name": "mineral-calculator",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Offline Persian aggregate tonnage and stockpile calculator",
-  "scripts": {"cap:sync": "cap sync android", "cap:open": "cap open android"},
-  "dependencies": {"@capacitor/android": "^7.4.3", "@capacitor/core": "^7.4.3"},
-  "devDependencies": {"@capacitor/cli": "^7.4.3"}
-}
