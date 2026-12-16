@@ -315,10 +315,10 @@ class PlateInput(QWidget):
         self.right.setMaxLength(3)
         self.right.setPlaceholderText("۵۴۳")
         for field, width, pattern, max_length in (
-            (self.right, 58, r"[0-9۰-۹]{0,3}", 3),
+            (self.right, 58, r"[0-9۰-۹٠-٩]{0,3}", 3),
             (self.letter, 42, r"[\p{L}]{0,1}", 1),
-            (self.middle, 48, r"[0-9۰-۹]{0,2}", 2),
-            (self.left, 48, r"[0-9۰-۹]{0,2}", 2)
+            (self.middle, 48, r"[0-9۰-۹٠-٩]{0,2}", 2),
+            (self.left, 48, r"[0-9۰-۹٠-٩]{0,2}", 2)
         ):
             field.setAlignment(Qt.AlignmentFlag.AlignCenter)
             field.setMaximumWidth(width)
@@ -563,10 +563,10 @@ class MineralScaleWindow(QMainWindow):
         self.customer_combo.hide()
 
 
-        self.customer_code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
+        self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹٠-٩]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_name_label = QLabel("—")
-        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
+        self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[0-9۰-۹٠-٩A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
         self.vehicle_plate_input.setPlaceholderText("شماره پلاک؛ برای انتخاب Space بزنید")
         self.vehicle_plate_input.editingFinished.connect(self.lookup_vehicle_by_plate)
         self.vehicle_plate_input.installEventFilter(self)
@@ -578,7 +578,7 @@ class MineralScaleWindow(QMainWindow):
         
         self.driver_name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
         self.driver_name_input.setPlaceholderText("نام راننده")
-        self.driver_phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
+        self.driver_phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹٠-٩]{0,11}", 11)
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
         
         for widget in (self.customer_code_input, self.vehicle_combo, self.driver_name_input,
@@ -1418,7 +1418,7 @@ class MineralScaleWindow(QMainWindow):
         if not customer or not vehicle or not product or not driver["name"]:
             QMessageBox.warning(self, "اطلاعات ناقص", "مشتری، نام راننده، خودرو و مصالح را تکمیل کنید.")
             return
-        if not re.fullmatch(r"[\d۰-۹]{11}", driver["phone"]):
+        if not re.fullmatch(r"[0-9۰-۹٠-٩]{11}", driver["phone"]):
             QMessageBox.warning(self, "اطلاعات راننده", "شماره تلفن باید دقیقاً ۱۱ رقم باشد.")
             self.driver_phone_input.setFocus()
             return
@@ -1836,7 +1836,7 @@ class MineralScaleWindow(QMainWindow):
         raw_case = str(case_data.get("case_number", "") or "").strip()
         # شماره چاپی فقط یک عدد ترتیبی است؛ واحد/توضیح کنار عدد یا جداکننده‌ها
         # نباید به شماره بچسبند و رشته تاریخ‌وساعت نیز نباید به یک عدد بلند تبدیل شود.
-        number_match = re.search(r"[0-9۰-۹]+", raw_case)
+        number_match = re.search(r"[0-9۰-۹٠-٩]+", raw_case)
         raw_sequence = number_match.group(0) if number_match else "1"
         case_number_fa = fa_digits(raw_sequence)
 
@@ -2165,16 +2165,16 @@ class MineralScaleWindow(QMainWindow):
         form.setVerticalSpacing(5)
 
         code_input = configure_line_input(
-            QLineEdit(to_persian_digits(customer.get("code") or "")), r"[0-9۰-۹A-Za-z-]{0,20}", 20
+            QLineEdit(to_persian_digits(customer.get("code") or "")), r"[0-9۰-۹٠-٩A-Za-z-]{0,20}", 20
         )
         name_input = configure_line_input(
             QLineEdit(str(customer.get("name") or "")), r"[\p{L}\p{M} .'-]{0,80}", 80
         )
         phone_input = configure_line_input(
-            QLineEdit(to_persian_digits(customer.get("phone") or "")), r"[۰-۹]{0,11}", 11
+            QLineEdit(to_persian_digits(customer.get("phone") or "")), r"[0-9۰-۹٠-٩]{0,11}", 11
         )
         national_id_input = configure_line_input(
-            QLineEdit(to_persian_digits(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
+            QLineEdit(to_persian_digits(customer.get("national_id") or "")), r"[0-9۰-۹٠-٩]{0,20}", 20
         )
         address_input = configure_line_input(
             QLineEdit(str(customer.get("address") or "")),
@@ -2224,7 +2224,7 @@ class MineralScaleWindow(QMainWindow):
         if not code or not name:
             QMessageBox.warning(self, "اطلاعات ناقص", "کد و نام مشتری الزامی است.")
             return
-        if phone and not re.fullmatch(r"[0-9۰-۹]{11}", phone):
+        if phone and not re.fullmatch(r"[0-9۰-۹٠-٩]{11}", phone):
             QMessageBox.warning(self, "شماره تماس", "شماره تماس باید دقیقاً ۱۱ رقم باشد.")
             return
         try:
@@ -2611,9 +2611,9 @@ class MineralScaleWindow(QMainWindow):
                 form = QFormLayout(dialog)
                 form.setHorizontalSpacing(0)
                 form.setVerticalSpacing(4)
-                code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
+                code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹٠-٩]{0,10}", 10)
                 name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
-                phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
+                phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹٠-٩]{0,11}", 11)
                 destination_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100)
                 credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
                 code_input.setPlaceholderText("کد مشتری")
@@ -2639,7 +2639,7 @@ class MineralScaleWindow(QMainWindow):
                 if not code or not name:
                     QMessageBox.warning(self, "اطلاعات ناقص", "کد و نام مشتری را وارد کنید.")
                     return
-                if phone and not re.fullmatch(r"[0-9۰-۹]{11}", phone):
+                if phone and not re.fullmatch(r"[0-9۰-۹٠-٩]{11}", phone):
                     QMessageBox.warning(self, "شماره تماس", "شماره تماس باید دقیقاً ۱۱ رقم باشد.")
                     return
                 add_customer(
@@ -2680,7 +2680,7 @@ class MineralScaleWindow(QMainWindow):
 
         plate_input = PlateInput((vehicle or {}).get("plate", ""))
         tractor_number_input = configure_line_input(
-            QLineEdit(to_persian_digits((vehicle or {}).get("plate") or "")), r"[0-9۰-۹]{0,12}", 12
+            QLineEdit(to_persian_digits((vehicle or {}).get("plate") or "")), r"[0-9۰-۹٠-٩]{0,12}", 12
         )
         tractor_number_input.setPlaceholderText("شماره عددی تراکتور")
         tare_input = QSpinBox()
@@ -2712,7 +2712,7 @@ class MineralScaleWindow(QMainWindow):
         driver_name_input.setPlaceholderText("نام راننده")
         driver_phone_input = configure_line_input(
             QLineEdit(to_persian_digits((vehicle or {}).get("driver_phone") or "")),
-            r"[۰-۹]{0,11}", 11
+            r"[0-9۰-۹٠-٩]{0,11}", 11
         )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
         scale_hint = QLabel(
@@ -2791,7 +2791,7 @@ class MineralScaleWindow(QMainWindow):
         selected_type = type_input.currentText().replace(" ", "").replace("‌", "")
         tractor_mode = selected_type in ("تراکتور", "تراکتورباکشنده")
         plate = tractor_number_input.text().strip() if tractor_mode else plate_input.text()
-        if tractor_mode and not re.fullmatch(r"[0-9۰-۹]{1,12}", plate):
+        if tractor_mode and not re.fullmatch(r"[0-9۰-۹٠-٩]{1,12}", plate):
             QMessageBox.warning(self, "شماره تراکتور", "شماره تراکتور را فقط با رقم وارد کنید.")
             tractor_number_input.setFocus()
             return
@@ -2803,7 +2803,7 @@ class MineralScaleWindow(QMainWindow):
             QMessageBox.warning(self, "نام راننده", "نام راننده فقط می‌تواند شامل حروف و فاصله باشد.")
             driver_name_input.setFocus()
             return
-        if driver_phone_input.text().strip() and not re.fullmatch(r"[0-9۰-۹]{11}", driver_phone_input.text().strip()):
+        if driver_phone_input.text().strip() and not re.fullmatch(r"[0-9۰-۹٠-٩]{11}", driver_phone_input.text().strip()):
             QMessageBox.warning(self, "شماره موبایل", "شماره موبایل باید دقیقاً ۱۱ رقم باشد.")
             driver_phone_input.setFocus()
             return
