@@ -550,7 +550,7 @@ class MineralScaleWindow(QMainWindow):
         self.customer_combo.hide()
 
 
-        self.customer_code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
+        self.customer_code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
         self.customer_code_input.setPlaceholderText("کد مشتری")
         self.customer_name_label = QLabel("—")
         self.vehicle_plate_input = configure_line_input(QLineEdit(), r"[۰-۹A-Za-z\p{L}\p{M}\s-]{0,20}", 20)
@@ -565,7 +565,7 @@ class MineralScaleWindow(QMainWindow):
         
         self.driver_name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
         self.driver_name_input.setPlaceholderText("نام راننده")
-        self.driver_phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
+        self.driver_phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
         self.driver_phone_input.setPlaceholderText("تلفن راننده")
         
         for widget, minimum_width in (
@@ -2146,7 +2146,7 @@ class MineralScaleWindow(QMainWindow):
             QLineEdit(str(customer.get("name") or "")), r"[\p{L}\p{M} .'-]{0,80}", 80
         )
         phone_input = configure_line_input(
-            QLineEdit(to_persian_digits(customer.get("phone") or "")), r"[۰-۹]{0,11}", 11
+            QLineEdit(to_persian_digits(customer.get("phone") or "")), r"[0-9۰-۹]{0,11}", 11
         )
         national_id_input = configure_line_input(
             QLineEdit(to_persian_digits(customer.get("national_id") or "")), r"[0-9۰-۹]{0,20}", 20
@@ -2584,9 +2584,9 @@ class MineralScaleWindow(QMainWindow):
                 form = QFormLayout(dialog)
                 form.setHorizontalSpacing(0)
                 form.setVerticalSpacing(4)
-                code_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,10}", 10)
+                code_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,10}", 10)
                 name_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M} .'-]{0,60}", 60)
-                phone_input = configure_line_input(QLineEdit(), r"[۰-۹]{0,11}", 11)
+                phone_input = configure_line_input(QLineEdit(), r"[0-9۰-۹]{0,11}", 11)
                 destination_input = configure_line_input(QLineEdit(), r"[\p{L}\p{M}\p{N} ،,./()_-]{0,100}", 100)
                 credit_enabled_input = QCheckBox("این مشتری مجاز به خرید اعتباری است")
                 code_input.setPlaceholderText("کد مشتری")
@@ -2685,7 +2685,7 @@ class MineralScaleWindow(QMainWindow):
         driver_name_input.setPlaceholderText("نام راننده")
         driver_phone_input = configure_line_input(
             QLineEdit(to_persian_digits((vehicle or {}).get("driver_phone") or "")),
-            r"[۰-۹]{0,11}", 11
+            r"[0-9۰-۹]{0,11}", 11
         )
         driver_phone_input.setPlaceholderText("شماره موبایل راننده")
         scale_hint = QLabel(
