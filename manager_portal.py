@@ -66,6 +66,12 @@ def _summary():
 
 def handle_get(handler):
     path=urlsplit(handler.path).path
+    if path=="/manager-manifest.json" or path=="/manager-sw.js":
+        name = "manager-manifest.json" if path.endswith(".json") else "manager-sw.js"
+        try: raw=(Path(__file__).resolve().parent/name).read_bytes()
+        except OSError: return _json(handler,404,{"success":False,"message":"فایل PWA پیدا نشد."})
+        ctype = "application/manifest+json" if name.endswith(".json") else "application/javascript; charset=utf-8"
+        handler.send_response(200); handler.send_header("Content-Type",ctype); handler.send_header("Cache-Control","no-cache"); handler.send_header("Content-Length",str(len(raw))); handler.end_headers(); handler.wfile.write(raw); return True
     if path=="/manager":
         try: raw=(Path(__file__).resolve().parent/"manager_dashboard.html").read_bytes()
         except OSError: return _json(handler,404,{"success":False,"message":"فایل داشبورد پیدا نشد."})
