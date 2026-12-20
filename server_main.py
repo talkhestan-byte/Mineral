@@ -184,17 +184,25 @@ def save_master_records(records):
                 continue
             if not natural or not isinstance(data, dict):
                 continue
-            old = db.execute("SELECT is_deleted FROM master_records WHERE record_type=? AND natural_key=?",
+            old = db.execute("SELECT is_deleted,data_json FROM master_records WHERE record_type=? AND natural_key=?",
                              (kind, natural)).fetchone()
             # A server-side deletion is a tombstone; a later client upload cannot silently restore it.
             if old and old["is_deleted"]:
+                continue
+            encoded = json.dumps(data, ensure_ascii=False)
+            if old and old["data_json"] == encoded:
                 continue
             db.execute("""
             INSERT INTO master_records(record_type,natural_key,data_json,is_deleted,updated_at)
             VALUES(?,?,?,0,?)
             ON CONFLICT(record_type,natural_key) DO UPDATE SET
               data_json=excluded.data_json,updated_at=excluded.updated_at
-            """, (kind, natural, json.dumps(data, ensure_ascii=False), now))
+            """, (kind, natural, encoded, now))
+            db.execute("""INSERT INTO audit_events
+                (occurred_at,actor,source,action,object_type,object_id,before_json,after_json,result)
+                VALUES(?,?,?,?,?,?,?,?,?)""",
+                (now, "کلاینت همگام‌سازی‌شده", "API باسکول", "همگام‌سازی اطلاعات پایه",
+                 kind, natural, old["data_json"] if old else None, encoded, "success"))
             saved += 1
     return saved
 
@@ -501,7 +509,7 @@ class ServerApp:
                 payload["case_uuid"] = case_id
                 current = json.loads(row["payload_json"])
                 payload.setdefault("case_number", current.get("case_number"))
-                store_case(payload)
+                store_case(payload, actor=self.username, source="رابط سرور")
                 self.refresh()
                 win.destroy()
                 messagebox.showinfo("ذخیره", "تغییرات بارنامه ذخیره شد.")
@@ -515,7 +523,7 @@ class ServerApp:
             messagebox.showinfo("حذف", "ابتدا یک بارنامه را انتخاب کنید.")
             return
         if messagebox.askyesno("تأیید حذف", "بارنامه انتخاب‌شده حذف شود؟"):
-            delete_case(case_id)
+            delete_case(case_id, actor=self.username, source="رابط سرور")
             self.refresh()
 
     def delete_master(self, kind):
