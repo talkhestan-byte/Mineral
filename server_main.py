@@ -73,6 +73,14 @@ def init_db():
             before_json TEXT, after_json TEXT, result TEXT NOT NULL DEFAULT 'success'
         );
         CREATE INDEX IF NOT EXISTS idx_audit_occurred ON audit_events(occurred_at DESC);
+        CREATE TRIGGER IF NOT EXISTS audit_events_no_update
+        BEFORE UPDATE ON audit_events BEGIN
+            SELECT RAISE(ABORT, 'audit_events is append-only');
+        END;
+        CREATE TRIGGER IF NOT EXISTS audit_events_no_delete
+        BEFORE DELETE ON audit_events BEGIN
+            SELECT RAISE(ABORT, 'audit_events is append-only');
+        END;
         """)
 
 
