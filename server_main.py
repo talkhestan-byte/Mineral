@@ -142,7 +142,7 @@ def store_case(payload, actor="کلاینت همگام‌سازی‌شده", sou
           updated_at=excluded.updated_at,
           is_deleted=0
         """, (case_uuid, case_number, encoded,
-              str(payload.get("created_at") or now))
+              str(payload.get("created_at") or now), now))
         db.execute("""INSERT INTO audit_events
             (occurred_at,actor,source,action,object_type,object_id,before_json,after_json,result)
             VALUES(?,?,?,?,?,?,?,?,?)""",
