@@ -13,6 +13,7 @@ import secrets
 import sqlite3
 import threading
 import tkinter as tk
+import manager_portal
 from tkinter import ttk, messagebox, simpledialog
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -236,6 +237,8 @@ class APIHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         global LAST_CLIENT_SEEN, LAST_CLIENT_IP
+        if manager_portal.handle_get(self):
+            return
         try:
             if self.path.startswith("/api/connection-status"):
                 return self.send_json(200, {
@@ -262,6 +265,8 @@ class APIHandler(BaseHTTPRequestHandler):
             return self.send_json(500, {"success": False, "message": str(exc)})
 
     def do_POST(self):
+        if manager_portal.handle_post(self):
+            return
         try:
             body = self.read_json()
             if self.path.startswith("/api/master-data"):
