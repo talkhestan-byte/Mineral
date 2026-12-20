@@ -66,6 +66,13 @@ def init_db():
             created_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_cases_created ON cases(created_at);
+        CREATE TABLE IF NOT EXISTS audit_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            occurred_at TEXT NOT NULL, actor TEXT NOT NULL, source TEXT NOT NULL,
+            action TEXT NOT NULL, object_type TEXT NOT NULL, object_id TEXT NOT NULL,
+            before_json TEXT, after_json TEXT, result TEXT NOT NULL DEFAULT 'success'
+        );
+        CREATE INDEX IF NOT EXISTS idx_audit_occurred ON audit_events(occurred_at DESC);
         """)
 
 
@@ -115,7 +122,7 @@ def clean_payload(value):
     return json.dumps(value, ensure_ascii=False)
 
 
-def store_case(payload):
+def store_case(payload, actor="کلاینت همگام‌سازی‌شده", source="API باسکول"):
     case_uuid = str(payload.get("case_uuid") or "").strip()
     case_number = str(payload.get("case_number") or "").strip()
     if not case_uuid or not case_number:
@@ -123,6 +130,9 @@ def store_case(payload):
     encoded = clean_payload(payload)
     now = datetime.now().isoformat(timespec="seconds")
     with connect() as db:
+        previous = db.execute("SELECT payload_json,is_deleted FROM cases WHERE case_uuid=?", (case_uuid,)).fetchone()
+        before_json = previous["payload_json"] if previous and not previous["is_deleted"] else None
+        action = "بارنامه جدید دریافت شد" if before_json is None else "اطلاعات بارنامه از کلاینت همگام شد"
         db.execute("""
         INSERT INTO cases(case_uuid,case_number,payload_json,created_at,updated_at,is_deleted)
         VALUES(?,?,?,?,?,0)
@@ -132,7 +142,11 @@ def store_case(payload):
           updated_at=excluded.updated_at,
           is_deleted=0
         """, (case_uuid, case_number, encoded,
-              str(payload.get("created_at") or now), now))
+              str(payload.get("created_at") or now))
+        db.execute("""INSERT INTO audit_events
+            (occurred_at,actor,source,action,object_type,object_id,before_json,after_json,result)
+            VALUES(?,?,?,?,?,?,?,?,?)""",
+            (now, actor, source, action, "بارنامه", case_uuid, before_json, encoded, "success"))
 
 
 def get_cases(limit=5000):
@@ -144,10 +158,17 @@ def get_cases(limit=5000):
             for r in rows]
 
 
-def delete_case(case_uuid):
+def delete_case(case_uuid, actor="مدیر سرور", source="رابط سرور"):
+    now = datetime.now().isoformat(timespec="seconds")
     with connect() as db:
-        cur = db.execute("UPDATE cases SET is_deleted=1,updated_at=? WHERE case_uuid=?",
-                         (datetime.now().isoformat(timespec="seconds"), case_uuid))
+        row = db.execute("SELECT payload_json FROM cases WHERE case_uuid=? AND is_deleted=0", (case_uuid,)).fetchone()
+        cur = db.execute("UPDATE cases SET is_deleted=1,updated_at=? WHERE case_uuid=? AND is_deleted=0", (now, case_uuid))
+        if cur.rowcount:
+            db.execute("""INSERT INTO audit_events
+                (occurred_at,actor,source,action,object_type,object_id,before_json,after_json,result)
+                VALUES(?,?,?,?,?,?,?,?,?)""",
+                (now, actor, source, "حذف منطقی بارنامه", "بارنامه", case_uuid,
+                 row["payload_json"] if row else None, None, "success"))
         return cur.rowcount > 0
 
 
@@ -191,6 +212,7 @@ def read_master_records():
 
 
 def delete_master_record(kind, natural):
+    now = datetime.now().isoformat(timespec="seconds")
     with connect() as db:
         row = db.execute("SELECT data_json FROM master_records WHERE record_type=? AND natural_key=?",
                          (kind, natural)).fetchone()
@@ -198,8 +220,14 @@ def delete_master_record(kind, natural):
             return False
         data = json.loads(row["data_json"])
         data["is_active"] = 0
+        after = json.dumps(data, ensure_ascii=False)
         db.execute("UPDATE master_records SET data_json=?,is_deleted=1,updated_at=? WHERE record_type=? AND natural_key=?",
-                   (json.dumps(data, ensure_ascii=False), datetime.now().isoformat(timespec="seconds"), kind, natural))
+                   (after, now, kind, natural))
+        db.execute("""INSERT INTO audit_events
+            (occurred_at,actor,source,action,object_type,object_id,before_json,after_json,result)
+            VALUES(?,?,?,?,?,?,?,?,?)""",
+            (now, "مدیر سرور", "رابط سرور", "غیرفعال‌سازی رکورد", kind, natural,
+             row["data_json"], after, "success"))
         return True
 
 
