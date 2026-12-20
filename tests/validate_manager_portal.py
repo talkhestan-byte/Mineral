@@ -67,6 +67,12 @@ class ManagerPortalTests(unittest.TestCase):
         with opener.open(self.base + "/manager-api/audit") as response:
             audit = json.loads(response.read().decode())
         self.assertGreaterEqual(len(audit["events"]), 2)
+        with self.assertRaises(Exception):
+            with server_main.connect() as db:
+                db.execute("UPDATE audit_events SET action='tampered' WHERE id=1")
+        with self.assertRaises(Exception):
+            with server_main.connect() as db:
+                db.execute("DELETE FROM audit_events WHERE id=1")
 
         req = urllib.request.Request(
             self.base + "/manager-api/cases",
