@@ -80,7 +80,14 @@ def handle_get(handler):
         if not _session(handler): return _unauthorized(handler)
         if path=="/manager-api/summary":
             try: _json(handler,200,_summary())
-            except Exception as exc: _json(handler,500,{"success":False,"message":"خواندن اطلاعات ناموفق بود: "+str(exc)})
+            except Exception: _json(handler,500,{"success":False,"message":"خواندن اطلاعات ناموفق بود."})
+        elif path=="/manager-api/audit":
+            try:
+                from server_main import connect
+                with connect() as db:
+                    rows=db.execute("SELECT occurred_at,actor,source,action,object_type,object_id,result FROM audit_events ORDER BY id DESC LIMIT 300").fetchall()
+                _json(handler,200,{"success":True,"events":[dict(row) for row in rows]})
+            except Exception: _json(handler,500,{"success":False,"message":"خواندن تاریخچه ناموفق بود."})
         else: _json(handler,404,{"success":False,"message":"مسیر پیدا نشد."})
         return True
     return False
