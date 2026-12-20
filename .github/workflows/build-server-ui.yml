@@ -80,6 +80,7 @@ jobs:
       - name: Validate Python sources
         run: |
           python -m compileall -q server_ui.py server_ui_entry.py server_main.py manager_portal.py modules client
+          python -u tests/validate_manager_portal.py
           python -c "import ast, pathlib; ui=ast.parse(pathlib.Path('server_ui.py').read_text(encoding='utf-8')); entry=ast.parse(pathlib.Path('server_ui_entry.py').read_text(encoding='utf-8')); fn=next(n for n in ui.body if isinstance(n, ast.FunctionDef) and n.name=='main'); assert fn.args.args and fn.args.args[0].arg=='workstation_role'; assert 'server' in ast.unparse(entry); print('Server entry point validation passed')"
 
       - name: Validate Excel report export keeps separate cells
